@@ -1,0 +1,15 @@
+{
+  "template": "python-api",
+  "docker_prefix": "{{docker_prefix}}",
+  "stop_gate": true,
+  "stop_gate_level": "standard",
+  "secret_guard": true,
+  "gates": [
+    { "name": "ruff-lint", "cmd": ["uv", "run", "ruff", "check", "."], "level": "fast" },
+    { "name": "ruff-format", "cmd": ["uv", "run", "ruff", "format", "--check", "."], "level": "fast" },
+    { "name": "mypy", "cmd": ["uv", "run", "mypy"], "level": "standard" },
+    { "name": "pytest", "cmd": ["uv", "run", "pytest", "-q"], "level": "standard" },
+    { "name": "compose-config", "cmd": ["docker", "compose", "config", "--quiet"], "level": "standard", "timeout": 60 },
+    { "name": "docker-build", "cmd": ["docker", "build", "-q", "-t", "{{docker_name}}:harness-check", "."], "level": "full", "timeout": 1200 }
+  ]
+}

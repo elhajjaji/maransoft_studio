@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="studio-token" content="{{token}}">
+  <title>UnFabric Studio</title>
+  <script src="/static/early-theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/app.css">
+  <link rel="stylesheet" href="/static/studio.css">
+  <link rel="icon" href="/shared/logo.svg" type="image/svg+xml">
+  <script type="module" src="/static/studio.js"></script>
+</head>
+<body>
+  <!-- ================= UnFabric Studio : accueil, applications, administration, aide ================= -->
+  <div class="fs-shell" id="shell">
+    <aside class="fs-side" aria-label="Navigation">
+      <a class="fs-brand" href="#/accueil" aria-label="UnFabric Studio, accueil">
+        <span class="brand-plate">
+          <img src="/static/unfabric-studio-logo.png" alt="UnFabric Studio" width="117" height="56">
+        </span>
+      </a>
+      <a class="btn main fs-new" href="#/nouvelle"><span aria-hidden="true">＋</span> Nouvelle application</a>
+      <nav class="fs-nav" aria-label="Navigation principale">
+        <a href="#/accueil" data-route="accueil"><span class="fs-ico" aria-hidden="true">⌂</span>Accueil</a>
+        <a href="#/apps" data-route="apps"><span class="fs-ico" aria-hidden="true">▦</span>Applications <span class="fs-count" id="apps-count">0</span></a>
+        <a href="#/espace" data-route="espace"><span class="fs-ico" aria-hidden="true">◔</span>Espace et usage</a>
+        <p class="fs-group fs-admin-nav">Administration</p>
+        <a href="#/reglages" data-route="reglages" class="fs-admin-nav"><span class="fs-ico" aria-hidden="true">⚙</span>Réglages</a>
+        <a href="#/comptes" data-route="comptes" class="fs-admin-nav fs-server-only"><span class="fs-ico" aria-hidden="true">👥</span>Comptes</a>
+        <a href="#/connexions" data-route="connexions" class="fs-admin-nav"><span class="fs-ico" aria-hidden="true">⇄</span>Connexions</a>
+        <p class="fs-group">Ressources</p>
+        <a href="#/aide" data-route="aide"><span class="fs-ico" aria-hidden="true">?</span>Aide et démo</a>
+        <a href="#/guide" data-route="guide"><span class="fs-ico" aria-hidden="true">▤</span>Guide d'utilisateur</a>
+      </nav>
+      <div class="fs-me">
+        <span class="who" id="who" hidden></span>
+        <button class="btn" type="button" id="logout" hidden>Se déconnecter</button>
+        <p class="fs-sig"><b class="org-name">Mon organisation</b> · UnFabric Studio, <span class="team-name">Mon équipe</span> · <span id="where">fonctionne uniquement sur ce poste (127.0.0.1)</span></p>
+      </div>
+    </aside>
+
+    <div class="fs-main">
+      <header class="fs-top">
+        <span class="spacer"></span>
+        <button class="fs-chip" type="button" id="tasks-chip" hidden></button>
+        <div class="theme" id="theme"></div>
+      </header>
+
+      <!-- Accueil -->
+      <section class="fs-page" data-page="accueil" aria-labelledby="home-title">
+        <div class="fs-hello">
+          <h1 id="home-title">Bonjour</h1>
+          <p class="muted">Que voulez-vous construire aujourd'hui ?</p>
+        </div>
+        <section class="fs-hero" aria-labelledby="hero-title">
+          <div>
+            <h2 id="hero-title">Une idée d'application ? Décrivez-la.</h2>
+            <p>Écrivez ce que vous attendez de l'application, en quelques lignes, ou déposez un cahier des charges : UnFabric Studio prépare le code, le dépôt Git et la mise en ligne, puis des agents le testent.</p>
+          </div>
+          <a class="btn main" href="#/nouvelle"><span aria-hidden="true">＋</span> Nouvelle application</a>
+        </section>
+        <div class="fs-kpis" id="figs" aria-live="polite"></div>
+        <div class="fs-sec-head">
+          <h2>Récemment créées</h2>
+          <a class="btn" href="#/apps">Toutes les applications →</a>
+        </div>
+        <div class="fs-apps" id="recent"></div>
+      </section>
+
+      <!-- Applications -->
+      <section class="fs-page" data-page="apps" aria-labelledby="apps-title" hidden>
+        <div class="fs-hello">
+          <h1 id="apps-title">Applications</h1>
+          <p class="muted" id="apps-lead">Les applications créées avec UnFabric Studio.</p>
+        </div>
+        <div class="fs-sec-head">
+          <div class="fs-seg" id="apps-filter" role="group" aria-label="Filtrer les applications"></div>
+          <input class="fs-search" id="apps-search" type="search" placeholder="Rechercher…" aria-label="Rechercher une application">
+          <span class="spacer"></span>
+          <button class="btn" type="button" id="refresh">Actualiser</button>
+        </div>
+        <div class="fs-apps" id="apps"></div>
+      </section>
+
+      <!-- Espace disque et usage de chaque application -->
+      <section class="fs-page" data-page="espace" aria-labelledby="space-title" hidden>
+        <div class="fs-hello">
+          <h1 id="space-title">Espace et usage</h1>
+          <p class="muted">Pour chaque application : accès au code, taille de chaque élément (code, git, environnement Python, images et volumes Docker), nombre d'utilisations. Supprimer une application libère tout son espace.</p>
+        </div>
+        <div class="fs-kpis" id="space-figs" aria-live="polite"></div>
+        <div class="fs-sec-head">
+          <div class="fs-seg" id="space-sort" role="group" aria-label="Trier les applications"></div>
+          <span class="spacer"></span>
+          <span class="muted" id="space-when"></span>
+          <button class="btn" type="button" id="space-refresh">Mesurer à nouveau</button>
+        </div>
+        <div class="fs-space" id="space-list" aria-live="polite"></div>
+      </section>
+
+      <!-- Administration : réglages, connexions, comptes -->
+      <section class="fs-page" data-page="admin" id="admin" aria-labelledby="admin-title" hidden>
+        <div class="fs-hello">
+          <h1 id="admin-title">Réglages</h1>
+          <p class="muted" id="admin-lead"></p>
+        </div>
+
+        <form id="admin-auth" class="fs-card adm-auth" novalidate hidden>
+          <p class="muted" id="admin-auth-text">Réservé à l'administrateur du poste.</p>
+          <div class="field">
+            <label for="admin-password">Mot de passe administrateur</label>
+            <input id="admin-password" type="password" autocomplete="current-password" required minlength="10" maxlength="200">
+          </div>
+          <div class="field" id="admin-confirm-field" hidden>
+            <label for="admin-confirm">Confirmez le mot de passe</label>
+            <input id="admin-confirm" type="password" autocomplete="new-password" minlength="10" maxlength="200">
+            <p class="hint">10 caractères au minimum. Conservé uniquement sous forme d'empreinte sur ce poste.</p>
+          </div>
+          <p class="form-error" id="admin-auth-error" role="alert" hidden></p>
+          <div class="dlg-foot"><span class="spacer"></span><button class="btn main" type="submit" id="admin-auth-submit">Se connecter</button></div>
+        </form>
+
+        <form id="admin-form" class="fs-card adm-form" novalidate hidden>
+          <div class="adm-part" data-admin="reglages">
+            <fieldset class="adm">
+              <legend>Général</legend>
+              <div class="grid2">
+                <div class="field">
+                  <label for="adm-prefix">Préfixe Docker par défaut</label>
+                  <input id="adm-prefix" maxlength="20" spellcheck="false" autocomplete="off" aria-describedby="adm-prefix-hint">
+                  <p class="hint" id="adm-prefix-hint">Proposé à l'étape « L'apparence » ; vide : pas de préfixe.</p>
+                </div>
+                <div class="field local-only">
+                  <label for="adm-parent">Dossier parent par défaut</label>
+                  <input id="adm-parent" spellcheck="false" autocomplete="off" placeholder="D:\dev" aria-describedby="adm-parent-hint">
+                  <p class="hint" id="adm-parent-hint">Ignoré si le Studio est lancé avec --parent.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-org">Organisation</label>
+                  <input id="adm-org" maxlength="60" autocomplete="off" placeholder="Mon organisation" aria-describedby="adm-org-hint">
+                  <p class="hint" id="adm-org-hint">Signature du Studio et des nouvelles applications (bandeau et pied de page).</p>
+                </div>
+                <div class="field">
+                  <label for="adm-team">Équipe</label>
+                  <input id="adm-team" maxlength="60" autocomplete="off" placeholder="Mon équipe">
+                  <p class="hint">Affichée en bas de la barre latérale du Studio.</p>
+                </div>
+                <div class="field local-only">
+                  <label for="adm-trigram">Votre trigramme</label>
+                  <input id="adm-trigram" maxlength="4" spellcheck="false" autocomplete="off" placeholder="AEL" aria-describedby="adm-trigram-hint">
+                  <p class="hint" id="adm-trigram-hint">Préfixe des noms techniques (ex. ael_gestion_frais). Vide : déduit du nom de l'auteur Git (Prénom Nom → PNO).</p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="adm">
+              <legend>Export et déploiement</legend>
+              <p class="hint">Valeurs reprises dans les scripts de l'export d'une application (fiche de l'application, « Exporter l'image et les scripts »). Vides : registre JFrog et réglages Kubernetes des Connexions, sinon à indiquer au lancement des scripts.</p>
+              <label class="opt" for="adm-exp-image">
+                <input id="adm-exp-image" type="checkbox" role="switch" aria-describedby="adm-exp-image-help">
+                <strong>Inclure l'image dans l'export</strong>
+                <small id="adm-exp-image-help">Fichier image/images.tar (plusieurs centaines de Mo) : utile si le serveur cible n'a pas accès au registre.</small>
+              </label>
+              <div class="grid2">
+                <div class="field">
+                  <label for="adm-exp-registry">Registre des images</label>
+                  <input id="adm-exp-registry" spellcheck="false" autocomplete="off" placeholder="registry.exemple.ch/equipe">
+                  <p class="hint">Destination par défaut de push.ps1 / push.sh (docker login au préalable).</p>
+                </div>
+                <div class="field">
+                  <label for="adm-exp-port">Port sur le serveur Docker</label>
+                  <input id="adm-exp-port" inputmode="numeric" maxlength="5" placeholder="8080">
+                  <p class="hint">APP_PORT de docker/.env.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-exp-env">Environnement</label>
+                  <input id="adm-exp-env" maxlength="20" spellcheck="false" placeholder="prod">
+                </div>
+                <div class="field">
+                  <label for="adm-exp-admin">Login administrateur de l'application</label>
+                  <input id="adm-exp-admin" maxlength="40" spellcheck="false" placeholder="admin">
+                  <p class="hint">Le mot de passe se choisit dans docker/.env (jamais dans le Studio).</p>
+                </div>
+                <div class="field">
+                  <label for="adm-exp-ns">Kubernetes : espace de noms</label>
+                  <input id="adm-exp-ns" maxlength="63" spellcheck="false" placeholder="di-apps">
+                </div>
+                <div class="field">
+                  <label for="adm-exp-domain">Kubernetes : domaine des applications</label>
+                  <input id="adm-exp-domain" maxlength="200" spellcheck="false" placeholder="apps.exemple.ch">
+                  <p class="hint">L'application répond sur &lt;nom&gt;.&lt;domaine&gt;.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-exp-ingress">Kubernetes : classe d'ingress</label>
+                  <input id="adm-exp-ingress" maxlength="63" spellcheck="false" placeholder="nginx">
+                </div>
+                <div class="field">
+                  <label for="adm-exp-tls">Kubernetes : secret TLS</label>
+                  <input id="adm-exp-tls" maxlength="253" spellcheck="false" placeholder="apps-tls">
+                  <p class="hint">Renseigné : adresse en https.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-exp-pull">Kubernetes : secret de téléchargement des images</label>
+                  <input id="adm-exp-pull" maxlength="253" spellcheck="false" placeholder="registre-equipe">
+                  <p class="hint">imagePullSecrets, pour un registre privé.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-exp-replicas">Kubernetes : réplicas</label>
+                  <input id="adm-exp-replicas" inputmode="numeric" maxlength="2" placeholder="1">
+                </div>
+                <div class="field">
+                  <label for="adm-exp-memory">Kubernetes : mémoire maximale</label>
+                  <input id="adm-exp-memory" maxlength="10" spellcheck="false" placeholder="512Mi">
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="adm local-only">
+              <legend>Git</legend>
+              <label class="opt" for="adm-git-enabled">
+                <input id="adm-git-enabled" type="checkbox" role="switch" aria-describedby="adm-git-enabled-help">
+                <strong>Utiliser ces réglages Git pour les nouvelles applications</strong>
+                <small id="adm-git-enabled-help">Auteur des commits, dépôt distant « origin » et branche par défaut.</small>
+              </label>
+              <div class="adm-grid" data-section="git">
+                <div class="field"><label for="adm-git-name">Auteur des commits</label><input id="adm-git-name" maxlength="100" autocomplete="off" placeholder="Mon équipe"></div>
+                <div class="field"><label for="adm-git-email">E-mail de l'auteur</label><input id="adm-git-email" type="email" maxlength="200" autocomplete="off" placeholder="di@exemple.ch"></div>
+                <div class="field wide">
+                  <label for="adm-git-remote">Modèle d'URL du dépôt distant</label>
+                  <input id="adm-git-remote" maxlength="300" spellcheck="false" autocomplete="off" placeholder="https://gitlab.exemple.ch/di/{slug}.git" aria-describedby="adm-git-remote-hint">
+                  <p class="hint" id="adm-git-remote-hint"><code>{slug}</code> est remplacé par le nom du dossier de l'application.</p>
+                </div>
+                <div class="field"><label for="adm-git-branch">Branche par défaut</label><input id="adm-git-branch" maxlength="100" spellcheck="false" autocomplete="off" placeholder="main"></div>
+                <div class="field"><label for="adm-git-user">Identifiant (HTTPS)</label><input id="adm-git-user" maxlength="100" spellcheck="false" autocomplete="off"></div>
+                <div class="field wide">
+                  <label for="adm-git-token">Jeton d'accès (HTTPS)</label>
+                  <input id="adm-git-token" type="password" maxlength="1000" autocomplete="new-password" aria-describedby="adm-git-token-hint">
+                  <p class="hint" id="adm-git-token-hint">Jamais stocké par le Studio : confié au gestionnaire d'identifiants Git. Laissez vide pour conserver l'actuel.</p>
+                </div>
+                <label class="opt wide" for="adm-git-push">
+                  <input id="adm-git-push" type="checkbox" role="switch" aria-describedby="adm-git-push-help">
+                  <strong>Commit initial et push automatiques</strong>
+                  <small id="adm-git-push-help">À la fin de la création. Le dépôt distant doit exister (ou être créé au premier push).</small>
+                </label>
+              </div>
+              <p class="adm-status" id="adm-git-status"></p>
+            </fieldset>
+
+            <details class="adm local-only">
+              <summary>Changer le mot de passe administrateur</summary>
+              <div class="grid2">
+                <div class="field"><label for="adm-pw-current">Mot de passe actuel</label><input id="adm-pw-current" type="password" autocomplete="current-password" maxlength="200"></div>
+                <div class="field"><label for="adm-pw-new">Nouveau mot de passe</label><input id="adm-pw-new" type="password" autocomplete="new-password" minlength="10" maxlength="200"></div>
+              </div>
+              <div class="dlg-foot"><span class="spacer"></span><button class="btn" type="button" id="adm-pw-save">Changer le mot de passe</button></div>
+            </details>
+          </div>
+
+          <div class="adm-part" data-admin="connexions">
+            <fieldset class="adm">
+              <legend>JFrog : registre des images</legend>
+              <label class="opt" for="adm-jfrog-enabled">
+                <input id="adm-jfrog-enabled" type="checkbox" role="switch" aria-describedby="adm-jfrog-enabled-help">
+                <strong>Publier les images dans JFrog Artifactory</strong>
+                <small id="adm-jfrog-enabled-help">Ajoute l'option « Publier l'image (JFrog) » à l'étape « L'apparence ».</small>
+              </label>
+              <div class="adm-grid" data-section="jfrog">
+                <div class="field"><label for="adm-jfrog-registry">Registre</label><input id="adm-jfrog-registry" maxlength="253" spellcheck="false" autocomplete="off" placeholder="exemple.jfrog.io"></div>
+                <div class="field"><label for="adm-jfrog-repo">Dépôt Docker</label><input id="adm-jfrog-repo" maxlength="100" spellcheck="false" autocomplete="off" placeholder="di-docker-local"></div>
+                <div class="field"><label for="adm-jfrog-user">Identifiant</label><input id="adm-jfrog-user" maxlength="100" spellcheck="false" autocomplete="off"></div>
+                <div class="field">
+                  <label for="adm-jfrog-token">Jeton d'accès</label>
+                  <input id="adm-jfrog-token" type="password" maxlength="1000" autocomplete="new-password" aria-describedby="adm-jfrog-token-hint">
+                </div>
+                <p class="hint wide" id="adm-jfrog-token-hint">Le jeton sert à <code>docker login</code> (vérifié à l'enregistrement) puis reste dans le magasin d'identifiants Docker. Image publiée : <code id="adm-jfrog-example">registre/dépôt/app-application:0.1.0</code>.</p>
+              </div>
+              <p class="adm-status" id="adm-jfrog-status"></p>
+            </fieldset>
+
+            <fieldset class="adm server-only">
+              <legend>Azure DevOps : dépôts et pipelines</legend>
+              <label class="opt" for="adm-azure-enabled">
+                <input id="adm-azure-enabled" type="checkbox" role="switch" aria-describedby="adm-azure-enabled-help">
+                <strong>Publier le code des applications dans Azure DevOps</strong>
+                <small id="adm-azure-enabled-help">Ajoute l'option « Publier le code dans Azure DevOps » (en plus de Forgejo).</small>
+              </label>
+              <div class="adm-grid" data-section="azure">
+                <div class="field wide">
+                  <label for="adm-azure-url">Adresse de l'organisation ou de la collection</label>
+                  <input id="adm-azure-url" maxlength="300" spellcheck="false" autocomplete="off" placeholder="https://dev.azure.com/organisation" aria-describedby="adm-azure-url-hint">
+                  <p class="hint" id="adm-azure-url-hint">Azure DevOps Services ou serveur interne (https://serveur/DefaultCollection).</p>
+                </div>
+                <div class="field"><label for="adm-azure-project">Projet</label><input id="adm-azure-project" maxlength="64" spellcheck="false" autocomplete="off" placeholder="DI"></div>
+                <div class="field">
+                  <label for="adm-azure-token">Jeton d'accès personnel (PAT)</label>
+                  <input id="adm-azure-token" type="password" maxlength="1000" autocomplete="new-password" aria-describedby="adm-azure-token-hint">
+                </div>
+                <p class="hint wide" id="adm-azure-token-hint">Droits : Code (lecture et écriture), Build (lecture et exécution). Vérifié à l'enregistrement, conservé côté serveur et jamais réaffiché. Laissez vide pour conserver l'actuel.</p>
+                <label class="opt wide" for="adm-azure-pipeline">
+                  <input id="adm-azure-pipeline" type="checkbox" role="switch" aria-describedby="adm-azure-pipeline-help">
+                  <strong>Créer le pipeline</strong>
+                  <small id="adm-azure-pipeline-help">Ajoute azure-pipelines.yml (contrôles qualité puis image Docker) et crée le pipeline dans le dossier « UnFabric Studio ».</small>
+                </label>
+              </div>
+              <p class="adm-status" id="adm-azure-status"></p>
+            </fieldset>
+
+            <fieldset class="adm server-only">
+              <legend>Kubernetes : déploiement des applications</legend>
+              <label class="opt" for="adm-kube-enabled">
+                <input id="adm-kube-enabled" type="checkbox" role="switch" aria-describedby="adm-kube-enabled-help">
+                <strong>Déployer les applications dans un cluster Kubernetes</strong>
+                <small id="adm-kube-enabled-help">Ajoute l'option « Déployer dans Kubernetes ». Le cluster télécharge l'image publiée dans JFrog.</small>
+              </label>
+              <div class="adm-grid" data-section="kube">
+                <div class="field wide"><label for="adm-kube-url">Adresse de l'API du cluster</label><input id="adm-kube-url" maxlength="300" spellcheck="false" autocomplete="off" placeholder="https://kube.exemple.ch:6443"></div>
+                <div class="field"><label for="adm-kube-namespace">Espace de noms</label><input id="adm-kube-namespace" maxlength="63" spellcheck="false" autocomplete="off" placeholder="di-apps"></div>
+                <div class="field">
+                  <label for="adm-kube-domain">Domaine des applications</label>
+                  <input id="adm-kube-domain" maxlength="200" spellcheck="false" autocomplete="off" placeholder="apps.kube.exemple.ch" aria-describedby="adm-kube-domain-hint">
+                  <p class="hint" id="adm-kube-domain-hint">Chaque application répond sur &lt;nom&gt;.&lt;domaine&gt; (DNS joker vers l'ingress).</p>
+                </div>
+                <div class="field"><label for="adm-kube-ingress">Classe d'ingress (facultatif)</label><input id="adm-kube-ingress" maxlength="63" spellcheck="false" autocomplete="off" placeholder="nginx"></div>
+                <div class="field"><label for="adm-kube-pull">Secret pour télécharger les images (facultatif)</label><input id="adm-kube-pull" maxlength="253" spellcheck="false" autocomplete="off" placeholder="jfrog-pull"></div>
+                <div class="field"><label for="adm-kube-tls">Secret TLS du domaine (facultatif)</label><input id="adm-kube-tls" maxlength="253" spellcheck="false" autocomplete="off" placeholder="wildcard-apps"></div>
+                <div class="field">
+                  <label for="adm-kube-token">Jeton du compte de service</label>
+                  <input id="adm-kube-token" type="password" maxlength="1000" autocomplete="new-password">
+                </div>
+                <div class="field wide">
+                  <label for="adm-kube-ca">Certificat de l'autorité du cluster (PEM, facultatif)</label>
+                  <textarea id="adm-kube-ca" rows="3" maxlength="20000" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----" aria-describedby="adm-kube-token-hint"></textarea>
+                </div>
+                <p class="hint wide" id="adm-kube-token-hint">Droits du compte : Deployments, Services et Ingresses de l'espace de noms. Jeton et certificat vérifiés à l'enregistrement, conservés côté serveur et jamais réaffichés. Laissez vides pour conserver les actuels.</p>
+              </div>
+              <p class="adm-status" id="adm-kube-status"></p>
+            </fieldset>
+          </div>
+
+          <ul class="adm-notes" id="adm-notes" aria-live="polite"></ul>
+          <p class="form-error" id="admin-error" role="alert" hidden></p>
+          <div class="dlg-foot">
+            <button class="btn local-only" type="button" id="admin-logout">Verrouiller l'administration</button>
+            <span class="spacer"></span>
+            <button class="btn main" type="submit" id="admin-save">Enregistrer</button>
+          </div>
+        </form>
+
+        <section class="fs-card adm-accounts" data-admin="comptes" aria-label="Comptes Forgejo" hidden>
+          <p class="hint">Comptes Forgejo (identifiant et mot de passe). « Utilisateur » : équipe studio ; « Administrateur » : équipe Owners ; « Aucun accès » : le compte existe mais le Studio lui est fermé. Tout changement ferme les sessions ouvertes de la personne.</p>
+          <div class="acc-new" id="acc-new">
+            <div class="field"><label for="acc-login">Identifiant</label><input id="acc-login" maxlength="40" spellcheck="false" autocomplete="off" placeholder="prenom.nom"></div>
+            <div class="field"><label for="acc-name">Prénom et nom</label><input id="acc-name" maxlength="100" autocomplete="off" placeholder="Marie Dupont"></div>
+            <div class="field"><label for="acc-email">E-mail</label><input id="acc-email" type="email" maxlength="200" autocomplete="off" placeholder="marie.dupont@exemple.ch"></div>
+            <div class="field"><label for="acc-role">Rôle</label>
+              <select id="acc-role"><option value="user">Utilisateur</option><option value="admin">Administrateur</option><option value="none">Aucun accès</option></select>
+            </div>
+            <button class="btn main" type="button" id="acc-create">Créer le compte</button>
+          </div>
+          <div class="acc-secret" id="acc-secret" role="status" hidden>
+            <p>Mot de passe provisoire de <strong id="acc-secret-login"></strong> : <code id="acc-secret-value"></code></p>
+            <button class="btn" type="button" id="acc-secret-copy">Copier</button>
+            <small>Affiché une seule fois : transmettez-le à la personne. Elle devra le changer à sa première connexion.</small>
+          </div>
+          <div class="acc-table-wrap">
+            <table class="acc-table">
+              <thead><tr><th scope="col">Personne</th><th scope="col">Rôle dans le Studio</th><th scope="col">État</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="acc-rows"><tr><td colspan="4">Chargement…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- Aide -->
+      <section class="fs-page guide" data-page="guide" aria-labelledby="guide-title" hidden>
+        <div class="fs-hello">
+          <h1 id="guide-title">Guide d'utilisateur</h1>
+          <p class="muted">Créer, suivre, utiliser, faire évoluer, exporter et supprimer une application ; puis l'administration.
+            <a href="/static/guide/guide-utilisateur.md" download>Télécharger le guide (Markdown)</a> ·
+            <a href="/static/guide/architecture.svg" target="_blank" rel="noopener">Ouvrir le schéma (SVG)</a></p>
+        </div>
+        <figure class="fs-card guide-archi">
+          <img src="/static/guide/architecture.svg" alt="Architecture d'UnFabric Studio : interface web, serveur du Studio, agents, harnais, données, Forgejo embarqué (Git et registre d'images Docker), services externes facultatifs, application générée et export." width="1280" height="840">
+        </figure>
+        <article class="fs-card fs-md guide-body" id="guide-body"><p class="muted">Chargement du guide…</p></article>
+      </section>
+
+      <section class="fs-page aide" data-page="aide" aria-labelledby="aide-title" hidden>
+        <div class="fs-hello">
+          <h1 id="aide-title">Aide : la démo en 2 minutes 27</h1>
+          <p class="muted">De la description jusqu'à l'application construite, déployée, puis enrichie par incréments. Pour le détail de chaque écran et l'architecture : <a href="#/guide">guide d'utilisateur</a>.</p>
+        </div>
+        <div class="aide-grid">
+          <figure class="aide-video">
+            <video id="demo" controls preload="metadata" playsinline poster="/static/aide/demo-poster.jpg" aria-describedby="demo-cap">
+              <source src="/static/aide/demo.mp4" type="video/mp4">
+              Votre navigateur ne lit pas la vidéo MP4 : utilisez Edge, Chrome ou Firefox.
+            </video>
+            <figcaption id="demo-cap" class="muted">Création d'une application de réservation des salles : modèle de description, compte rendu Word repris par l'agent Rédacteur, construction par l'agent Développeur, application en action, puis une demande d'évolution. Voix et sous-titres en français. Les données sont fictives.</figcaption>
+          </figure>
+          <nav class="fs-card chapters" aria-label="Chapitres de la démo">
+            <h2 class="h3">Chapitres</h2>
+            <ol id="chapters">
+              <li><button type="button" data-t="0"><span class="t">0:00</span> UnFabric Studio en bref</button></li>
+              <li><button type="button" data-t="10.77"><span class="t">0:10</span> Nouvelle application et modèle de description</button></li>
+              <li><button type="button" data-t="24.17"><span class="t">0:24</span> Document joint et agent Rédacteur</button></li>
+              <li><button type="button" data-t="45.77"><span class="t">0:45</span> Modèle, couleur et options</button></li>
+              <li><button type="button" data-t="59.44"><span class="t">0:59</span> Construction par l&#x27;agent Développeur</button></li>
+              <li><button type="button" data-t="79.07"><span class="t">1:19</span> Contrôles verts, application déployée</button></li>
+              <li><button type="button" data-t="86.91"><span class="t">1:26</span> L&#x27;application en action</button></li>
+              <li><button type="button" data-t="109.84"><span class="t">1:49</span> Faire évoluer par incréments</button></li>
+              <li><button type="button" data-t="135.72"><span class="t">2:15</span> En résumé</button></li>
+            </ol>
+          </nav>
+        </div>
+        <div class="cards aide-steps">
+          <article class="fs-card"><h3 class="h3"><span class="num">1</span> Décrire l'application</h3><p>Partez d'un modèle de description ou de quelques lignes, joignez vos documents (spécifications, comptes rendus…) : l'agent Rédacteur structure le tout et liste les points à trancher.</p></article>
+          <article class="fs-card"><h3 class="h3"><span class="num">2</span> Configurer et créer</h3><p>Choisissez le modèle, la couleur et les options, dont « Construire l'application (agent Développeur) », puis « Créer ».</p></article>
+          <article class="fs-card"><h3 class="h3"><span class="num">3</span> Suivre les agents</h3><p>Le sablier montre l'avancement ; cliquez dessus pour lire le journal de chaque agent, en direct. Le Studio contrôle et déploie l'application.</p></article>
+          <article class="fs-card"><h3 class="h3"><span class="num">4</span> Faire évoluer</h3><p>Dans la fiche, ajoutez une demande typée (ajout, suppression, correction, amélioration) : l'historique garde l'origine et chaque demande, intégrée ou à intégrer.</p></article>
+        </div>
+        <details class="fs-card transcript">
+          <summary>Transcription complète</summary>
+            <p><button type="button" class="link" data-t="0">0:00</button> Voici UnFabric Studio. On y décrit l&#x27;application dont l&#x27;équipe a besoin ; des agents la rédigent, la construisent, la contrôlent et la déploient.</p>
+            <p><button type="button" class="link" data-t="10.77">0:10</button> Nouvelle application : la réservation des salles de réunion. On part d&#x27;un modèle de description déjà structuré : pour qui, ce qu&#x27;elle doit faire, les règles, le visuel souhaité et ce qui est hors périmètre.</p>
+            <p><button type="button" class="link" data-t="24.17">0:24</button> On joint le compte rendu de l&#x27;atelier avec le service logistique. L&#x27;agent Rédacteur lit ce document et adapte la description : il reprend les règles décidées, créneaux de trente minutes, quatre heures au plus, validation pour le Grand Conseil, et liste les points à trancher. On reprend sa proposition, puis on ajoute une phrase d&#x27;accroche.</p>
+            <p><button type="button" class="link" data-t="45.77">0:45</button> Ensuite, le modèle d&#x27;application web, la couleur, et les options : dépôt Git, environnement, contrôles qualité, déploiement, et surtout la construction de l&#x27;application par l&#x27;agent Développeur.</p>
+            <p><button type="button" class="link" data-t="59.44">0:59</button> Pendant la création, le sablier montre l&#x27;agent au travail, et le tiroir des tâches affiche son journal en direct. Le Développeur lit la description et le compte rendu, puis écrit le modèle de données, l&#x27;API, les écrans et les tests. Le Studio lance lui-même les contrôles qualité et lui renvoie les éventuelles erreurs.</p>
+            <p><button type="button" class="link" data-t="79.07">1:19</button> Tout est vert : l&#x27;application est déployée dans ses propres conteneurs, et ses données sont conservées.</p>
+            <p><button type="button" class="link" data-t="86.91">1:26</button> Voici l&#x27;application construite. Pas une vitrine : le planning du jour, une couleur par salle, les créneaux libres bien visibles. Camille réserve le Grand Conseil pour vingt personnes ; la règle s&#x27;applique, et la réservation attend la validation du secrétariat. L&#x27;écran de salle est prévu pour la tablette à l&#x27;entrée, et le thème sombre suit.</p>
+            <p><button type="button" class="link" data-t="109.84">1:49</button> L&#x27;application évolue ensuite par incréments. Dans sa fiche, on ajoute une demande, ici un ajout : signaler un problème depuis la tablette. Le Rédacteur la reformule en une demande claire et vérifiable. L&#x27;historique garde la version d&#x27;origine, intégrée par le Développeur, et la nouvelle demande, à intégrer. La description adaptée les réunit, dans l&#x27;ordre.</p>
+            <p><button type="button" class="link" data-t="135.72">2:15</button> Décrire, construire, contrôler, déployer, faire évoluer : avec UnFabric Studio, chaque application part d&#x27;un vrai besoin et garde la trace de son histoire.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= Atelier : une seule application à l'écran (création ou fiche) ================= -->
+  <div class="fs-ws" id="ws" hidden>
+    <header class="fs-wbar">
+      <a class="fs-back" href="#/accueil" title="Revenir à UnFabric Studio (Échap)">
+        <span aria-hidden="true">‹</span>
+        <img src="/static/unfabric-studio-logo.png" alt="" width="58" height="28">
+        <span class="sr-only">Revenir à UnFabric Studio</span>
+      </a>
+      <div class="fs-crumb" id="ws-crumb"><span class="fs-dot" id="ws-dot" aria-hidden="true"></span><b id="ws-title">Nouvelle application</b></div>
+      <span class="spacer"></span>
+      <span id="ws-tools" class="fs-wtools"></span>
+      <button class="fs-chip" type="button" id="ws-chip" hidden></button>
+    </header>
+
+    <div class="fs-wgrid">
+      <!-- Création -->
+      <nav class="fs-rail" id="wiz-rail" aria-label="Étapes de création">
+        <p class="fs-rail-lbl">Nouvelle application</p>
+        <ol class="fs-steps" id="steps"></ol>
+        <hr>
+        <a class="fs-rail-link" href="#/accueil">‹ Annuler et revenir</a>
+      </nav>
+      <section class="fs-stage" id="wiz-stage">
+        <h1 id="wiz-title">L'idée</h1>
+        <p class="lead-sm" id="wiz-lead">Étape 1 sur 4</p>
+        <form class="wizard" id="wizard" novalidate autocomplete="off">
+          <!-- 1. L'idée -->
+          <fieldset class="panel" data-step="0">
+            <legend class="sr-only">L'idée : nom et description</legend>
+            <div class="field">
+              <label for="name">Nom de l'application</label>
+              <input id="name" name="name" maxlength="80" required placeholder="ex. Suivi des demandes" aria-describedby="name-check">
+              <p class="check" id="name-check" aria-live="polite"><span class="muted">Le dossier et le package Python sont déduits du nom.</span></p>
+            </div>
+            <div class="field">
+              <div class="fs-md-head">
+                <label for="brief">Décrivez l'application</label>
+                <div class="fs-seg fs-seg-sm" role="group" aria-label="Mode d'édition">
+                  <button type="button" id="brief-write" aria-pressed="true">Écrire</button>
+                  <button type="button" id="brief-show" aria-pressed="false">Aperçu</button>
+                </div>
+              </div>
+              <div class="fs-brief-tools">
+                <label for="brief-template">Partir d'un modèle</label>
+                <select id="brief-template"><option value="">Choisir…</option></select>
+                <span id="brief-assist-slot"></span>
+              </div>
+              <textarea id="brief" name="brief" rows="11" maxlength="12000" spellcheck="true" aria-describedby="brief-hint" placeholder="Je veux une application qui permet de…&#10;&#10;## Pour qui ?&#10;- …&#10;&#10;## Ce qu'elle doit faire&#10;- …&#10;&#10;## Règles et données importantes&#10;- …"></textarea>
+              <div class="fs-md" id="brief-preview" hidden></div>
+              <div id="brief-assist-panel"></div>
+              <p class="hint" id="brief-hint">Plusieurs lignes, en Markdown (# titres, - listes, **gras**). Ce que l'application doit faire, pour qui, avec quelles données et règles. Partez d'un modèle si besoin ; l'agent Rédacteur peut structurer vos notes. Ensuite, chaque demande (ajout, correction…) s'ajoute à l'historique. <span id="brief-count">0</span> / 12 000</p>
+            </div>
+            <div class="field">
+              <span class="label" id="docs-label">Documents <span class="muted">(facultatif)</span></span>
+              <label class="drop" id="drop">
+                <input type="file" id="files" multiple aria-labelledby="docs-label" aria-describedby="docs-hint">
+                <span class="drop-ico" aria-hidden="true">⇪</span>
+                <span><strong>Déposez un cahier des charges</strong>, des spécifications ou annexes, ou <span class="link">parcourez</span></span>
+                <span class="hint" id="docs-hint">Tout format : PDF, Word, Excel, PowerPoint, e-mail, image, texte… L'agent d'analyse les lira avec la description.</span>
+              </label>
+              <ul class="docs" id="docs" aria-live="polite"></ul>
+            </div>
+            <div class="field">
+              <label for="desc">Phrase d'accroche <span class="muted">(facultatif)</span></label>
+              <input id="desc" name="description" maxlength="240" aria-describedby="desc-hint">
+              <p class="hint" id="desc-hint">Affichée sous le titre de l'application. Vide : la première ligne de la description. <span id="desc-count">0</span> / 240</p>
+            </div>
+            <div class="field" id="parent-field">
+              <label for="parent">Dossier de l'application</label>
+              <input id="parent" name="folder" required spellcheck="false" aria-describedby="parent-hint">
+              <p class="hint" id="parent-hint">Calculé à partir du nom : le dernier dossier est le nom technique de l'application.</p>
+            </div>
+          </fieldset>
+
+          <!-- 2. Le modèle -->
+          <fieldset class="panel" data-step="1" hidden>
+            <legend class="sr-only">Le modèle</legend>
+            <div class="cards" id="templates"></div>
+          </fieldset>
+
+          <!-- 3. L'apparence et les options -->
+          <fieldset class="panel" data-step="2" hidden>
+            <legend class="sr-only">L'apparence et les options</legend>
+            <div class="field">
+              <span class="label" id="accent-label">Couleur du bandeau</span>
+              <div class="accents" id="accents" role="radiogroup" aria-labelledby="accent-label"></div>
+              <p class="hint">Couleur par défaut de l'application ; chaque utilisateur peut la changer ensuite.</p>
+            </div>
+            <div class="field">
+              <label for="docker-prefix">Préfixe Docker</label>
+              <input id="docker-prefix" name="docker_prefix" maxlength="20" spellcheck="false" autocomplete="off" aria-describedby="docker-hint">
+              <p class="hint" id="docker-hint">Préfixe du projet Compose, des conteneurs et de l'image.</p>
+            </div>
+            <div class="field">
+              <span class="label">Que doit faire UnFabric Studio ?</span>
+              <div class="options" id="options"></div>
+            </div>
+          </fieldset>
+
+          <!-- 4. Vérifier et créer -->
+          <fieldset class="panel" data-step="3" hidden>
+            <legend class="sr-only">Vérifier et créer</legend>
+            <dl class="recap" id="recap"></dl>
+            <div class="run" id="run" hidden></div>
+          </fieldset>
+
+          <p class="form-error" id="wizard-error" role="alert" hidden></p>
+
+          <div class="wiz-foot">
+            <button class="btn" type="button" id="back">← Précédent</button>
+            <span class="spacer"></span>
+            <span class="hint" id="foot-hint"><kbd>Ctrl</kbd> + <kbd>Entrée</kbd> pour continuer</span>
+            <button class="btn main" type="submit" id="next">Continuer →</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Fiche d'une application -->
+      <nav class="fs-rail" id="app-rail" aria-label="Sections de l'application" hidden>
+        <p class="fs-rail-lbl" id="app-rail-title">Application</p>
+        <ol class="fs-steps" id="app-tabs"></ol>
+        <hr>
+        <a class="fs-rail-link" href="#/apps">‹ Toutes les applications</a>
+      </nav>
+      <section class="fs-stage" id="app-stage" hidden>
+        <h1 id="app-title">Vue d'ensemble</h1>
+        <p class="lead-sm" id="app-lead"></p>
+        <div id="app-body"></div>
+      </section>
+
+      <aside class="fs-aside" id="ws-aside" aria-label="Aperçu">
+        <section class="fs-card">
+          <h2 class="fs-lbl">Aperçu en direct</h2>
+          <div class="preview" id="preview">
+            <div class="mini-hero">
+              <div class="mini-sig"><span class="mini-logo"><img src="/shared/logo.svg" alt="" width="14" height="15"></span> <span class="org-name">Mon organisation</span></div>
+              <strong id="pv-name">Mon application</strong>
+              <p id="pv-desc"></p>
+            </div>
+            <div class="mini-body"><span></span><span></span><span></span></div>
+          </div>
+          <dl class="facts" id="pv-facts"></dl>
+        </section>
+        <section class="fs-card" id="env-card">
+          <h2 class="fs-lbl">Poste de travail</h2>
+          <ul class="env" id="env"><li class="muted">Vérification…</li></ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Tâches en cours : sablier et journaux des agents -->
+  <dialog class="fs-drawer" id="tasks" aria-labelledby="tasks-title">
+    <header>
+      <span id="tasks-ico" aria-hidden="true"></span>
+      <h2 id="tasks-title">Tâches en cours</h2>
+      <span class="spacer"></span>
+      <button class="round" type="button" id="tasks-close" aria-label="Fermer">✕</button>
+    </header>
+    <div class="fs-drawer-body" id="tasks-body"></div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

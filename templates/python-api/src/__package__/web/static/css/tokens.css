@@ -1,0 +1,45 @@
+/* Design system UnFabric : jetons de couleur et de typographie.
+   Ne pas coder de couleur en dur ailleurs. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#efece7, #141210);
+  --panel: light-dark(#fff, #1f1c19);
+  --ink: light-dark(#111, #f1ede7);
+  --mu: light-dark(#5d5852, #a8a29a);
+  --line: light-dark(#dcd7cf, #35302b);
+  --soft: light-dark(#f3f1ed, #2a2622);
+  --brick: light-dark(#d65f45, #ff8a70);
+  --prus: light-dark(#1666d8, #5ea2ff);
+  --ochre: light-dark(#f2a900, #ffc23d);
+  --green: light-dark(#0f9d58, #3ccf8a);
+  --on-accent: light-dark(#fff, #1a0f0c);
+
+  /* Bandeau et cercles décoratifs : modifiés par l'ambiance (data-accent). */
+  --hdr: light-dark(#13808f, #0e5f6a);
+  --deco-1: var(--ochre);
+  --deco-2: var(--prus);
+
+  /* Catégories (couleur de fond, couleur du texte posé dessus). */
+  --cat-1: #d65f45;
+  --cat-1-on: #fff;
+  --cat-2: #1666d8;
+  --cat-2-on: #fff;
+  --cat-3: #f2a900;
+  --cat-3-on: #111;
+  --cat-4: #7a4fd0;
+  --cat-4-on: #fff;
+
+  --font: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+/* Thème forcé par l'utilisateur ; sans attribut, le système décide (auto). */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* Ambiances du bandeau (« petrole » par défaut). Sélecteurs génériques : un élément (aperçu) peut porter la sienne. */
+[data-accent="petrole"] { --hdr: light-dark(#13808f, #0e5f6a); --deco-1: var(--ochre); --deco-2: var(--prus); }
+[data-accent="prusse"] { --hdr: light-dark(#1666d8, #163f7a); --deco-1: var(--ochre); --deco-2: var(--brick); }
+[data-accent="brique"] { --hdr: light-dark(#c4503a, #7d3326); --deco-1: var(--ochre); --deco-2: var(--prus); }
+[data-accent="prune"] { --hdr: light-dark(#6b46c1, #3f2a7a); --deco-1: var(--ochre); --deco-2: var(--brick); }
+[data-accent="encre"] { --hdr: light-dark(#26231f, #0b0a09); --deco-1: var(--ochre); --deco-2: var(--brick); }

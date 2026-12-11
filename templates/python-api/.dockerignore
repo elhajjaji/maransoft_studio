@@ -1,0 +1,16 @@
+.git
+.github
+.harness
+.venv
+.env
+.env.*
+**/__pycache__
+**/*.pyc
+.ruff_cache
+.mypy_cache
+.pytest_cache
+.coverage
+htmlcov
+tests
+Dockerfile
+docker-compose.yml

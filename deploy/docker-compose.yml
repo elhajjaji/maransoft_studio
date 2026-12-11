@@ -1,0 +1,118 @@
+# UnFabric Studio en mode serveur : Caddy (entrée HTTP), le Studio, Forgejo (Git + registre d'images).
+# À lancer avec `python deploy/unfabric.py up` (crée le compte technique et le jeton avant de démarrer le Studio).
+#
+#   http://studio.localhost          -> UnFabric Studio
+#   http://localhost:3000            -> Forgejo (dépôts, registre d'images localhost:3000/di/...)
+#   http://<application>.localhost   -> chaque application lancée par le Studio (conteneur du même nom)
+#
+# Sur un serveur : remplacer les hôtes *.localhost et localhost:3000 par les noms DNS (voir README, « Mode serveur »).
+name: unfabric-studio
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    ports:
+      - "${UNFABRIC_HTTP_PORT:-80}:80"
+    environment:
+      UNFABRIC_STUDIO_HOST: studio.localhost
+      UNFABRIC_APPS_DOMAIN: localhost
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge, apps]
+    restart: unless-stopped
+
+  studio:
+    build:
+      context: ..
+      dockerfile: deploy/studio.Dockerfile
+    image: unfabric-studio:dev
+    environment:
+      UNFABRIC_MODE: server
+      UNFABRIC_STUDIO_HOSTS: studio.localhost
+      UNFABRIC_APPS_DOMAIN: localhost
+      UNFABRIC_PUBLIC_SCHEME: http
+      UNFABRIC_PUBLIC_PORT: "${UNFABRIC_HTTP_PORT:-80}"
+      UNFABRIC_APPS_NETWORK: unfabric-apps
+      UNFABRIC_PROXY_URL: http://caddy
+      UNFABRIC_REGISTRY: localhost:3000
+      FORGEJO_URL: http://forgejo:3000
+      FORGEJO_PUBLIC_URL: http://localhost:3000
+      FORGEJO_ORG: di
+      FORGEJO_USER: unfabric-admin
+      FORGEJO_TOKEN_FILE: /run/secrets/forgejo_token
+      UNFABRIC_TEAM: studio
+      UNFABRIC_OAUTH_FILE: /run/secrets/unfabric_oauth
+      # Agent Développeur (Claude Code) : clé d'API, budget et durée par création (voir studio/developer.py).
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
+      UNFABRIC_AGENT_BUDGET_USD: "${UNFABRIC_AGENT_BUDGET_USD:-8}"
+      UNFABRIC_AGENT_TIMEOUT_MIN: "${UNFABRIC_AGENT_TIMEOUT_MIN:-45}"
+      UNFABRIC_AGENT_MODEL: "${UNFABRIC_AGENT_MODEL:-}"
+    volumes:
+      - studio-data:/data
+      # Le Studio construit les images et lance les applications : l'accès au moteur Docker équivaut à des droits
+      # d'administration sur l'hôte. Réservez ce serveur à UnFabric Studio.
+      - /var/run/docker.sock:/var/run/docker.sock
+    secrets: [forgejo_token, unfabric_oauth, anthropic_api_key]
+    # Pas sur le réseau des applications : une application ne peut pas joindre le Studio ni Forgejo.
+    networks: [edge, forge]
+    depends_on:
+      forgejo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:17.0.2-rootless
+    environment:
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__server__DOMAIN: localhost
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__server__ROOT_URL: http://localhost:3000/
+      FORGEJO__server__DISABLE_SSH: "true"
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
+      FORGEJO__repository__DEFAULT_BRANCH: main
+      FORGEJO__packages__ENABLED: "true"
+    ports:
+      # En local, le moteur Docker publie les images sur localhost:3000 (registre accepté sans HTTPS).
+      - "3000:3000"
+    volumes:
+      - forgejo-data:/var/lib/gitea
+      - forgejo-config:/etc/gitea
+    networks: [forge]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+networks:
+  edge: {}
+  forge: {}
+  apps:
+    # Réseau des applications : Caddy les joint par leur nom de conteneur (<nom>.localhost -> <nom>:8000).
+    name: unfabric-apps
+
+secrets:
+  forgejo_token:
+    file: ./secrets/forgejo-token
+  unfabric_oauth:
+    file: ./secrets/unfabric-oauth.json
+  anthropic_api_key:
+    file: ./secrets/anthropic-api-key
+
+# Noms fixes. Les données d'avant le renommage sont copiées par `python deploy/unfabric.py up`.
+volumes:
+  caddy-data:
+    name: unfabric-studio_caddy-data
+  caddy-config:
+    name: unfabric-studio_caddy-config
+  studio-data:
+    name: unfabric-studio_studio-data
+  forgejo-data:
+    name: unfabric-studio_forgejo-data
+  forgejo-config:
+    name: unfabric-studio_forgejo-config

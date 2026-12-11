@@ -1,0 +1,14 @@
+name: {{docker_name}}
+
+services:
+  api:
+    build: .
+    image: {{docker_name}}:dev
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENVIRONMENT: dev
+    restart: unless-stopped

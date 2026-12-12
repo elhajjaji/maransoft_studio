@@ -69,7 +69,10 @@ template's demo register with the described domain: data, storage, API, screens,
   generation to trusted people and documents, until there is a container dedicated to the agent.
 - **Duration**: 10 to 40 minutes. Operating settings: maximum duration of a turn `UNFABRIC_AGENT_TIMEOUT_MIN` (45),
   model `UNFABRIC_AGENT_MODEL` (optional), technical safeguard `UNFABRIC_AGENT_BUDGET_USD` (8 by default).
-- **On a workstation**: uses the person's Claude Code sign-in (the `claude` command). **On the server**: put an
+- **On a workstation**: uses the person's Claude Code sign-in (the `claude` command). The "Claude Code" row of the
+  Workstation card shows it and opens a dialog to install Claude Code (Anthropic's official installer) or sign in
+  with a Claude subscription (Pro, Max, Team, Enterprise) or an Anthropic Console account (`claude auth login`: the
+  Anthropic page opens in the browser; if it shows a code, paste it in the dialog). **On the server**: put an
   Anthropic API key in `deploy/secrets/anthropic-api-key` (Docker secret, never shown), then
   `python deploy/unfabric.py up`. Without a key the option is greyed out and the Studio only creates the skeleton.
 - Through the API, `develop` is off by default (no spending without an explicit request); the interface ticks it.

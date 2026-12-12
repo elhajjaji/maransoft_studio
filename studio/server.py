@@ -53,6 +53,7 @@ import auth  # noqa: E402  (studio/auth.py: sign-in in server mode)
 import azdo  # noqa: E402  (studio/azdo.py: Azure DevOps connection, server mode)
 import kube  # noqa: E402  (studio/kube.py: Kubernetes connection, server mode)
 import forge  # noqa: E402  (studio/forge.py: server mode)
+import claude_account  # noqa: E402  (studio/claude_account.py: Claude Code sign-in on the workstation)
 import settings as conf  # noqa: E402  (studio/settings.py)
 import export as exporter  # noqa: E402  (studio/export.py: image and deployment scripts)
 import extract_doc  # noqa: E402
@@ -87,6 +88,8 @@ APP_EXPORT_FILE = re.compile(r"^/api/apps/([0-9a-f]{12})/exports/([A-Za-z0-9._-]
 APP_BRIEF_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/brief$")
 UPLOAD_REMOVE_PATH = re.compile(r"^/api/uploads/([0-9a-f]{16})/remove$")
 USER_ACTION_PATH = re.compile(r"^/api/admin/users/([A-Za-z0-9][A-Za-z0-9._-]{0,38})/(role|password|active)$")
+CLAUDE_ON_SERVER = "On the server, the agents use the Anthropic API key (deploy/secrets/anthropic-api-key)."
+CLAUDE_ACTIONS = {"/api/claude/login", "/api/claude/code", "/api/claude/cancel", "/api/claude/logout", "/api/claude/install"}
 ADMIN_PATHS = {"/api/admin/setup", "/api/admin/login", "/api/admin/logout", "/api/admin/settings", "/api/admin/password"}
 STUDIO_NAME = "MaranSoft Studio"
 AUTH_PAGE = """<!DOCTYPE html>
@@ -348,7 +351,7 @@ def environment(
             "git": {"ok": git is not None, "version": git},
             "docker": {"ok": docker is not None, "version": docker, "running": docker_running},
             "vscode": {"ok": shutil.which("code") is not None, "version": None},
-            "claude": {"ok": shutil.which("claude") is not None, "version": None},
+            "claude": {"ok": claude_account.exe() is not None, "version": None},
         },
         "agent": developer.status(server is not None),
         "default_parent": str(default_parent),
@@ -1708,6 +1711,8 @@ class Studio:
         self.upload_lock = threading.Lock()
         self.brief_lock = threading.Lock()  # one description version at a time (consistent history)
         self.assist_slots = threading.BoundedSemaphore(2)  # Writer agent: at most two proposals in parallel
+        self.claude_login = claude_account.Login()  # workstation: the person's Claude Code sign-in
+        self.claude_installer = claude_account.Installer()
 
     @property
     def default_parent(self) -> Path:
@@ -2153,6 +2158,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.session:
                 env["trigram"] = user_trigram(user=self.session.user)
             self.send_json(env)
+        elif path == "/api/claude":
+            if self.studio.platform:
+                self.send_problem(HTTPStatus.FORBIDDEN, CLAUDE_ON_SERVER)
+                return
+            self.send_json(claude_account.overview(self.studio.claude_login, self.studio.claude_installer, query.get("fresh") == "1"))
         elif path == "/api/templates":
             self.send_json(templates())
         elif path == "/api/check":
@@ -2260,6 +2270,8 @@ class Handler(BaseHTTPRequestHandler):
                     user = self.session.user
                     req = {**req, "owner": {"login": user.login, "name": user.name, "email": user.email}}
                 self.send_json(self.studio.creator.start(req).snapshot(), HTTPStatus.ACCEPTED)
+            elif path in CLAUDE_ACTIONS:
+                self._claude_action(path, body if isinstance(body, dict) else {})
             elif path == "/api/brief-assist":
                 self.send_json(self.studio.assist_brief(body if isinstance(body, dict) else {}, self.session.user if self.session else None))
             elif m := JOB_CANCEL_PATH.match(path):
@@ -2279,6 +2291,30 @@ class Handler(BaseHTTPRequestHandler):
             self.send_problem(HTTPStatus.UNAUTHORIZED, str(exc))
         except RuntimeError as exc:
             self.send_problem(HTTPStatus.CONFLICT, str(exc))
+
+    # -- Claude Code on the workstation (the agents' sign-in)
+    def _claude_guard(self) -> None:
+        if self.studio.platform:
+            raise BadRequest(CLAUDE_ON_SERVER, HTTPStatus.FORBIDDEN)
+
+    def _claude_action(self, path: str, body: dict[str, Any]) -> None:
+        self._claude_guard()
+        login, installer = self.studio.claude_login, self.studio.claude_installer
+        try:
+            if path == "/api/claude/login":
+                login.start(str(body.get("method") or "claudeai"))
+            elif path == "/api/claude/code":
+                login.send_code(str(body.get("code") or ""))
+            elif path == "/api/claude/cancel":
+                login.cancel()
+            elif path == "/api/claude/logout":
+                login.cancel()
+                claude_account.logout()
+            elif path == "/api/claude/install":
+                installer.start()
+        except claude_account.AccountError as exc:
+            raise BadRequest(str(exc), HTTPStatus.CONFLICT) from exc
+        self.send_json(claude_account.overview(login, installer, fresh=True))
 
     # -- administration
     def _accounts(self, path: str, body: dict[str, Any]) -> None:

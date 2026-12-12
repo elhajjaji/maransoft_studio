@@ -20,7 +20,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import threading
@@ -29,6 +28,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+import claude_account
 
 Log = Callable[[str], None]
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
@@ -199,22 +200,40 @@ def api_key(env: dict[str, str] | None = None) -> str:
 
 def status(server: bool, env: dict[str, str] | None = None) -> dict[str, Any]:
     """Agent availability. Workstation: the person's Claude Code sign-in; server: an API key."""
-    exe = shutil.which("claude")
+    exe = claude_account.exe()
     settings = Settings.from_env(env)
     info: dict[str, Any] = {"ready": False, "why": "", "budget": settings.budget, "rounds": settings.rounds}
+    if not server:  # what the Workstation card shows, with its Claude Code dialog
+        info["claude"] = {"installed": exe is not None, "signed_in": None, "method": "", "plan": ""}
     if not exe:
-        info["why"] = "Claude Code is not installed (“claude” command)."
-    elif server and not api_key(env):
-        info["why"] = "Anthropic API key missing: deploy/secrets/anthropic-api-key (see README)."
-    else:
+        info["why"] = (
+            "Claude Code is not installed (“claude” command)."
+            if server
+            else "Claude Code is not installed: install it from the “Claude Code” row of the Workstation card."
+        )
+    elif server:
+        if api_key(env):
+            info["ready"] = True
+        else:
+            info["why"] = "Anthropic API key missing: deploy/secrets/anthropic-api-key (see README)."
+    elif api_key(env):  # workstation with an API key in the environment: Claude Code uses it
         info["ready"] = True
+        info["claude"].update(signed_in=True, method="api-key")
+    else:
+        account = claude_account.auth_status()
+        if account is not None:
+            info["claude"].update(signed_in=account["logged_in"], method=account["method"], plan=account["plan"])
+        if account is not None and not account["logged_in"]:
+            info["why"] = "Claude Code is not signed in: sign in from the “Claude Code” row of the Workstation card."
+        else:  # signed in, or state unknown (older Claude Code): the agent's own errors will tell
+            info["ready"] = True
     return info
 
 
 def command(settings: Settings, budget: float, resume: str | None = None) -> list[str]:
     """Claude Code command line (the instructions arrive through standard input)."""
     cmd = [
-        shutil.which("claude") or "claude", "-p",
+        claude_account.exe() or "claude", "-p",
         "--output-format", "stream-json", "--verbose",
         # Isolated from the user's settings, plugins and MCP servers: only the app-harness plugin is loaded.
         "--setting-sources", "project,local", "--strict-mcp-config", "--plugin-dir", str(PLUGIN_ROOT),
@@ -700,7 +719,7 @@ def parse_assist(output: str) -> dict[str, str]:
 def assist_command(settings: Settings) -> list[str]:
     """Claude Code without action tools: the skill is given as system instructions, the answer is text."""
     cmd = [
-        shutil.which("claude") or "claude", "-p",
+        claude_account.exe() or "claude", "-p",
         "--output-format", "json",
         "--setting-sources", "project,local", "--strict-mcp-config",
         "--append-system-prompt", DESCRIPTION_SKILL.read_text(encoding="utf-8"),

@@ -39,7 +39,7 @@ def test_settings_from_env_have_safe_floors() -> None:
 
 
 def test_status_on_server_needs_an_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(developer.shutil, "which", lambda name: "/usr/bin/claude" if name == "claude" else None)
+    monkeypatch.setattr(server.claude_account.shutil, "which", lambda name: "/usr/bin/claude" if name == "claude" else None)
     assert developer.status(server=False, env={})["ready"] is True  # workstation: the person's Claude Code sign-in
     missing = developer.status(server=True, env={})
     assert missing["ready"] is False and "anthropic-api-key" in missing["why"]
@@ -54,7 +54,7 @@ def test_status_on_server_needs_an_api_key(tmp_path: Path, monkeypatch: pytest.M
         "UNFABRIC_OAUTH_FILE": "/run/secrets/unfabric_oauth", "GITHUB_TOKEN": "x", "DB_PASSWORD": "y", "AWS_SECRET_ACCESS_KEY": "z",
     }  # fmt: skip
     assert set(developer.child_env(studio_env)) == {"PATH", "HOME", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"}
-    monkeypatch.setattr(developer.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(server.claude_account.shutil, "which", lambda _name: None)
     assert "not installed" in developer.status(server=False, env={})["why"]
 
 

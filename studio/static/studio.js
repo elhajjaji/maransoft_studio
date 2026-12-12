@@ -350,11 +350,17 @@ function assistBox({ task, label, getText, getContext = () => "", getDocuments =
   const panel = h("div", { class: "fs-assist", hidden: true, "aria-live": "polite" });
   const button = h("button", { class: "btn fs-assist-btn", type: "button" }, "✦ ", label);
   const agent = state.env.agent || {};
-  if (!agent.ready) {
+  if (claudeNeedsAction()) {
+    button.title = tMsg(agent.why); // workstation: the click opens the Claude Code dialog (install or sign in)
+  } else if (!agent.ready) {
     button.disabled = true;
-    button.title = agent.why || t("Writer agent unavailable.");
+    button.title = tMsg(agent.why) || t("Writer agent unavailable.");
   }
   button.addEventListener("click", async () => {
+    if (claudeNeedsAction()) {
+      openClaudeDialog();
+      return;
+    }
     const text = getText().trim();
     const refs = getDocuments();
     if (!text && !refs.documents?.length && !refs.app) {
@@ -897,7 +903,7 @@ function optionAvailability(key) {
   if ((key === "install" || key === "gates") && !tools.uv.ok) return { ok: false, why: t("uv is not installed on this computer.") };
   if (key === "gates" && !state.options.install) return { ok: false, why: t("Requires installing the dependencies.") };
   if (key === "develop") {
-    if (!state.env.agent?.ready) return { ok: false, why: state.env.agent?.why || t("Developer agent unavailable.") };
+    if (!state.env.agent?.ready) return { ok: false, why: tMsg(state.env.agent?.why) || t("Developer agent unavailable.") };
     if (!$("brief").value.trim() && !state.docs.length) {
       return { ok: false, why: t("Describe the application in step 1 (or attach a document): that is what the agent builds.") };
     }
@@ -2149,12 +2155,164 @@ function renderEnv() {
     ["VS Code", tools.vscode.ok ? "ok" : "warn", tools.vscode.ok ? t("“code” command available") : t("Optional")],
   ].filter(([name]) => !(serverMode() && name === "VS Code"));
   if (serverMode()) rows.push(["Forgejo", "ok", t("{0} · organisation {1}", state.env.server.forgejo, state.env.server.org)]);
+  else rows.push(claudeRow());
   const icon = { ok: "✓", warn: "!", ko: "✕" };
   $("env").replaceChildren(
-    ...rows.map(([name, level, detail]) =>
-      h("li", { class: level }, h("span", { class: "ico", "aria-hidden": "true" }, icon[level]), h("strong", {}, name), h("small", {}, detail)),
+    ...rows.map(([name, level, detail, action]) =>
+      h(
+        "li",
+        { class: level },
+        h("span", { class: "ico", "aria-hidden": "true" }, icon[level]),
+        h("strong", {}, name, action ? " " : null, action || null),
+        h("small", {}, detail),
+      ),
     ),
   );
+}
+
+/* ---------- Claude Code: the agents' sign-in on the workstation ---------- */
+
+function claudeAccountLabel(method, plan) {
+  if (method === "api-key") return t("API key");
+  if (method === "claude.ai") return plan ? `Claude ${plan.charAt(0).toUpperCase()}${plan.slice(1)}` : t("Claude subscription");
+  return method ? t("Anthropic Console") : "";
+}
+
+/** Workstation card row: Claude Code installed? signed in? with the button that opens its dialog. */
+function claudeRow() {
+  const claude = state.env.agent?.claude || {};
+  const button = (label) => h("button", { class: "link", type: "button", onclick: () => openClaudeDialog() }, label);
+  if (!claude.installed) return ["Claude Code", "warn", t("Not installed: the agents are unavailable"), button(t("Install"))];
+  if (claude.signed_in === false) return ["Claude Code", "warn", t("Not signed in: the agents are unavailable"), button(t("Sign in"))];
+  const who = claudeAccountLabel(claude.method, claude.plan);
+  return ["Claude Code", "ok", who ? t("Signed in · {0}", who) : t("Installed"), button(t("Manage"))];
+}
+
+/** Claude Code needs the person's action before the agents can run (workstation only). */
+const claudeNeedsAction = () => !serverMode() && Boolean(state.env?.agent?.claude) && !state.env.agent.ready;
+
+let claudeDialog = null;
+
+/* Install Claude Code, sign in (Claude subscription or Anthropic Console), sign out. Claude Code itself keeps
+   the sign-in on this computer; the Studio only starts its commands and shows the Anthropic page's address. */
+async function openClaudeDialog() {
+  if (claudeDialog) return;
+  const body = h("div", { class: "fs-claude-body", "aria-live": "polite" }, h("p", { class: "muted" }, t("Checking…")));
+  const close = h("button", { class: "btn", type: "button" }, t("Close"));
+  const dialog = h(
+    "dialog",
+    { class: "fs-purge-dialog fs-claude-dialog", "aria-labelledby": "claude-title" },
+    h(
+      "div",
+      { class: "fs-purge-form" },
+      h("h2", { id: "claude-title", class: "h3" }, "Claude Code"),
+      h("p", { class: "muted" }, t("The Writer and Developer agents run Claude Code with your own Claude account. The sign-in stays with Claude Code on this computer: the Studio never sees your password.")),
+      body,
+      h("div", { class: "fs-claude-foot" }, close),
+    ),
+  );
+  claudeDialog = dialog;
+  let timer = null;
+  let wasSignedIn = null;
+  const log = (lines) => (lines?.length ? h("pre", { class: "fs-claude-log" }, lines.join("\n")) : null);
+  const act = async (path, payload, button) => {
+    if (button) button.disabled = true;
+    try {
+      render(await api(path, { method: "POST", body: payload || {} }));
+    } catch (err) {
+      toast(err.message, true);
+      if (button) button.disabled = false;
+    }
+  };
+  const render = (info) => {
+    const { auth, login, install } = info;
+    const signedIn = Boolean(auth?.logged_in);
+    if (wasSignedIn === false && signedIn) toast(t("Claude Code is signed in: the agents are available."));
+    wasSignedIn = signedIn;
+    const parts = [];
+    if (!info.installed) {
+      if (install.running) {
+        parts.push(h("p", { class: "fs-claude-wait" }, hourglass(), t("Installing Claude Code…")), log(install.output));
+      } else {
+        const go = h("button", { class: "btn main", type: "button" }, t("Install Claude Code"));
+        go.addEventListener("click", () => act("/api/claude/install", {}, go));
+        parts.push(h("p", {}, t("Claude Code is not installed on this computer.")));
+        if (install.exit != null && install.exit !== 0) {
+          parts.push(h("p", { class: "fs-purge-warn" }, t("The installation failed: see the log, or run the command in a terminal.")), log(install.output));
+        }
+        parts.push(go, h("p", { class: "muted" }, t("Runs Anthropic's official installer:"), " ", h("code", {}, install.command)));
+      }
+    } else if (signedIn) {
+      const out = h("button", { class: "btn", type: "button" }, t("Sign out"));
+      out.addEventListener("click", () => {
+        if (window.confirm(t("Sign Claude Code out on this computer? The agents will be unavailable until the next sign-in."))) act("/api/claude/logout", {}, out);
+      });
+      parts.push(
+        h("p", { class: "fs-claude-ok" }, "✓ ", t("Signed in · {0}", claudeAccountLabel(auth.method, auth.plan) || auth.method)),
+        auth.email ? h("p", { class: "muted" }, auth.email) : null,
+        h("p", { class: "muted" }, info.version),
+        out,
+      );
+    } else if (login.running) {
+      const code = h("input", { type: "text", id: "claude-code", autocomplete: "off", spellcheck: "false", dir: "ltr" });
+      const send = h("button", { class: "btn main", type: "submit" }, t("Validate"));
+      const form = h("form", { class: "fs-claude-code" }, h("label", { for: "claude-code" }, t("If the page shows a code, paste it here:")), h("div", { class: "fs-claude-row" }, code, send));
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (code.value.trim()) act("/api/claude/code", { code: code.value.trim() }, send);
+      });
+      const cancel = h("button", { class: "btn", type: "button" }, t("Cancel the sign-in"));
+      cancel.addEventListener("click", () => act("/api/claude/cancel", {}, cancel));
+      parts.push(
+        h("p", { class: "fs-claude-wait" }, hourglass(), t("The Anthropic sign-in page has opened in your browser: sign in, then authorise Claude Code.")),
+        login.url ? h("p", {}, h("a", { href: login.url, target: "_blank", rel: "noopener noreferrer" }, t("Open the sign-in page"))) : null,
+        form,
+        cancel,
+      );
+    } else {
+      const choice = (value, label, checked) =>
+        h("label", { class: "fs-claude-choice" }, h("input", { type: "radio", name: "claude-method", value, checked }), " ", label);
+      const go = h("button", { class: "btn main", type: "button" }, t("Sign in"));
+      go.addEventListener("click", () => {
+        const method = dialog.querySelector('input[name="claude-method"]:checked')?.value || "claudeai";
+        act("/api/claude/login", { method }, go);
+      });
+      parts.push(
+        h("p", {}, auth ? t("Claude Code is installed but not signed in.") : t("Claude Code is installed; its sign-in could not be checked.")),
+        h(
+          "fieldset",
+          { class: "fs-claude-methods" },
+          h("legend", {}, t("Account to use")),
+          choice("claudeai", t("Claude subscription (Pro, Max, Team or Enterprise)"), true),
+          choice("console", t("Anthropic Console account (billed per API use)"), false),
+        ),
+        login.exit != null && login.exit !== 0 && login.output.length
+          ? h("p", { class: "fs-purge-warn" }, t("The sign-in did not succeed:"), " ", login.output.at(-1))
+          : null,
+        go,
+      );
+    }
+    body.replaceChildren(...parts.filter(Boolean));
+    clearTimeout(timer);
+    if (login.running || install.running) timer = setTimeout(refresh, 2500);
+  };
+  const refresh = async (fresh = false) => {
+    try {
+      render(await api(`/api/claude${fresh ? "?fresh=1" : ""}`));
+    } catch (err) {
+      body.replaceChildren(h("p", { class: "fs-purge-warn" }, err.message));
+    }
+  };
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    clearTimeout(timer);
+    dialog.remove();
+    claudeDialog = null;
+    loadEnv(); // the agents' availability follows
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  await refresh(true);
 }
 
 function renderFigs() {

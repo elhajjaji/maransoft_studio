@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# ---- build : résout les dépendances avec uv dans un venv isolé ----
+# ---- build: resolves the dependencies with uv in an isolated venv ----
 FROM python:3.12-slim AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
@@ -12,7 +12,7 @@ COPY README.md ./
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-editable
 
-# ---- runtime : image minimale, utilisateur non root ----
+# ---- runtime: minimal image, non-root user ----
 FROM python:3.12-slim AS runtime
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 WORKDIR /app

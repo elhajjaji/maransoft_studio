@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Hook PostToolUse (Write|Edit|MultiEdit) : formate et lint le fichier modifié.
+"""PostToolUse hook (Write|Edit|MultiEdit): formats and lints the modified file.
 
-Actif seulement dans un projet harnaché (dossier .harness/).
-- .py   : ruff format + ruff check --fix ; les erreurs restantes sont renvoyées à Claude (exit 2) ;
-- .json : vérifie que le JSON est valide ;
-- .js/.ts/.tsx/.jsx/.css/.md : prettier si installé localement dans node_modules.
+Active only in a project with a harness (.harness/ folder).
+- .py   : ruff format + ruff check --fix; remaining errors are sent back to Claude (exit 2);
+- .json : checks that the JSON is valid;
+- .js/.ts/.tsx/.jsx/.css/.md : prettier if installed locally in node_modules.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def handle_python(path: Path, root: Path) -> str | None:
     run([*ruff, "check", "--fix", "--quiet", str(path)], root)
     proc = run([*ruff, "check", "--output-format", "concise", str(path)], root)
     if proc.returncode != 0:
-        return f"ruff signale des problèmes dans {path.name} (corrige-les) :\n{(proc.stdout + proc.stderr).strip()[-3000:]}"
+        return f"ruff reports problems in {path.name} (fix them):\n{(proc.stdout + proc.stderr).strip()[-3000:]}"
     return None
 
 
@@ -52,7 +52,7 @@ def handle_json(path: Path) -> str | None:
     try:
         json.loads(path.read_text(encoding="utf-8"))
     except ValueError as exc:
-        return f"JSON invalide dans {path.name} : {exc}"
+        return f"Invalid JSON in {path.name}: {exc}"
     return None
 
 
@@ -83,7 +83,7 @@ def main() -> int:
         elif suffix in PRETTIER_SUFFIXES:
             handle_prettier(path, root)
     except (subprocess.TimeoutExpired, OSError):
-        return 0  # ne jamais bloquer le flux pour une erreur d'outillage
+        return 0  # never block the flow because of a tooling error
     if problem:
         print(f"[app-harness] {problem}", file=sys.stderr)
         return 2

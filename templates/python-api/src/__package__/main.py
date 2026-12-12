@@ -1,4 +1,4 @@
-"""Point d'entrée : API + interface web."""
+"""Entry point: API + web interface."""
 
 import logging
 from pathlib import Path
@@ -37,7 +37,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(SubjectNotFoundError, _not_found)
     app.include_router(health_router)
     app.include_router(subjects_router)
-    # Monté en dernier : les routes /api et /health restent prioritaires.
+    # Mounted last: the /api and /health routes keep priority.
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
     return app
 

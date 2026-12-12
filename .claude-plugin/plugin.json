@@ -1,9 +1,10 @@
 {
   "name": "app-harness",
   "version": "0.1.0",
-  "description": "Harnais de développement d'applications : scaffolding Python/FastAPI + Docker, cycle guidé spec → plan → TDD → revue → livraison, agents spécialisés et hooks qualité (secrets, format/lint, quality gates).",
+  "description": "Application development harness: Python/FastAPI + Docker scaffolding, guided spec → plan → TDD → review → delivery cycle, specialised agents and quality hooks (secrets, format/lint, quality gates).",
   "author": {
     "name": "app-harness"
   },
+  "license": "Apache-2.0",
   "keywords": ["harness", "scaffolding", "tdd", "python", "docker", "fastapi", "quality-gates"]
 }

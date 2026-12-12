@@ -1,39 +1,40 @@
 ---
 name: project-conventions
-description: Conventions de code et d'infrastructure du harnais pour les applications Python, Docker et les autres stacks (structure, typage, tests, configuration, sécurité, Dockerfile, CI). À utiliser lors de la création d'une application, de l'ajout d'un module, d'un service Docker, ou quand on demande « comment structurer » dans un projet harnaché.
+description: Code and infrastructure conventions of the harness for Python applications, Docker and other stacks (structure, typing, tests, configuration, security, Dockerfile, CI). Use when creating an application, adding a module or a Docker service, or when asked "how to structure" in a harness project.
 ---
 
-# Conventions des applications
+# Application conventions
 
-## Python (stack par défaut)
-- **Outillage** : uv (`uv add`, `uv add --dev`, `uv run`), ruff (lint + format, longueur de ligne 100), mypy strict, pytest + pytest-cov (≥ 80 %).
-- **Structure** (layout `src/`) :
+## Python (default stack)
+- **Tooling**: uv (`uv add`, `uv add --dev`, `uv run`), ruff (lint + format, line length 100), mypy strict, pytest + pytest-cov (≥ 80 %).
+- **Structure** (`src/` layout):
   ```
   src/<pkg>/
-    main.py            # create_app() : assemblage uniquement
-    config.py          # Settings (pydantic-settings, préfixe APP_)
-    api/<domaine>.py   # routes FastAPI : validation, mapping HTTP, aucune logique métier
-    services/          # logique métier, pure et testable
-    repositories/      # accès aux données (SQLAlchemy 2), aucune règle métier
-    models/ | schemas/ # ORM et contrats Pydantic séparés
-  tests/               # miroir de src/, conftest.py pour les fixtures
+    main.py            # create_app(): wiring only
+    config.py          # Settings (pydantic-settings, APP_ prefix)
+    api/<domain>.py    # FastAPI routes: validation, HTTP mapping, no business logic
+    services/          # business logic, pure and testable
+    repositories/      # data access (SQLAlchemy 2), no business rule
+    models/ | schemas/ # separate ORM and Pydantic contracts
+  tests/               # mirror of src/, conftest.py for fixtures
   ```
-- **Code** : annotations partout ; fonctions de 50 lignes au plus ; exceptions métier typées, converties en réponses HTTP par un handler unique ; `logging` avec contexte, jamais de `print` ; immutabilité par défaut (modèles Pydantic `frozen` pour les objets valeur).
-- **Base de données** : SQLAlchemy 2 (style typé `Mapped[...]`), Alembic pour toute évolution de schéma (une migration par changement, réversible), sessions injectées par dépendance FastAPI.
-- **Configuration** : uniquement via `Settings` ; variables documentées dans la section « Configuration » du README ; aucun secret dans le code, les tests ou la CI.
+- **Code**: annotations everywhere; functions of 50 lines at most; typed business exceptions, turned into HTTP responses by a single handler; `logging` with context, never `print`; immutability by default (`frozen` Pydantic models for value objects).
+- **Language**: code, identifiers, comments and logs in English; user-facing text in the language of the application's description.
+- **Database**: SQLAlchemy 2 (typed `Mapped[...]` style), Alembic for every schema change (one reversible migration per change), sessions injected through a FastAPI dependency.
+- **Configuration**: only through `Settings`; variables documented in the "Configuration" section of the README; no secret in the code, the tests or the CI.
 
 ## Docker
-- Dockerfile multi-stage (build avec uv, runtime slim), tag de base épinglé, utilisateur non root, `HEALTHCHECK`, `.dockerignore` strict.
-- docker-compose pour le développement : healthchecks, `depends_on` sur `service_healthy`, volumes nommés, `env_file` optionnel.
-- Une image = un processus. Les migrations passent par une commande dédiée (`docker compose run --rm api alembic upgrade head`).
+- Multi-stage Dockerfile (build with uv, slim runtime), pinned base tag, non-root user, `HEALTHCHECK`, strict `.dockerignore`.
+- docker-compose for development: healthchecks, `depends_on` on `service_healthy`, named volumes, optional `env_file`.
+- One image = one process. Migrations go through a dedicated command (`docker compose run --rm api alembic upgrade head`).
 
-## Autres stacks (sans template)
-Même niveau d'exigence ; renseigne les gates correspondantes dans `.harness/config.json` :
+## Other stacks (without a template)
+Same level of rigour; fill in the matching gates in `.harness/config.json`:
 | Stack | Lint / format | Types | Tests |
 |-------|---------------|-------|-------|
-| Node / TypeScript | eslint + prettier | `tsc --noEmit` | vitest ou jest |
+| Node / TypeScript | eslint + prettier | `tsc --noEmit` | vitest or jest |
 | .NET | `dotnet format --verify-no-changes` | build `-warnaserror` | xUnit |
 | Go | `gofmt -l`, `go vet` | (compilation) | `go test ./...` |
 
-## Sécurité, toutes stacks
-Validation de toutes les entrées aux frontières, requêtes paramétrées, contrôle d'autorisation au niveau de l'objet, pas de données personnelles dans les logs, dépendances à jour (`uvx pip-audit` / `npm audit`).
+## Security, all stacks
+Validation of all input at the boundaries, parameterised queries, object-level authorisation checks, no personal data in the logs, up-to-date dependencies (`uvx pip-audit` / `npm audit`).

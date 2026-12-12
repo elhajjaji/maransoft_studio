@@ -1,4 +1,4 @@
-"""Garde-fou commun : aucun test ne lance le vrai Claude Code (coût, durée, réseau)."""
+"""Common safeguard: no test starts the real Claude Code (cost, duration, network)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import developer  # noqa: E402
 @pytest.fixture(autouse=True)
 def no_real_agent(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*_args: Any, **_kwargs: Any) -> developer.Result:
-        raise AssertionError("Le vrai Claude Code ne doit pas être lancé dans les tests : remplacez developer.run.")
+        raise AssertionError("The real Claude Code must not be started in the tests: replace developer.run.")
 
     monkeypatch.setattr(developer, "run", refuse)
     monkeypatch.setattr(developer, "assist", refuse)
@@ -24,7 +24,7 @@ def no_real_agent(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def no_git_trigram(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Le trigramme ne vient pas de la configuration Git du poste : noms techniques prévisibles."""
+    """The trigram does not come from the workstation's Git configuration: predictable technical names."""
     import server
 
     monkeypatch.setattr(server, "_git_user_name", lambda: "")

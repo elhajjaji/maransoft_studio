@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""MaranSoft Studio : interface graphique pour créer des applications.
+"""MaranSoft Studio: graphical interface to create applications.
 
 Usage :
-    python server.py [--port 8765] [--parent DOSSIER] [--open]
+    python server.py [--port 8765] [--parent FOLDER] [--open]
 
-Le serveur n'écoute que sur 127.0.0.1. Chaque appel /api/* exige le jeton de
-session injecté dans la page (en-tête X-Studio-Token) et un en-tête Host local.
-Les réglages administrateur (Git, JFrog, valeurs par défaut) sont décrits dans settings.py ; les routes
-/api/admin/* exigent en plus une session administrateur (en-tête X-Admin-Token).
-Mode serveur (UNFABRIC_MODE=server, voir forge.py et auth.py) : connexion avec les comptes Forgejo ; le jeton
-de la page est celui de la session, l'administration est réservée au rôle « admin ».
-Bibliothèque standard uniquement : aucune dépendance à installer.
+The server only listens on 127.0.0.1. Every /api/* call requires the session
+token injected into the page (X-Studio-Token header) and a local Host header.
+The administrator settings (Git, JFrog, default values) are described in settings.py; the
+/api/admin/* routes also require an administrator session (X-Admin-Token header).
+Server mode (UNFABRIC_MODE=server, see forge.py and auth.py): sign-in with Forgejo accounts; the page
+token is the session's, administration is reserved for the "admin" role.
+Standard library only: no dependency to install.
 """
 
 from __future__ import annotations
@@ -48,13 +48,13 @@ PLUGIN_ROOT = STUDIO_DIR.parent
 sys.path.insert(0, str(PLUGIN_ROOT / "scripts"))
 
 import deploy as deployer  # noqa: E402
-import developer  # noqa: E402  (studio/developer.py : agent Développeur, Claude Code)
-import auth  # noqa: E402  (studio/auth.py : connexion en mode serveur)
-import azdo  # noqa: E402  (studio/azdo.py : connexion Azure DevOps, mode serveur)
-import kube  # noqa: E402  (studio/kube.py : connexion Kubernetes, mode serveur)
-import forge  # noqa: E402  (studio/forge.py : mode serveur)
+import developer  # noqa: E402  (studio/developer.py: Developer agent, Claude Code)
+import auth  # noqa: E402  (studio/auth.py: sign-in in server mode)
+import azdo  # noqa: E402  (studio/azdo.py: Azure DevOps connection, server mode)
+import kube  # noqa: E402  (studio/kube.py: Kubernetes connection, server mode)
+import forge  # noqa: E402  (studio/forge.py: server mode)
 import settings as conf  # noqa: E402  (studio/settings.py)
-import export as exporter  # noqa: E402  (studio/export.py : image et scripts de déploiement)
+import export as exporter  # noqa: E402  (studio/export.py: image and deployment scripts)
 import extract_doc  # noqa: E402
 import scaffold  # noqa: E402
 from harness_lib import (  # noqa: E402
@@ -69,14 +69,14 @@ from harness_lib import (  # noqa: E402
 
 STATIC_DIR = STUDIO_DIR / "static"
 SHARED_DIR = PLUGIN_ROOT / "templates" / "python-api" / "src" / "__package__" / "web" / "static"
-# Composants du design system partagés avec les applications générées (liste fermée).
+# Design system components shared with the generated applications (closed list).
 SHARED_FILES = {
     "tokens.css": SHARED_DIR / "css" / "tokens.css",
     "app.css": SHARED_DIR / "css" / "app.css",
     "theme.js": SHARED_DIR / "js" / "theme.js",
     "logo.svg": SHARED_DIR / "img" / "logo.svg",
 }
-STATIC_NAME = re.compile(r"^(?:[a-z0-9-]+\.(?:css|js|svg|png)|aide/[a-z0-9-]+\.(?:mp4|jpg)|guide/[a-z0-9-]+\.(?:md|svg))$")
+STATIC_NAME = re.compile(r"^(?:[a-z0-9-]+\.(?:css|js|svg|png)|help/[a-z0-9-]+\.(?:mp4|jpg)|guide/[a-z0-9-]+\.(?:md|svg)|i18n/[a-z]{2}\.json)$")
 MEDIA_CHUNK = 256 * 1024
 RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
 JOB_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})$")
@@ -112,16 +112,16 @@ AUTH_PAGE = """<!DOCTYPE html>
 """
 MAX_UPLOAD = 30 * 1024 * 1024
 MAX_UPLOADS = 20
-# Chemins transmis à VS Code (via code.cmd sous Windows) : caractères sûrs uniquement.
+# Paths passed to VS Code (through code.cmd on Windows): safe characters only.
 SAFE_PATH = re.compile(r"^[A-Za-z0-9 _\-.:\\/()]+$")
 MAX_BODY = 64 * 1024
 MAX_LOG_LINES = 2000
-# Description de l'application (Markdown, plusieurs lignes) : versionnée dans le registre et dans le dépôt.
+# Application description (Markdown, several lines): versioned in the registry and in the repository.
 MAX_BRIEF = 12_000
 MAX_BRIEF_VERSIONS = 50
 BRIEF_FILE = Path(HARNESS_DIR) / "specs" / "besoin.md"
 BRIEF_HISTORY_FILE = Path(HARNESS_DIR) / "specs" / "besoin-historique.md"
-JOB_KEEP = 3600  # secondes pendant lesquelles une tâche terminée reste listée
+JOB_KEEP = 3600  # seconds during which a finished task stays listed
 
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
@@ -133,13 +133,13 @@ mimetypes.add_type("text/markdown", ".md")
 
 TEMPLATE_INFO: dict[str, dict[str, Any]] = {
     "python-api": {
-        "title": "Application web Python",
-        "summary": "FastAPI + interface interactive, prête pour Docker.",
+        "title": "Python web application",
+        "summary": "FastAPI + interactive interface, ready for Docker.",
         "features": [
-            "Registre, recherche, fiches et journal",
-            "Thème Auto / Clair / Sombre",
-            "Tests pytest ≥ 80 %, ruff, mypy strict",
-            "Dockerfile non root, compose, CI GitHub",
+            "Register, search, records and log",
+            "Auto / Light / Dark theme",
+            "pytest tests ≥ 80 %, ruff, mypy strict",
+            "Non-root Dockerfile, compose, GitHub CI",
         ],
         "recommended": True,
     }
@@ -155,9 +155,9 @@ OPTION_DEFAULTS = (
     ("git", True), ("install", True), ("develop", False), ("gates", True), ("deploy", False), ("publish", False),
     ("azure", False), ("kube", False), ("diagnostic", False),
 )  # fmt: skip
-# Les applications créées par le Studio portent ce préfixe dans Docker (projet Compose, conteneurs, image).
+# Applications created by the Studio carry this prefix in Docker (Compose project, containers, image).
 STUDIO_DOCKER_PREFIX = "app"
-TITLE_PREFIX = re.compile(r"^(cahier des charges|cdc|sp[ée]cifications?( fonctionnelles)?|expression de besoins?)\s*[:–—-]?\s*", re.I)
+TITLE_PREFIX = re.compile(r"^(cahier des charges|cdc|sp[ée]cifications?( fonctionnelles)?|expression de besoins?|(functional )?specifications?|requirements?( document| specification)?|srs)\s*[:–—-]?\s*", re.I)
 
 
 def harness_home() -> Path:
@@ -165,18 +165,18 @@ def harness_home() -> Path:
 
 
 def clean_env() -> dict[str, str]:
-    """Environnement des sous-processus : sans le venv du Studio, sans barre de progression."""
+    """Environment of subprocesses: without the Studio's venv, without progress bars."""
     env = {k: v for k, v in os.environ.items() if k not in {"VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH"}}
     env["UV_NO_PROGRESS"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
     return env
 
 
-# --------------------------------------------------------------------------- registre
+# --------------------------------------------------------------------------- registry
 
 
 class Registry:
-    """Applications créées par le Studio, mémorisées dans ~/.app-harness/apps.json."""
+    """Applications created by the Studio, stored in ~/.app-harness/apps.json."""
 
     def __init__(self, home: Path) -> None:
         self.file = home / "apps.json"
@@ -213,7 +213,7 @@ class Registry:
             self._save([a for a in self._load() if a["id"] != app_id])
 
     def touch(self, app_id: str, kind: str) -> None:
-        """Compte une utilisation (lancement, ouverture du code) et retient la date de la dernière."""
+        """Counts a use (launch, code opening) and remembers the date of the last one."""
         with self.lock:
             apps = self._load()
             for app in apps:
@@ -229,7 +229,7 @@ def app_id_for(path: Path) -> str:
     return uuid.uuid5(uuid.NAMESPACE_URL, path.resolve().as_uri()).hex[:12]
 
 
-# --------------------------------------------------------------------------- outils du poste
+# --------------------------------------------------------------------------- workstation tools
 
 
 def tool_version(cmd: list[str], timeout: float = 6) -> str | None:
@@ -237,7 +237,7 @@ def tool_version(cmd: list[str], timeout: float = 6) -> str | None:
     if not exe:
         return None
     try:
-        out = subprocess.run(  # noqa: S603 - exécutable résolu, arguments fixes
+        out = subprocess.run(  # noqa: S603 - resolved executable, fixed arguments
             [exe, *cmd[1:]],
             capture_output=True,
             text=True,
@@ -257,7 +257,7 @@ def tool_version(cmd: list[str], timeout: float = 6) -> str | None:
 
 
 def default_docker_prefix(values: dict[str, Any] | None = None) -> str:
-    """Préfixe Docker proposé : réglage administrateur, sinon APP_HARNESS_DOCKER_PREFIX (même vide), sinon « app »."""
+    """Proposed Docker prefix: administrator setting, otherwise APP_HARNESS_DOCKER_PREFIX (even empty), otherwise "app"."""
     configured = ((values or {}).get("general") or {}).get("docker_prefix")
     try:
         if isinstance(configured, str):
@@ -276,11 +276,11 @@ def _git_user_name() -> str:
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
-DEFAULT_TEAM = "Mon équipe"
+DEFAULT_TEAM = "My team"
 
 
 def branding(values: dict[str, Any] | None) -> dict[str, str]:
-    """Signature affichée (Studio et applications générées) : Réglages > Général, sinon valeurs neutres."""
+    """Displayed signature (Studio and generated applications): Settings > General, otherwise neutral values."""
     general = (values or {}).get("general") or {}
     return {
         "organization": str(general.get("organization") or "").strip() or scaffold.DEFAULT_ORGANIZATION,
@@ -289,26 +289,26 @@ def branding(values: dict[str, Any] | None) -> dict[str, str]:
 
 
 def user_trigram(values: dict[str, Any] | None = None, user: Any = None) -> str:
-    """Trigramme de la personne qui génère : son compte (mode serveur), sinon Réglages > Général,
-    sinon déduit du nom de l'auteur Git (Prénom Nom → PNO). Vide si inconnu."""
+    """Trigram of the person generating: their account (server mode), otherwise Settings > General,
+    otherwise derived from the Git author's name (First Last → FLA). Empty if unknown."""
     if user is not None:
         return scaffold.normalize_trigram(scaffold.trigram_from(getattr(user, "name", "") or ""))
     values = values or {}
     configured = scaffold.normalize_trigram(((values.get("general") or {}).get("trigram")) or "")
     if configured:
         return configured
-    # l'auteur des commits des Réglages peut être une équipe : seul le nom Git personnel compte
+    # the commit author in Settings may be a team: only the personal Git name counts
     return scaffold.normalize_trigram(scaffold.trigram_from(_git_user_name()))
 
 
 def integrations(values: dict[str, Any], docker_running: bool, home: Path | None = None) -> dict[str, Any]:
-    """Résumé non sensible des intégrations, pour l'assistant (aucun jeton, aucun identifiant)."""
+    """Non-sensitive summary of the integrations, for the wizard (no token, no username)."""
     git, jfrog, azure, cluster = values["git"], values["jfrog"], values["azure"], values["kube"]
     return {
         "kube": {
             "enabled": bool(cluster["enabled"]),
             "namespace": cluster["namespace"] if cluster["enabled"] else "",
-            "example_url": kube_target(cluster).url("<nom>") if cluster["enabled"] and cluster["domain"] else "",
+            "example_url": kube_target(cluster).url("<name>") if cluster["enabled"] and cluster["domain"] else "",
             "ready": bool(cluster["enabled"] and home and kube.read_token(home)),
         },
         "azure": {
@@ -363,7 +363,7 @@ def environment(
             "org": server.org,
             "apps_domain": server.apps_domain,
             "registry": server.registry,
-            "example_url": server.app_url("<nom>"),
+            "example_url": server.app_url("<name>"),
         }
         if server
         else None,
@@ -379,17 +379,17 @@ def templates() -> list[dict[str, Any]]:
 
 
 def inside_studio(path: Path) -> bool:
-    """Le dossier du Studio est un plugin Claude Code : Claude Code y refuse toute écriture de l'agent."""
+    """The Studio folder is a Claude Code plugin: Claude Code refuses any write by the agent there."""
     return path.resolve().is_relative_to(PLUGIN_ROOT.resolve())
 
 
 def safe_parent(path: Path) -> Path:
-    """Dossier parent par défaut, jamais dans le dossier du Studio (lancé depuis studio/ par exemple)."""
+    """Default parent folder, never inside the Studio folder (started from studio/ for example)."""
     return PLUGIN_ROOT.parent if inside_studio(path) else path
 
 
 def req_dest(req: dict[str, Any]) -> Path:
-    """Dossier de l'application d'une demande validée (repli : parent + nom technique déduit du nom)."""
+    """Application folder of a validated request (fallback: parent + technical name derived from the name)."""
     if req.get("dest"):
         return Path(req["dest"])
     return Path(req["parent"]) / scaffold.technical_name(req["name"])
@@ -400,55 +400,55 @@ def req_tech(req: dict[str, Any]) -> str:
 
 
 def app_slug(dest: Path) -> str:
-    """Identifiant Docker / URL / dépôt d'une application : nom du dossier, « _ » remplacés par « - »."""
+    """Docker / URL / repository identifier of an application: folder name, "_" replaced by "-"."""
     return dest.name.lower().replace("_", "-")
 
 
 def check_target(name: str, parent: str = "", folder: str = "", trigram: str = "") -> dict[str, Any]:
-    """Vérifie le dossier de l'application.
+    """Checks the application folder.
 
-    `folder` : chemin complet choisi par la personne (son dernier segment est le nom technique) ;
-    sinon `parent` + nom technique déduit du nom (mots vides retirés, préfixé par le trigramme).
+    `folder`: full path chosen by the person (its last segment is the technical name);
+    otherwise `parent` + technical name derived from the name (stop words removed, prefixed with the trigram).
     """
     name = name.strip()
     if not name:
-        return {"ok": False, "field": "name", "message": "Donnez un nom à l'application."}
+        return {"ok": False, "field": "name", "message": "Give the application a name."}
     if len(name) > 80:
-        return {"ok": False, "field": "name", "message": "80 caractères au maximum."}
+        return {"ok": False, "field": "name", "message": "80 characters at most."}
     try:
         tech = scaffold.technical_name(name, trigram)
     except ValueError:
-        return {"ok": False, "field": "name", "message": "Le nom doit contenir au moins une lettre ou un chiffre."}
+        return {"ok": False, "field": "name", "message": "The name must contain at least one letter or digit."}
     if folder.strip():
         dest = Path(folder.strip().rstrip("\\/")).expanduser()
         tech = dest.name
     else:
         base = Path(parent.strip()).expanduser() if parent.strip() else None
         if base is None or not base.is_absolute():
-            return {"ok": False, "field": "parent", "message": "Indiquez un dossier complet (ex. D:\\dev\\gestion_frais).", "tech": tech}
+            return {"ok": False, "field": "parent", "message": "Enter a full folder path (e.g. D:\\dev\\expenses).", "tech": tech}
         dest = base / tech
     result = {"tech": tech, "slug": tech.replace("_", "-"), "package": tech, "dest": str(dest)}
     if not dest.is_absolute() or dest.parent == dest:
-        return {"ok": False, "field": "parent", "message": "Indiquez un dossier complet (ex. D:\\dev\\gestion_frais).", **result}
+        return {"ok": False, "field": "parent", "message": "Enter a full folder path (e.g. D:\\dev\\expenses).", **result}
     if not scaffold.TECH_NAME.match(tech):
         return {
             "ok": False,
             "field": "parent",
-            "message": f"Nom de dossier « {tech} » : minuscules, chiffres et « _ », commençant par une lettre (ex. {scaffold.technical_name(name, trigram)}).",
+            "message": f"Folder name “{tech}”: lowercase letters, digits and “_”, starting with a letter (e.g. {scaffold.technical_name(name, trigram)}).",
             **result,
         }
     if inside_studio(dest):
-        return {"ok": False, "field": "parent", "message": f"Ce dossier fait partie de {STUDIO_NAME} : l'agent Développeur ne peut pas y écrire. Choisissez-en un autre (ex. {PLUGIN_ROOT.parent}).", **result}
+        return {"ok": False, "field": "parent", "message": f"This folder is part of {STUDIO_NAME}: the Developer agent cannot write there. Choose another one (e.g. {PLUGIN_ROOT.parent}).", **result}
     existing = next((p for p in dest.parents if p.exists()), None)
     if existing is None or not existing.is_dir():
-        return {"ok": False, "field": "parent", "message": f"Le disque ou le dossier « {dest.anchor or dest.parent} » n'existe pas.", **result}
+        return {"ok": False, "field": "parent", "message": f"The drive or folder “{dest.anchor or dest.parent}” does not exist.", **result}
     if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
-        return {"ok": False, "field": "parent", "message": f"Le dossier « {dest.name} » existe déjà et n'est pas vide.", **result}
-    created = "" if dest.parent.is_dir() else f" (le dossier {dest.parent} sera créé)"
-    return {"ok": True, "message": "Nom disponible." + created, **result}
+        return {"ok": False, "field": "parent", "message": f"The folder “{dest.name}” already exists and is not empty.", **result}
+    created = "" if dest.parent.is_dir() else f" (the folder {dest.parent} will be created)"
+    return {"ok": True, "message": "Name available." + created, **result}
 
 
-# --------------------------------------------------------------------------- créations
+# --------------------------------------------------------------------------- creations
 
 
 @dataclass
@@ -469,25 +469,25 @@ class Job:
     error: str = ""
     deployed: str | None = None
     name: str = ""
-    owner: str = ""  # login de la personne qui a lancé la tâche (mode serveur)
-    target: str = ""  # dossier de l'application : deux générations simultanées n'y écrivent jamais ensemble
+    owner: str = ""  # login of the person who started the task (server mode)
+    target: str = ""  # application folder: two simultaneous generations never write there together
     started: float = field(default_factory=time.time)
     ended: float | None = None
-    current: str = ""  # étape en cours : chaque ligne du journal lui est rattachée (journal par agent)
+    current: str = ""  # current step: each log line is attached to it (log per agent)
     entries: list[tuple[str, str, str]] = field(default_factory=list)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
-    cancel: threading.Event = field(default_factory=threading.Event, repr=False)  # interruption demandée
-    procs: set[subprocess.Popen[str]] = field(default_factory=set, repr=False)  # processus à tuer si interruption
-    diag: developer.Diagnostic | None = field(default=None, repr=False)  # option « Diagnostic Claude »
-    diag_file: str = ""  # rapport enregistré (dossier diagnostics du Studio)
+    cancel: threading.Event = field(default_factory=threading.Event, repr=False)  # stop requested
+    procs: set[subprocess.Popen[str]] = field(default_factory=set, repr=False)  # processes to kill if stopped
+    diag: developer.Diagnostic | None = field(default=None, repr=False)  # "Claude diagnostic" option
+    diag_file: str = ""  # saved report (the Studio's diagnostics folder)
 
     def check(self) -> None:
-        """Lève Cancelled si l'interruption a été demandée (avant une commande longue)."""
+        """Raises Cancelled if a stop was requested (before a long command)."""
         if self.cancel.is_set():
-            raise Cancelled("Génération interrompue")
+            raise Cancelled("Generation stopped")
 
     def track(self, proc: subprocess.Popen[str]) -> None:
-        """Rattache un processus à la tâche : l'interruption le tue aussitôt."""
+        """Attaches a process to the task: stopping kills it at once."""
         with self.lock:
             self.procs.add(proc)
         if self.cancel.is_set():
@@ -506,7 +506,7 @@ class Job:
             del self.entries[:-MAX_LOG_LINES]
 
     def summary(self) -> dict[str, Any]:
-        """Vue légère, pour le sablier : sans le journal."""
+        """Light view, for the hourglass: without the log."""
         with self.lock:
             steps = [asdict(s) for s in self.steps]
             done = sum(s["status"] not in {"pending", "running"} for s in steps)
@@ -542,11 +542,11 @@ class Job:
 
 
 class Cancelled(RuntimeError):
-    """La personne a interrompu la génération."""
+    """The person stopped the generation."""
 
 
 def kill_tree(proc: subprocess.Popen[Any]) -> None:
-    """Tue un processus et ses enfants (sous Windows, Claude Code lance lui-même uv, pytest…)."""
+    """Kills a process and its children (on Windows, Claude Code itself starts uv, pytest…)."""
     if proc.poll() is not None:
         return
     if sys.platform == "win32":
@@ -556,11 +556,11 @@ def kill_tree(proc: subprocess.Popen[Any]) -> None:
 
 
 def stream(job: Job, cmd: list[str], cwd: Path, timeout: int = 900, collect: list[str] | None = None) -> int:
-    """Exécute une commande et recopie sa sortie, ligne à ligne, dans le journal de la création (et dans collect)."""
+    """Runs a command and copies its output, line by line, to the creation log (and to collect)."""
     job.check()
     exe = shutil.which(cmd[0]) or cmd[0]
     job.write(f"$ {' '.join(cmd)}")
-    proc = subprocess.Popen(  # noqa: S603 - exécutable résolu, arguments fixes
+    proc = subprocess.Popen(  # noqa: S603 - resolved executable, fixed arguments
         [exe, *cmd[1:]],
         cwd=cwd,
         stdout=subprocess.PIPE,
@@ -597,61 +597,61 @@ class Creator:
         self.platform = platform
         self.jobs: dict[str, Job] = {}
         self.lock = threading.Lock()
-        # suppression complète d'une application (fournie par Studio : purge_app) ; appelée après une interruption
+        # full deletion of an application (provided by Studio: purge_app); called after a stop
         self.purge: Callable[[dict[str, Any]], list[dict[str, str]]] | None = None
 
     def start(self, req: dict[str, Any]) -> Job:
         if self.platform:
             return self._launch(req, self._server_steps(req))
         opts = req["options"]
-        steps = [Step("scaffold", "Génération des fichiers")]
+        steps = [Step("scaffold", "Generating the files")]
         if req["documents"]:
-            steps.append(Step("sources", "Import du cahier des charges"))
+            steps.append(Step("sources", "Importing the requirements"))
         if opts["git"]:
-            steps.append(Step("git", "Dépôt Git"))
+            steps.append(Step("git", "Git repository"))
         if opts["install"]:
-            steps.append(Step("install", "Installation des dépendances (uv)"))
+            steps.append(Step("install", "Installing the dependencies (uv)"))
         if opts.get("develop"):
-            steps.append(Step("develop", "Construction de l'application (agent Développeur)"))
+            steps.append(Step("develop", "Building the application (Developer agent)"))
             if opts.get("diagnostic"):
-                steps.append(Step("diagnostic", "Diagnostic Claude : erreurs et blocages"))
+                steps.append(Step("diagnostic", "Claude diagnostic: errors and blocks"))
         if opts["gates"]:
-            steps.append(Step("gates", "Contrôles qualité : lint, types, tests"))
+            steps.append(Step("gates", "Quality checks: lint, types, tests"))
         if opts["deploy"]:
-            steps.append(Step("deploy", "Déploiement Docker et test de fumée"))
+            steps.append(Step("deploy", "Docker deployment and smoke test"))
         values = self.settings.load() if self.settings else {k: dict(v) for k, v in conf.DEFAULTS.items()}
         git = values["git"]
         if opts["git"] and git["enabled"] and git["push"] and git["remote_template"]:
-            steps.append(Step("push", "Publication Git : commit initial et push"))
+            steps.append(Step("push", "Git publication: initial commit and push"))
         if opts["publish"]:
-            steps.append(Step("publish", "Publication de l'image dans JFrog"))
+            steps.append(Step("publish", "Publishing the image to JFrog"))
         return self._launch(req, steps)
 
     @staticmethod
     def _server_steps(req: dict[str, Any]) -> list[Step]:
-        """Mode serveur : dépôt Forgejo, image publiée dans son registre, application lancée en conteneur."""
+        """Server mode: Forgejo repository, image published to its registry, application started in a container."""
         opts = req["options"]
-        steps = [Step("scaffold", "Génération des fichiers")]
+        steps = [Step("scaffold", "Generating the files")]
         if req["documents"]:
-            steps.append(Step("sources", "Import du cahier des charges"))
+            steps.append(Step("sources", "Importing the requirements"))
         if opts["install"]:
-            steps.append(Step("install", "Installation des dépendances (uv)"))
+            steps.append(Step("install", "Installing the dependencies (uv)"))
         if opts.get("develop"):
-            steps.append(Step("develop", "Construction de l'application (agent Développeur)"))
+            steps.append(Step("develop", "Building the application (Developer agent)"))
             if opts.get("diagnostic"):
-                steps.append(Step("diagnostic", "Diagnostic Claude : erreurs et blocages"))
+                steps.append(Step("diagnostic", "Claude diagnostic: errors and blocks"))
         if opts["gates"]:
-            steps.append(Step("gates", "Contrôles qualité : lint, types, tests"))
+            steps.append(Step("gates", "Quality checks: lint, types, tests"))
         if opts["git"]:
-            steps.append(Step("forge", "Dépôt Forgejo et premier commit"))
+            steps.append(Step("forge", "Forgejo repository and first commit"))
         if opts["azure"]:
-            steps.append(Step("azure", "Dépôt Azure DevOps"))
+            steps.append(Step("azure", "Azure DevOps repository"))
         if opts["deploy"]:
-            steps.append(Step("deploy", "Image publiée et application lancée"))
+            steps.append(Step("deploy", "Image published and application started"))
         if opts["publish"]:
-            steps.append(Step("publish", "Publication de l'image dans JFrog"))
+            steps.append(Step("publish", "Publishing the image to JFrog"))
         if opts["kube"]:
-            steps.append(Step("kube", "Déploiement dans Kubernetes"))
+            steps.append(Step("kube", "Deploying to Kubernetes"))
         return steps
 
     def _launch(self, req: dict[str, Any], steps: list[Step]) -> Job:
@@ -663,7 +663,7 @@ class Creator:
             job.diag = developer.Diagnostic()
         with self.lock:
             if any(j.status == "running" and j.target == target for j in self.jobs.values()):
-                raise RuntimeError(f"« {req['name']} » est déjà en cours de génération : choisissez un autre nom.")
+                raise RuntimeError(f"“{req['name']}” is already being generated: choose another name.")
             now = time.time()
             for old in [k for k, j in self.jobs.items() if j.ended and now - j.ended > JOB_KEEP]:
                 del self.jobs[old]
@@ -676,12 +676,12 @@ class Creator:
             return self.jobs.get(job_id)
 
     def cancel(self, job_id: str) -> Job | None:
-        """Interrompt une génération : le processus en cours est tué, puis tout ce qui a été construit est supprimé."""
+        """Stops a generation: the running process is killed, then everything built is deleted."""
         job = self.get(job_id)
         if job is None or job.status != "running" or job.cancel.is_set():
             return job
         job.cancel.set()
-        job.write("Interruption demandée : arrêt de l'étape en cours, puis suppression de ce qui a été construit")
+        job.write("Stop requested: stopping the current step, then deleting what was built")
         with job.lock:
             procs = list(job.procs)
         for proc in procs:
@@ -689,12 +689,12 @@ class Creator:
         return job
 
     def running_for(self, app_id: str) -> Job | None:
-        """La tâche en cours sur cette application, s'il y en a une."""
+        """The running task on this application, if there is one."""
         with self.lock:
             return next((j for j in self.jobs.values() if j.status == "running" and (j.app or {}).get("id") == app_id), None)
 
     def visible(self, user: auth.User | None, server: bool) -> list[Job]:
-        """Tâches en cours ou récentes : toutes sur le poste ; les siennes (toutes pour un administrateur) sur le serveur."""
+        """Running or recent tasks: all of them on the workstation; one's own (all for an administrator) on the server."""
         with self.lock:
             jobs = sorted(self.jobs.values(), key=lambda j: j.started, reverse=True)
         if not server:
@@ -721,16 +721,16 @@ class Creator:
             step.status = "running"
             try:
                 self._step(job, step, req, dest, ctx)
-            except Exception as exc:  # noqa: BLE001 - toute erreur est montrée à l'utilisateur
+            except Exception as exc:  # noqa: BLE001 - any error is shown to the user
                 if job.cancel.is_set():
                     break
                 step.status, step.detail = "fail", str(exc)
-                job.write(f"Erreur : {exc}")
+                job.write(f"Error: {exc}")
             if job.cancel.is_set():
                 break
             if index == 0 and step.status == "fail":
                 for rest in job.steps[1:]:
-                    rest.status, rest.detail = "skip", "Génération impossible"
+                    rest.status, rest.detail = "skip", "Generation impossible"
                 job.error = step.detail
                 break
         if job.cancel.is_set():
@@ -744,8 +744,8 @@ class Creator:
                 job.status = "warn" if statuses & {"fail", "warn"} else "ok"
 
     def _save_diagnostic(self, job: Job, dest: Path | None) -> Path | None:
-        """Rapport du diagnostic Claude : dans le dossier du Studio (conservé même si l'application est supprimée)
-        et, si elle existe encore, dans .harness/reports de l'application."""
+        """Claude diagnostic report: in the Studio folder (kept even if the application is deleted)
+        and, if it still exists, in the application's .harness/reports."""
         if not job.diag:
             return None
         folder = self.registry.file.parent / "diagnostics"
@@ -767,36 +767,36 @@ class Creator:
         for line in job.diag.markdown(job.name).splitlines():
             if line.startswith(("| ", "- ", "**")) and not line.startswith("|---"):
                 job.write(line)
-        job.write(f"Rapport : {report}")
+        job.write(f"Report: {report}")
         blocking = job.diag.blocking()
         step.status = "warn" if blocking else "ok"
-        step.detail = job.diag.summary().capitalize() + (" : blocage probable au niveau de l'institution" if blocking else "")
+        step.detail = job.diag.summary().capitalize() + (": probable block at the institution level" if blocking else "")
 
     def _abort(self, job: Job, dest: Path) -> None:
-        """Après une interruption : supprime ce que la génération a construit (code, git, conteneurs, image, dépôt)."""
+        """After a stop: deletes what the generation built (code, git, containers, image, repository)."""
         for step in job.steps:
             if step.status in {"pending", "running"}:
                 step.status, step.detail = "skip", "Interrompu"
         with job.lock:
             job.current = "cleanup"
-        job.write("— Suppression de ce qui a été construit")
-        if job.diag and not job.diag_file:  # le rapport survit à la suppression de l'application
-            job.write(f"Diagnostic Claude enregistré : {self._save_diagnostic(job, None)}")
+        job.write("— Deleting what was built")
+        if job.diag and not job.diag_file:  # the report outlives the application's deletion
+            job.write(f"Claude diagnostic saved: {self._save_diagnostic(job, None)}")
         with job.lock:
             app = dict(job.app) if job.app else None
         items: list[dict[str, str]] = []
         if app and self.purge:
             items = self.purge(app)
-        elif (dest / ".harness").is_dir() and not inside_studio(dest):  # généré mais pas encore dans la liste
+        elif (dest / ".harness").is_dir() and not inside_studio(dest):  # generated but not yet in the list
             _rmtree(dest)
-            items = [{"key": "folder", "label": f"Dossier {dest}", "status": "ok" if not dest.exists() else "fail", "detail": ""}]
+            items = [{"key": "folder", "label": f"Folder {dest}", "status": "ok" if not dest.exists() else "fail", "detail": ""}]
         for item in items:
-            job.write(f"[{item['status']}] {item['label']}" + (f" : {item['detail']}" if item.get("detail") else ""))
+            job.write(f"[{item['status']}] {item['label']}" + (f": {item['detail']}" if item.get("detail") else ""))
         left = [i["label"] for i in items if i["status"] in {"fail", "manual"}]
         with job.lock:
             job.status, job.app, job.deployed = "cancelled", None, None
-            job.error = "Génération interrompue" + (
-                f" ; à supprimer à la main : {', '.join(left)}" if left else " : tout ce qui avait été construit est supprimé"
+            job.error = "Generation stopped" + (
+                f"; to delete by hand: {', '.join(left)}" if left else ": everything that had been built is deleted"
             )
         job.write(job.error)
 
@@ -813,31 +813,31 @@ class Creator:
                 tech=req_tech(req),
                 organization=branding(req.get("settings"))["organization"],
             )
-            job.write(f"Nom technique : {req_tech(req)}")
-            job.write(f"Nom Docker : {docker_name(app_slug(dest), req['docker_prefix'])}")
-            job.write(f"Application générée : {dest} ({len(files)} fichiers)")
+            job.write(f"Technical name: {req_tech(req)}")
+            job.write(f"Docker name: {docker_name(app_slug(dest), req['docker_prefix'])}")
+            job.write(f"Application generated: {dest} ({len(files)} files)")
             if req.get("brief"):
                 history = [brief_entry(req["brief"], (req.get("owner") or {}).get("name", ""), 1)]
-                req["brief_history"] = history  # repris tel quel dans le registre (_register)
+                req["brief_history"] = history  # copied as is into the registry (_register)
                 files = [*files, *write_brief(dest, history)]
-                job.write(f"Description de l'application enregistrée : {BRIEF_FILE.as_posix()}")
+                job.write(f"Application description saved: {BRIEF_FILE.as_posix()}")
             azure = req["settings"]["azure"]
             if self.platform and req["options"]["azure"] and azure["enabled"] and azure["pipeline"]:
                 (dest / azdo.PIPELINE_FILE).write_text(azdo.PIPELINE_YAML, encoding="utf-8", newline="\n")
                 files = [*files, dest / azdo.PIPELINE_FILE]
-                job.write(f"Pipeline Azure DevOps ajouté : {azdo.PIPELINE_FILE}")
-            step.status, step.detail = "ok", f"{len(files)} fichiers créés"
+                job.write(f"Azure DevOps pipeline added: {azdo.PIPELINE_FILE}")
+            step.status, step.detail = "ok", f"{len(files)} files created"
             self._register(job, req, dest)
         elif step.key == "sources":
             results = extract_doc.import_sources(dest, [Path(p) for p in req["documents"]])
             for r in results:
-                job.write(f"[{r.status}] {r.source} ({r.kind}, {r.words} mots) : {r.title}" + (f" ({r.note})" if r.note else ""))
+                job.write(f"[{r.status}] {r.source} ({r.kind}, {r.words} words): {r.title}" + (f" ({r.note})" if r.note else ""))
             words = sum(r.words for r in results)
             to_read = sum(r.status != "ok" for r in results)
             step.status = "ok"
             step.detail = f"{len(results)} document(s), {words:,} mots extraits".replace(f"{words:,}", f"{words:,}".replace(",", "'"))
             if to_read:
-                step.detail += f" ; {to_read} à lire par l'agent (image ou PDF scanné)"
+                step.detail += f"; {to_read} to be read by the agent (image or scanned PDF)"
         elif step.key == "develop":
             self._develop(job, step, req, dest, ctx)
         elif step.key == "diagnostic":
@@ -849,21 +849,21 @@ class Creator:
         elif step.key == "kube":
             self._kube(job, step, req, dest)
         elif step.key == "deploy" and ctx.get("unbuilt"):
-            step.status, step.detail = "skip", "L'agent Développeur n'a rien construit : le modèle vide n'est pas déployé"
+            step.status, step.detail = "skip", "The Developer agent built nothing: the empty template is not deployed"
         elif step.key == "deploy" and self.platform:
             self._server_deploy(job, step, req, dest, ctx)
         elif step.key == "deploy":
             if not ctx["installed"]:
-                step.status, step.detail = "skip", "Nécessite l'installation des dépendances (uv.lock)"
+                step.status, step.detail = "skip", "Requires installing the dependencies (uv.lock)"
                 return
             report = deployer.deploy(dest, 8000, log=job.write)
             for line in deployer.format_deploy(report).splitlines():
                 job.write(line)
             passed = sum(c.ok for c in report.checks)
             if report.ok:
-                step.status, step.detail = "ok", f"En ligne sur {report.url} : {passed}/{len(report.checks)} contrôles réussis"
+                step.status, step.detail = "ok", f"Online at {report.url}: {passed}/{len(report.checks)} checks passed"
             else:
-                step.status, step.detail = "warn", report.error or "Déploiement incomplet"
+                step.status, step.detail = "warn", report.error or "Incomplete deployment"
             ctx["image"] = report.ok
             with job.lock:
                 job.deployed = report.url if report.ok else None
@@ -877,14 +877,14 @@ class Creator:
             self._publish(job, step, req, dest, ctx)
         elif step.key == "install":
             if not shutil.which("uv"):
-                step.status, step.detail = "skip", "uv n'est pas installé"
+                step.status, step.detail = "skip", "uv is not installed"
             elif stream(job, ["uv", "sync"], dest, 900) == 0:
                 ctx["installed"] = True
-                step.status, step.detail = "ok", "Environnement .venv prêt"
+                step.status, step.detail = "ok", ".venv environment ready"
             else:
-                step.status, step.detail = "fail", "uv sync a échoué : voir le journal"
+                step.status, step.detail = "fail", "uv sync failed: see the log"
         elif step.key == "gates" and not ctx["installed"]:
-            step.status, step.detail = "skip", "Nécessite l'installation des dépendances"
+            step.status, step.detail = "skip", "Requires installing the dependencies"
         else:
             job.write("$ run_gates --level standard")
             report = run_gates(dest, "standard")
@@ -894,116 +894,116 @@ class Creator:
             if not ran:
                 reason = next((r.output.strip() for r in report.results if r.skipped and r.output.strip()), "")
                 step.status = "skip"
-                step.detail = (reason.splitlines()[0][:160] if reason else "") or "Aucun contrôle exécuté"
+                step.detail = (reason.splitlines()[0][:160] if reason else "") or "No check run"
             else:
                 step.status = "ok" if report.ok else "warn"
-                step.detail = f"{sum(r.ok for r in ran)}/{len(ran)} contrôles réussis"
+                step.detail = f"{sum(r.ok for r in ran)}/{len(ran)} checks passed"
 
     def _forge(self, job: Job, step: Step, req: dict[str, Any], dest: Path) -> None:
         assert self.platform is not None
         repo = self.platform.create_repo(app_slug(dest), req["description"] or req["name"])
-        job.write(f"Dépôt créé : {repo}")
+        job.write(f"Repository created: {repo}")
         owner = req.get("owner") or {}
         author = (owner["name"], owner["email"]) if owner else None
-        if self.platform.push(dest, app_slug(dest), f"Initialisation de {req['name']} ({STUDIO_NAME})", job.write, author):
-            step.status, step.detail = "ok", f"Code poussé dans {repo}"
+        if self.platform.push(dest, app_slug(dest), f"Initial commit of {req['name']} ({STUDIO_NAME})", job.write, author):
+            step.status, step.detail = "ok", f"Code pushed to {repo}"
             self._update_app(job, repo=repo, clone=f"{repo}.git")
         else:
-            step.status, step.detail = "warn", "Push vers Forgejo refusé : voir le journal"
+            step.status, step.detail = "warn", "Push to Forgejo refused: see the log"
 
     def _azure(self, job: Job, step: Step, req: dict[str, Any], dest: Path) -> None:
-        """Mode serveur : dépôt Azure DevOps (même commit que Forgejo) et, si demandé, son pipeline YAML."""
+        """Server mode: Azure DevOps repository (same commit as Forgejo) and, if requested, its YAML pipeline."""
         azure = req["settings"]["azure"]
         pat = azdo.read_pat(self.settings.file.parent) if self.settings else ""
         if not (self.platform and azure["enabled"] and pat):
-            step.status, step.detail = "skip", "Connexion Azure DevOps désactivée (Administration > Connexions)"
+            step.status, step.detail = "skip", "Azure DevOps connection disabled (Administration > Connections)"
             return
         client = azdo.AzureDevOps(azure["url"], azure["project"], pat)
         repo = client.create_repo(app_slug(dest))
-        job.write(f"Dépôt Azure DevOps créé : {repo['web']}")
+        job.write(f"Azure DevOps repository created: {repo['web']}")
         owner = req.get("owner") or {}
         author = (owner["name"], owner["email"]) if owner else None
-        message = f"Initialisation de {req['name']} ({STUDIO_NAME})"
+        message = f"Initial commit of {req['name']} ({STUDIO_NAME})"
         if not forge.commit(dest, message, job.write, author, f"{self.platform.config.user}@unfabric.local"):
-            step.status, step.detail = "warn", "Commit initial impossible : voir le journal"
+            step.status, step.detail = "warn", "Initial commit impossible: see the log"
             return
         push = ["git", "push", "-q", repo["remote"], "HEAD:main"]
         if forge.run(push, job.write, cwd=dest, env=client.git_env(), timeout=300) != 0:
-            step.status, step.detail = "warn", f"Dépôt créé ({repo['web']}) mais push refusé : voir le journal"
+            step.status, step.detail = "warn", f"Repository created ({repo['web']}) but push refused: see the log"
             self._update_app(job, azure_repo=repo["web"])
             return
         fields = {"azure_repo": repo["web"]}
-        step.status, step.detail = "ok", f"Code poussé dans {repo['web']}"
+        step.status, step.detail = "ok", f"Code pushed to {repo['web']}"
         if azure["pipeline"] and (dest / azdo.PIPELINE_FILE).is_file():
             try:
                 fields["azure_pipeline"] = client.create_pipeline(repo["id"], app_slug(dest))
-                step.detail += " ; pipeline créé"
+                step.detail += "; pipeline created"
             except azdo.AzureError as exc:
                 job.write(str(exc))
-                step.status, step.detail = "warn", f"Code poussé dans {repo['web']}, mais pipeline non créé : voir le journal"
+                step.status, step.detail = "warn", f"Code pushed to {repo['web']}, but pipeline not created: see the log"
         self._update_app(job, **fields)
 
     def _kube(self, job: Job, step: Step, req: dict[str, Any], dest: Path) -> None:
-        """Mode serveur : l'image publiée dans JFrog est déployée dans l'espace de noms du cluster."""
+        """Server mode: the image published in JFrog is deployed to the cluster's namespace."""
         cluster = req["settings"]["kube"]
         home = self.settings.file.parent if self.settings else None
         token = kube.read_token(home) if home else ""
         if not (self.platform and cluster["enabled"] and token):
-            step.status, step.detail = "skip", "Connexion Kubernetes désactivée (Administration > Connexions)"
+            step.status, step.detail = "skip", "Kubernetes connection disabled (Administration > Connections)"
             return
         with job.lock:
             image = str((job.app or {}).get("published") or "")
         if not image:
-            step.status, step.detail = "skip", "Nécessite l'image publiée dans JFrog (option « Publier l'image »)"
+            step.status, step.detail = "skip", "Requires the image published in JFrog (“Publish the image” option)"
             return
         assert home is not None
         client = kube.Kubernetes(cluster["url"], cluster["namespace"], token, kube.read_ca(home))
         name = docker_name(app_slug(dest), req["docker_prefix"])
         url = client.deploy(name, image, kube_target(cluster), job.write)
         self._update_app(job, kube_url=url, kube_namespace=cluster["namespace"])
-        job.write(f"Attente du démarrage de {cluster['namespace']}/{name}…")
+        job.write(f"Waiting for {cluster['namespace']}/{name} to start…")
         if client.wait_ready(name):
-            step.status, step.detail = "ok", f"En ligne dans Kubernetes : {url} ({cluster['namespace']}/{name})"
+            step.status, step.detail = "ok", f"Online in Kubernetes: {url} ({cluster['namespace']}/{name})"
         else:
-            step.status, step.detail = "warn", f"Objets appliqués ({cluster['namespace']}/{name}) mais pod non prêt après 3 min"
+            step.status, step.detail = "warn", f"Objects applied ({cluster['namespace']}/{name}) but pod not ready after 3 min"
 
     def _server_deploy(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, bool]) -> None:
         assert self.platform is not None
         if not ctx["installed"]:
-            step.status, step.detail = "skip", "Nécessite l'installation des dépendances (uv.lock)"
+            step.status, step.detail = "skip", "Requires installing the dependencies (uv.lock)"
             return
         name = docker_name(app_slug(dest), req["docker_prefix"])
         image = self.platform.build_and_push(dest, name, conf.app_version(dest), job.write)
         if not image:
-            step.status, step.detail = "warn", "Construction ou publication de l'image refusée : voir le journal"
+            step.status, step.detail = "warn", "Image build or publication refused: see the log"
             return
         self._update_app(job, container=name, image=image)
         if not self.platform.deploy_app(dest, name, app_slug(dest), image, job.write):
-            step.status, step.detail = "warn", f"Image publiée ({image}) mais application non démarrée : voir le journal"
+            step.status, step.detail = "warn", f"Image published ({image}) but application not started: see the log"
             return
-        # Test à travers Caddy, comme un utilisateur : le Studio n'est pas sur le réseau des applications.
+        # Test through Caddy, like a user: the Studio is not on the applications' network.
         proxy, host = self.platform.config.proxy_url, f"{app_slug(dest)}.{self.platform.config.apps_domain}"
         if not deployer.wait_healthy(proxy, 120, host):
-            step.status, step.detail = "warn", f"Image publiée ({image}) mais l'application ne répond pas sur /health"
+            step.status, step.detail = "warn", f"Image published ({image}) but the application does not answer on /health"
             return
         checks = deployer.smoke(proxy, host)
         for c in checks:
             job.write(f"  {'OK  ' if c.ok else 'FAIL'} {c.name:<36} {c.status or '-':>4} {c.ms:>5} ms {c.detail}")
-        url = self.platform.config.app_url(app_slug(dest))  # adresse courte : <nom>.<domaine>, sans le préfixe Docker
+        url = self.platform.config.app_url(app_slug(dest))  # short address: <name>.<domain>, without the Docker prefix
         passed = sum(c.ok for c in checks)
         step.status = "ok" if passed == len(checks) else "warn"
-        step.detail = f"En ligne sur {url} : {passed}/{len(checks)} contrôles réussis ; image {image}"
+        step.detail = f"Online at {url}: {passed}/{len(checks)} checks passed; image {image}"
         with job.lock:
             job.deployed = url
 
     def _server_publish(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, bool]) -> None:
-        """Mode serveur : l'image (déjà construite pour Forgejo, sinon construite ici) est aussi publiée dans JFrog."""
+        """Server mode: the image (already built for Forgejo, otherwise built here) is also published to JFrog."""
         jfrog = req["settings"]["jfrog"]
         if not jfrog["enabled"]:
-            step.status, step.detail = "skip", "Connexion JFrog désactivée (Administration > Connexions)"
+            step.status, step.detail = "skip", "JFrog connection disabled (Administration > Connections)"
             return
         if not ctx["installed"]:
-            step.status, step.detail = "skip", "Nécessite l'installation des dépendances (uv.lock)"
+            step.status, step.detail = "skip", "Requires installing the dependencies (uv.lock)"
             return
         name = docker_name(app_slug(dest), req["docker_prefix"])
         with job.lock:
@@ -1011,40 +1011,40 @@ class Creator:
         if not source:
             source = f"{name}:dev"
             if stream(job, ["docker", "build", "-q", "-t", source, "."], dest, 1800) != 0:
-                step.status, step.detail = "warn", "Construction de l'image impossible : voir le journal"
+                step.status, step.detail = "warn", "Cannot build the image: see the log"
                 return
         pushed = []
         for tag in dict.fromkeys((conf.app_version(dest), "latest")):
             ref = conf.image_ref(jfrog, name, tag)
             if stream(job, ["docker", "tag", source, ref], dest, 60) != 0 or stream(job, ["docker", "push", ref], dest, 900) != 0:
-                step.status, step.detail = "warn", f"Publication de {ref} refusée (connexion JFrog ?) : voir le journal"
+                step.status, step.detail = "warn", f"Publication of {ref} refused (JFrog connection?): see the log"
                 return
             pushed.append(ref)
         self._update_app(job, published=pushed[0])
-        step.status, step.detail = "ok", "Image publiée dans JFrog : " + ", ".join(pushed)
+        step.status, step.detail = "ok", "Image published to JFrog: " + ", ".join(pushed)
 
     def _develop(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, bool]) -> None:
-        """Claude Code construit l'application décrite ; le Studio vérifie (uv sync, contrôles qualité) et renvoie
-        les erreurs à la même session, jusqu'au nombre de tours et au budget prévus."""
+        """Claude Code builds the described application; the Studio checks (uv sync, quality checks) and sends
+        the errors back to the same session, up to the planned number of rounds and budget."""
         if not (req.get("brief") or req["documents"]):
-            step.status, step.detail = "skip", "Rien à construire : décrivez l'application (étape 1) ou joignez un document"
+            step.status, step.detail = "skip", "Nothing to build: describe the application (step 1) or attach a document"
             return
         state = developer.status(self.platform is not None)
         if not state["ready"]:
             step.status, step.detail = "skip", state["why"]
             if job.diag:
-                job.diag.add(developer.classify(state["why"]) or "autre", "Studio", f"agent indisponible : {state['why']}")
+                job.diag.add(developer.classify(state["why"]) or "autre", "Studio", f"agent unavailable: {state['why']}")
             return
         settings = developer.Settings.from_env()
         spent, session, prompt, rounds = 0.0, None, developer.build_prompt(req["name"]), 0
-        verdict, error = "non vérifié", ""
+        verdict, error = "not checked", ""
         while rounds < settings.rounds:
             remaining = settings.budget - spent
             if remaining < 0.5:
-                error = "limite de l'agent atteinte"
+                error = "agent limit reached"
                 break
             rounds += 1
-            job.write(f"— Tour {rounds} sur {settings.rounds} de l'agent Développeur")
+            job.write(f"— Round {rounds} of {settings.rounds} of the Developer agent")
             job.check()
             extra = {"diag": job.diag} if job.diag else {}
             result = developer.run(dest, prompt, job.write, settings, remaining, resume=session, track=job.track, **extra)
@@ -1055,37 +1055,37 @@ class Creator:
                 if line.strip():
                     job.write(f"  {line.strip()}")
             if session is None:
-                step.status, step.detail = "fail", f"Agent Développeur indisponible : {result.error}"
+                step.status, step.detail = "fail", f"Developer agent unavailable: {result.error}"
                 return
-            if not result.changed and rounds == 1:  # rien d'écrit : ne pas présenter le modèle comme l'application
+            if not result.changed and rounds == 1:  # nothing written: do not present the template as the application
                 ctx["unbuilt"] = True
                 self._update_app(job, agent={"rounds": rounds, "cost": round(spent, 2), "ok": False})
-                step.status, step.detail = "fail", f"Application non construite : {result.error}"
+                step.status, step.detail = "fail", f"Application not built: {result.error}"
                 return
             failures = self._verify_build(job, dest, ctx)
             if failures is None:
-                verdict, error = "contrôles verts", "" if result.ok else result.error
+                verdict, error = "checks green", "" if result.ok else result.error
                 break
-            verdict, error = "contrôles en échec", result.error
+            verdict, error = "checks failing", result.error
             if not result.ok:
                 break
             prompt = developer.fix_prompt(failures)
-        built = {"brief_built": req["brief_history"][-1]["version"]} if verdict == "contrôles verts" and req.get("brief_history") else {}
-        self._update_app(job, agent={"rounds": rounds, "cost": round(spent, 2), "ok": verdict == "contrôles verts"}, **built)
-        step.status = "ok" if verdict == "contrôles verts" and not error else "warn"
-        step.detail = f"Application construite en {rounds} tour{'s' if rounds > 1 else ''} : {verdict}"
+        built = {"brief_built": req["brief_history"][-1]["version"]} if verdict == "checks green" and req.get("brief_history") else {}
+        self._update_app(job, agent={"rounds": rounds, "cost": round(spent, 2), "ok": verdict == "checks green"}, **built)
+        step.status = "ok" if verdict == "checks green" and not error else "warn"
+        step.detail = f"Application built in {rounds} round{'s' if rounds > 1 else ''}: {verdict}"
         if error:
             step.detail += f" ({error})"
 
     def _verify_build(self, job: Job, dest: Path, ctx: dict[str, bool]) -> str | None:
-        """Après l'agent : dépendances à jour puis contrôles. None si tout est vert (ou invérifiable sans uv)."""
+        """After the agent: dependencies up to date, then checks. None if everything is green (or uncheckable without uv)."""
         if not shutil.which("uv"):
-            job.write("uv absent : contrôles non lancés")
+            job.write("uv missing: checks not run")
             return None
         output: list[str] = []
         if stream(job, ["uv", "sync"], dest, 900, collect=output) != 0:
             ctx["installed"] = False
-            return "uv sync échoue (dépendances de pyproject.toml) :\n" + "".join(output[-80:])
+            return "uv sync fails (pyproject.toml dependencies):\n" + "".join(output[-80:])
         ctx["installed"] = True
         job.write("$ run_gates --level standard")
         report = run_gates(dest, "standard")
@@ -1093,7 +1093,7 @@ class Creator:
             job.write(line)
         if report.ok:
             return None
-        return "\n\n".join(f"## {r.name} : {r.cmd}\n{r.output.strip()[-3000:]}" for r in report.results if not r.ok and not r.skipped)
+        return "\n\n".join(f"## {r.name}: {r.cmd}\n{r.output.strip()[-3000:]}" for r in report.results if not r.ok and not r.skipped)
 
     def _update_app(self, job: Job, **fields: Any) -> None:
         with job.lock:
@@ -1107,49 +1107,49 @@ class Creator:
         git = req["settings"]["git"] if req["settings"]["git"]["enabled"] else {**conf.DEFAULTS["git"]}
         branch = git["default_branch"] or "main"
         if not shutil.which("git"):
-            step.status, step.detail = "skip", "Git n'est pas installé"
+            step.status, step.detail = "skip", "Git is not installed"
             return
         if stream(job, ["git", "init", "-q", "-b", branch], dest, 60) != 0:
-            step.status, step.detail = "warn", "git init a échoué : voir le journal"
+            step.status, step.detail = "warn", "git init failed: see the log"
             return
         ctx["git"] = True
         done = [f"branche {branch}"]
         for key, value in (("user.name", git["user_name"]), ("user.email", git["user_email"])):
             if value and stream(job, ["git", "config", key, value], dest, 30) == 0:
-                done.append(f"{key} configuré")
+                done.append(f"{key} configured")
         if git["remote_template"]:
             url = conf.remote_url(git["remote_template"], app_slug(dest))
             if stream(job, ["git", "remote", "add", "origin", url], dest, 30) == 0:
-                done.append(f"origin : {url}")
-        step.status, step.detail = "ok", "Dépôt initialisé (" + ", ".join(done) + ")"
+                done.append(f"origin: {url}")
+        step.status, step.detail = "ok", "Repository initialised (" + ", ".join(done) + ")"
 
     def _push(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, bool]) -> None:
         if not ctx["git"]:
-            step.status, step.detail = "skip", "Nécessite le dépôt Git"
+            step.status, step.detail = "skip", "Requires the Git repository"
             return
         branch = req["settings"]["git"]["default_branch"] or "main"
-        message = f"Initialisation de {req['name']} ({STUDIO_NAME})"
+        message = f"Initial commit of {req['name']} ({STUDIO_NAME})"
         if stream(job, ["git", "add", "-A"], dest, 120) != 0 or stream(job, ["git", "commit", "-q", "-m", message], dest, 120) != 0:
-            step.status, step.detail = "warn", "Commit impossible (identité Git ?) : voir le journal"
+            step.status, step.detail = "warn", "Commit impossible (Git identity?): see the log"
         elif stream(job, ["git", "push", "-u", "origin", branch], dest, 300) != 0:
-            step.status, step.detail = "warn", "Push refusé (dépôt distant absent ou identifiants) : voir le journal"
+            step.status, step.detail = "warn", "Push refused (remote repository missing or credentials): see the log"
         else:
-            step.status, step.detail = "ok", f"Branche {branch} poussée vers origin"
+            step.status, step.detail = "ok", f"Branch {branch} pushed to origin"
 
     def _publish(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, bool]) -> None:
         jfrog = req["settings"]["jfrog"]
         if not jfrog["enabled"]:
-            step.status, step.detail = "skip", "JFrog n'est pas configuré (Administration)"
+            step.status, step.detail = "skip", "JFrog is not configured (Administration)"
             return
         if not shutil.which("docker"):
-            step.status, step.detail = "skip", "Docker n'est pas installé"
+            step.status, step.detail = "skip", "Docker is not installed"
             return
         if not ctx["installed"]:
-            step.status, step.detail = "skip", "Nécessite l'installation des dépendances (uv.lock)"
+            step.status, step.detail = "skip", "Requires installing the dependencies (uv.lock)"
             return
         name = docker_name(app_slug(dest), req["docker_prefix"])
         if not ctx["image"] and deployer.compose(dest, ["build"], job.write) != 0:
-            step.status, step.detail = "warn", "Construction de l'image impossible : voir le journal"
+            step.status, step.detail = "warn", "Cannot build the image: see the log"
             return
         version = conf.app_version(dest)
         pushed = []
@@ -1157,10 +1157,10 @@ class Creator:
             ref = conf.image_ref(jfrog, name, tag)
             if stream(job, ["docker", "tag", f"{name}:dev", ref], dest, 60) != 0 or stream(job, ["docker", "push", ref], dest, 900) != 0:
                 step.status = "warn"
-                step.detail = f"Publication de {ref} refusée (connexion JFrog ?) : voir le journal"
+                step.detail = f"Publication of {ref} refused (JFrog connection?): see the log"
                 return
             pushed.append(ref)
-        step.status, step.detail = "ok", "Image publiée : " + ", ".join(pushed)
+        step.status, step.detail = "ok", "Image published: " + ", ".join(pushed)
 
     def _register(self, job: Job, req: dict[str, Any], dest: Path) -> None:
         values = scaffold.variables(req["name"], req["description"], req["accent"], tech=req_tech(req))
@@ -1186,11 +1186,11 @@ class Creator:
             job.app = app
 
 
-# --------------------------------------------------------------------------- lancement des apps
+# --------------------------------------------------------------------------- running the apps
 
 
 class Runner:
-    """Lance les applications générées (uv run uvicorn) sur un port libre."""
+    """Starts the generated applications (uv run uvicorn) on a free port."""
 
     def __init__(self) -> None:
         self.procs: dict[str, tuple[subprocess.Popen[bytes], int]] = {}
@@ -1210,16 +1210,16 @@ class Runner:
             return existing
         uv = shutil.which("uv")
         if not uv:
-            raise RuntimeError("uv n'est pas installé : impossible de lancer l'application.")
+            raise RuntimeError("uv is not installed: cannot start the application.")
         root = Path(app["path"])
         if not (root / "pyproject.toml").exists():
-            raise RuntimeError("Le dossier de l'application est introuvable.")
+            raise RuntimeError("The application folder cannot be found.")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         (root / ".harness").mkdir(exist_ok=True)
         with (root / ".harness" / "studio-run.log").open("wb") as log:
-            proc = subprocess.Popen(  # noqa: S603 - exécutable résolu, package validé à la création
+            proc = subprocess.Popen(  # noqa: S603 - resolved executable, package validated at creation
                 [uv, "run", "uvicorn", f"{app['package']}.main:app", "--port", str(port)],
                 cwd=root,
                 stdout=log,
@@ -1232,7 +1232,7 @@ class Runner:
         deadline = time.monotonic() + 180
         while time.monotonic() < deadline:
             if proc.poll() is not None:
-                raise RuntimeError("L'application s'est arrêtée au démarrage : voir .harness/studio-run.log.")
+                raise RuntimeError("The application stopped during start-up: see .harness/studio-run.log.")
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as resp:  # noqa: S310
                     if resp.status == 200:
@@ -1240,14 +1240,14 @@ class Runner:
             except OSError:
                 time.sleep(0.5)
         self.stop(app["id"])
-        raise RuntimeError("L'application n'a pas répondu à temps : voir .harness/studio-run.log.")
+        raise RuntimeError("The application did not answer in time: see .harness/studio-run.log.")
 
     def stop(self, app_id: str) -> None:
         with self.lock:
             entry = self.procs.pop(app_id, None)
         if entry and entry[0].poll() is None:
             if sys.platform == "win32":
-                # terminate() n'arrête que uv : uvicorn et ses processus Python resteraient en vie (port et fichiers pris)
+                # terminate() only stops uv: uvicorn and its Python processes would stay alive (port and files held)
                 kill_tree(entry[0])
                 return
             entry[0].terminate()
@@ -1261,11 +1261,11 @@ class Runner:
             self.stop(app_id)
 
 
-# --------------------------------------------------------------------------- suppression d'une application
+# --------------------------------------------------------------------------- deleting an application
 
 
 def _rmtree(path: Path) -> None:
-    """Supprime un dossier, y compris les fichiers en lecture seule de .git (Windows)."""
+    """Deletes a folder, including the read-only .git files (Windows)."""
 
     def retry(func: Callable[..., Any], target: str, _exc: BaseException) -> None:
         os.chmod(target, 0o700)
@@ -1275,19 +1275,19 @@ def _rmtree(path: Path) -> None:
 
 
 def app_folder(app: dict[str, Any]) -> Path | None:
-    """Dossier de l'application s'il existe et a bien été créé par le Studio (présence de .harness)."""
+    """The application folder if it exists and was indeed created by the Studio (.harness present)."""
     path = Path(str(app.get("path") or "")).expanduser()
     if not path.is_absolute() or not path.is_dir():
         return None
     path = path.resolve()
     studio = PLUGIN_ROOT.resolve()
     if path in (studio, *studio.parents) or len(path.parts) < 3 or not (path / HARNESS_DIR).is_dir():
-        raise RuntimeError(f"Dossier non supprimé par sécurité : {path} (pas un dossier d'application du Studio).")
+        raise RuntimeError(f"Folder not deleted, for safety: {path} (not a Studio application folder).")
     return path
 
 
 def docker_project(app: dict[str, Any], platform: forge.Forge | None) -> str | None:
-    """Projet Docker de l'application : son conteneur sur le serveur, le projet Compose de son dossier sur le poste."""
+    """The application's Docker project: its container on the server, its folder's Compose project on the workstation."""
     if platform:
         return str(app["container"]) if app.get("container") else None
     path = Path(str(app.get("path") or ""))
@@ -1295,32 +1295,32 @@ def docker_project(app: dict[str, Any], platform: forge.Forge | None) -> str | N
 
 
 def purge_plan(app: dict[str, Any], platform: forge.Forge | None, others: list[dict[str, Any]] | None = None) -> list[dict[str, str]]:
-    """Ce que la suppression retire (status « todo »), ce qu'elle laisse (« skip ») et ce qui reste à retirer à la
-    main (« manual »). Les conteneurs partagés avec une autre application de la liste (même nom) ne sont pas touchés."""
+    """What the deletion removes (status "todo"), what it leaves ("skip") and what remains to be removed by
+    hand ("manual"). Containers shared with another application of the list (same name) are not touched."""
     items: list[dict[str, str]] = []
     folder = app_folder(app)
     project = docker_project(app, platform)
     if project:
-        label = f"Conteneurs, volumes, réseau et image Docker ({project})"
+        label = f"Docker containers, volumes, network and image ({project})"
         owner = next((o for o in others or [] if o["id"] != app["id"] and docker_project(o, platform) == project), None)
         if owner:
-            items.append({"key": "docker", "status": "skip", "label": label, "detail": f"conservés : utilisés aussi par « {owner['name']} » ({owner.get('path', '')})"})
+            items.append({"key": "docker", "status": "skip", "label": label, "detail": f"kept: also used by “{owner['name']}” ({owner.get('path', '')})"})
         else:
             items.append({"key": "docker", "status": "todo", "label": label})
     if folder is not None:
-        items.append({"key": "folder", "status": "todo", "label": f"Dossier du code et son dépôt git local ({folder})"})
+        items.append({"key": "folder", "status": "todo", "label": f"Code folder and its local git repository ({folder})"})
     if platform and app.get("repo"):
-        items.append({"key": "repo", "status": "todo", "label": f"Dépôt git du Studio ({app['repo']})"})
-    for key, label in (("azure_repo", "Dépôt Azure DevOps"), ("published", "Image dans JFrog"), ("kube_url", "Déploiement Kubernetes")):
+        items.append({"key": "repo", "status": "todo", "label": f"Studio git repository ({app['repo']})"})
+    for key, label in (("azure_repo", "Azure DevOps repository"), ("published", "Image in JFrog"), ("kube_url", "Kubernetes deployment")):
         if app.get(key):
-            items.append({"key": key, "status": "manual", "label": f"{label} : à supprimer dans l'outil ({app[key]})"})
-    items.append({"key": "registry", "status": "todo", "label": "L'application dans la liste du Studio"})
+            items.append({"key": key, "status": "manual", "label": f"{label}: to delete in the tool ({app[key]})"})
+    items.append({"key": "registry", "status": "todo", "label": "The application in the Studio's list"})
     return items
 
 
 def purge_app(app: dict[str, Any], studio: Studio) -> list[dict[str, str]]:
-    """Supprime l'application et ses traces, dans l'ordre : processus, Docker, dossier, dépôt du Studio, liste.
-    Une étape en échec n'arrête pas les suivantes, sauf le dossier : sans lui, l'application reste dans la liste."""
+    """Deletes the application and its traces, in order: processes, Docker, folder, Studio repository, list.
+    A failing step does not stop the next ones, except the folder: without it, the application stays in the list."""
     platform, items = studio.platform, purge_plan(app, studio.platform, studio.registry.all())
     studio.runner.stop(app["id"])
     folder = app_folder(app)
@@ -1342,9 +1342,9 @@ def purge_app(app: dict[str, Any], studio: Studio) -> list[dict[str, str]]:
             elif item["key"] == "repo":
                 assert platform is not None
                 ok = platform.delete_repo(str(app["slug"]))
-            else:  # registry : seulement si le code a bien disparu
+            else:  # registry: only if the code is really gone
                 if any(i["key"] == "folder" and i["status"] != "ok" for i in items):
-                    item["status"], item["detail"] = "skip", "conservée tant que le dossier existe"
+                    item["status"], item["detail"] = "skip", "kept while the folder exists"
                     continue
                 studio.registry.forget(app["id"])
                 ok = True
@@ -1354,14 +1354,14 @@ def purge_app(app: dict[str, Any], studio: Studio) -> list[dict[str, str]]:
     return items
 
 
-# --------------------------------------------------------------------------- espace disque et usage
+# --------------------------------------------------------------------------- disk space and usage
 
 SIZE_UNITS = {"B": 1, "KB": 1000, "MB": 1000**2, "GB": 1000**3, "TB": 1000**4}
 SIZE_TEXT = re.compile(r"^\s*([\d.]+)\s*([kKMGT]?B)\s*$")
 
 
 def parse_size(text: str) -> int:
-    """Taille affichée par Docker (« 237MB », « 59.52kB », « 0B ») en octets."""
+    """Size displayed by Docker ("237MB", "59.52kB", "0B") in bytes."""
     match = SIZE_TEXT.match(str(text or ""))
     if not match:
         return 0
@@ -1369,7 +1369,7 @@ def parse_size(text: str) -> int:
 
 
 def folder_sizes(root: Path) -> dict[str, int]:
-    """Taille du dossier d'une application : code, historique git, environnement Python (.venv), autres dépendances."""
+    """Size of an application folder: code, git history, Python environment (.venv), other dependencies."""
     sizes = {"code": 0, "git": 0, "venv": 0, "deps": 0}
     zone_of = {".git": "git", ".venv": "venv", "node_modules": "deps"}
     for current, dirs, files in os.walk(root):
@@ -1385,7 +1385,7 @@ def folder_sizes(root: Path) -> dict[str, int]:
 
 
 def docker_usage() -> dict[str, Any] | None:
-    """Images, conteneurs et volumes Docker avec leur taille (docker system df -v) ; None si Docker ne répond pas."""
+    """Docker images, containers and volumes with their size (docker system df -v); None if Docker does not respond."""
     if not shutil.which("docker"):
         return None
     try:
@@ -1404,7 +1404,7 @@ def _labels(text: str) -> dict[str, str]:
 
 
 def app_docker(app: dict[str, Any], project: str | None, usage: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    """Ce qui, dans Docker, appartient à l'application : images, conteneurs et volumes de son projet Compose."""
+    """What belongs to the application in Docker: images, containers and volumes of its Compose project."""
     found: dict[str, list[dict[str, Any]]] = {"images": [], "containers": [], "volumes": []}
     if not project:
         return found
@@ -1413,7 +1413,7 @@ def app_docker(app: dict[str, Any], project: str | None, usage: dict[str, Any]) 
         names = str(box.get("Names") or "")
         if labels.get("com.docker.compose.project") == project or names == project:
             found["containers"].append({"name": names, "state": str(box.get("State") or ""), "size": parse_size(str(box.get("Size", "")).split(" ")[0])})
-    # ses images : celle de son projet (image: <projet>:dev), celle publiée (serveur) et celles de ses conteneurs
+    # its images: its project's (image: <project>:dev), the published one (server) and those of its containers
     wanted = {project, str(app.get("image") or "").rsplit(":", 1)[0]} - {""}
     used = {str(b.get("Image") or "") for b in usage.get("Containers") or [] if any(c["name"] == b.get("Names") for c in found["containers"])}
     for image in usage.get("Images") or []:
@@ -1431,12 +1431,12 @@ def app_docker(app: dict[str, Any], project: str | None, usage: dict[str, Any]) 
 
 
 def storage_report(studio: Studio, user: auth.User | None = None) -> dict[str, Any]:
-    """Pour chaque application : accès au code, taille de chaque élément (code, git, .venv, images, volumes),
-    nombre d'utilisations. « freeable » : l'espace que la suppression de l'application libère."""
+    """For each application: access to the code, size of each item (code, git, .venv, images, volumes),
+    number of uses. "freeable": the space that deleting the application frees."""
     usage = docker_usage()
     apps: list[dict[str, Any]] = []
     for app in studio.registry.all():
-        if studio.auth and not can_manage(app, user):  # serveur : ses applications (toutes pour un administrateur)
+        if studio.auth and not can_manage(app, user):  # server: one's own applications (all for an administrator)
             continue
         path = Path(str(app.get("path") or ""))
         exists = path.is_absolute() and path.is_dir()
@@ -1479,13 +1479,13 @@ def storage_report(studio: Studio, user: auth.User | None = None) -> dict[str, A
 
 def open_path(path: Path, target: str) -> None:
     if not path.is_dir():
-        raise RuntimeError("Le dossier de l'application est introuvable.")
+        raise RuntimeError("The application folder cannot be found.")
     if target == "code":
         code = shutil.which("code")
         if not code:
-            raise RuntimeError("VS Code (commande « code ») n'est pas installé.")
+            raise RuntimeError("VS Code (“code” command) is not installed.")
         if not SAFE_PATH.match(str(path)):
-            raise RuntimeError("Chemin non pris en charge pour VS Code : ouvrez le dossier manuellement.")
+            raise RuntimeError("Path not supported for VS Code: open the folder manually.")
         subprocess.Popen([code, str(path)], creationflags=NO_WINDOW)  # noqa: S603
     elif sys.platform == "win32":
         os.startfile(path)  # type: ignore[attr-defined]  # noqa: S606
@@ -1509,17 +1509,17 @@ MD_INLINE = re.compile(r"[*_`]+")
 
 
 def clean_brief(text: Any) -> str:
-    """Description de l'application : texte Markdown libre, fins de ligne normalisées."""
+    """Application description: free Markdown text, normalised line endings."""
     if not isinstance(text, str):
-        raise BadRequest("Description invalide.")
+        raise BadRequest("Invalid description.")
     text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
     if len(text) > MAX_BRIEF:
-        raise BadRequest(f"La description fait {MAX_BRIEF:,} caractères au maximum.".replace(",", "'"))
+        raise BadRequest(f"The description is {MAX_BRIEF:,} characters at most.")
     return text
 
 
 def tagline_from(brief: str) -> str:
-    """Accroche déduite de la description : sa première ligne utile, sans Markdown, 240 caractères au plus."""
+    """Tagline derived from the description: its first useful line, without Markdown, 240 characters at most."""
     for line in brief.splitlines():
         text = " ".join(MD_INLINE.sub("", MD_PREFIX.sub("", line)).split())
         if text:
@@ -1527,15 +1527,15 @@ def tagline_from(brief: str) -> str:
     return ""
 
 
-# Une description = un texte de base (la version d'origine, ou une révision complète) + les demandes faites depuis,
-# dans l'ordre. Les anciennes versions, sans type, étaient des textes complets : ce sont des révisions.
+# A description = a base text (the original version, or a full revision) + the requests made since,
+# in order. Old versions, without a kind, were full texts: they are revisions.
 BRIEF_KINDS = {
-    "origine": "Version d'origine",
-    "ajout": "Ajout",
-    "suppression": "Suppression",
+    "origine": "Original version",
+    "ajout": "Addition",
+    "suppression": "Removal",
     "correction": "Correction",
-    "amelioration": "Amélioration",
-    "revision": "Révision complète",
+    "amelioration": "Improvement",
+    "revision": "Full revision",
 }
 BRIEF_BASES = {"origine", "revision"}
 BRIEF_TEMPLATES_DIR = STATIC_DIR.parent / "brief_templates"
@@ -1551,7 +1551,7 @@ def brief_entry(text: str, author: str, version: int, kind: str = "origine") -> 
 
 
 def brief_parts(history: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    """Texte de base en cours et demandes faites depuis (dans l'ordre)."""
+    """Current base text and the requests made since (in order)."""
     base_at = max((i for i, e in enumerate(history) if brief_kind(e) in BRIEF_BASES), default=None)
     if base_at is None:
         return None, list(history)
@@ -1559,56 +1559,56 @@ def brief_parts(history: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, l
 
 
 def consolidate_brief(history: list[dict[str, Any]]) -> str:
-    """Description adaptée : la base, puis chaque demande d'évolution, numérotée et typée."""
+    """Adapted description: the base, then each change request, numbered and typed."""
     base, changes = brief_parts(history)
     parts = [base["text"]] if base else []
     if changes:
-        parts.append("## Demandes d'évolution\n\nDans l'ordre ; en cas de contradiction, la plus récente l'emporte.")
+        parts.append("## Change requests\n\nIn order; in case of contradiction, the most recent one prevails.")
         for entry in changes:
             who = f", {entry['author']}" if entry.get("author") else ""
             label = BRIEF_KINDS[brief_kind(entry)]
-            parts.append(f"### Demande {entry['version']} · {label} ({entry['at'][:10]}{who})\n\n{entry['text']}")
+            parts.append(f"### Request {entry['version']} · {label} ({entry['at'][:10]}{who})\n\n{entry['text']}")
     return "\n\n".join(parts)
 
 
 def app_sources(dest: Path) -> list[Path]:
-    """Extractions Markdown des documents importés dans l'application (.harness/specs/sources/*.md, sans l'index)."""
+    """Markdown extractions of the documents imported into the application (.harness/specs/sources/*.md, without the index)."""
     folder = dest / extract_doc.SOURCES_DIR
     return sorted(p for p in folder.glob("*.md") if p.name != "INDEX.md") if folder.is_dir() else []
 
 
 def brief_templates() -> list[dict[str, str]]:
-    """Modèles de description proposés à la création (studio/brief_templates/*.md, titre en première ligne)."""
+    """Description templates offered at creation (studio/brief_templates/*.md, title on the first line)."""
     out = []
     for path in sorted(BRIEF_TEMPLATES_DIR.glob("*.md")):
         text = path.read_text(encoding="utf-8").replace("\r\n", "\n").strip()
         title, _, body = text.partition("\n")
         out.append({"id": path.stem, "title": title.lstrip("# ").strip(), "text": body.strip()})
-    return sorted(out, key=lambda t: t["id"] == "vierge")
+    return sorted(out, key=lambda t: t["id"] == "blank")
 
 
 def write_brief(dest: Path, history: list[dict[str, Any]]) -> list[Path]:
-    """Écrit la description adaptée et son historique dans le dépôt de l'application (lus par les agents)."""
+    """Writes the adapted description and its history to the application's repository (read by the agents)."""
     current = history[-1]
     base, changes = brief_parts(history)
     files = [dest / BRIEF_FILE, dest / BRIEF_HISTORY_FILE]
     files[0].parent.mkdir(parents=True, exist_ok=True)
-    origin = f"version {base['version']} du {base['at'][:10]}" if base else "aucune"
+    origin = f"version {base['version']} of {base['at'][:10]}" if base else "none"
     head = (
-        f"<!-- Description de l'application ({STUDIO_NAME}), à jour de la version {current['version']} du "
-        f"{current['at'][:10]}. Texte de base : {origin} ; {len(changes)} demande(s) d'évolution depuis. "
-        f"Détail et versions précédentes : {BRIEF_HISTORY_FILE.name}. -->\n\n"
+        f"<!-- Application description ({STUDIO_NAME}), up to date with version {current['version']} of "
+        f"{current['at'][:10]}. Base text: {origin}; {len(changes)} change request(s) since. "
+        f"Details and previous versions: {BRIEF_HISTORY_FILE.name}. -->\n\n"
     )
     files[0].write_text(head + consolidate_brief(history) + "\n", encoding="utf-8", newline="\n")
     parts = [
-        "# Historique de la description\n",
-        "Du plus récent au plus ancien. La version d'origine et les révisions complètes sont des textes complets ;"
-        " les autres entrées sont des demandes (ajout, suppression, correction, amélioration) qui s'y ajoutent.\n",
+        "# Description history\n",
+        "From the most recent to the oldest. The original version and the full revisions are complete texts;"
+        " the other entries are requests (addition, removal, correction, improvement) added to them.\n",
     ]
     for entry in reversed(history):
-        who = f" par {entry['author']}" if entry.get("author") else ""
+        who = f" by {entry['author']}" if entry.get("author") else ""
         label = BRIEF_KINDS[brief_kind(entry)]
-        parts.append(f"\n## Version {entry['version']} · {label} · {entry['at'].replace('T', ' à ')}{who}\n\n{entry['text']}\n")
+        parts.append(f"\n## Version {entry['version']} · {label} · {entry['at'].replace('T', ' at ')}{who}\n\n{entry['text']}\n")
     files[1].write_text("".join(parts), encoding="utf-8", newline="\n")
     return files
 
@@ -1620,10 +1620,10 @@ def validate_create(
     trigram: str = "",
 ) -> dict[str, Any]:
     if not isinstance(body, dict):
-        raise BadRequest("Requête invalide.")
+        raise BadRequest("Invalid request.")
     documents = body.get("documents") or []
     if not isinstance(documents, list) or any(not isinstance(d, str) or d not in (uploads or {}) for d in documents):
-        raise BadRequest("Document inconnu : déposez-le à nouveau.")
+        raise BadRequest("Unknown document: upload it again.")
     name, parent, folder = body.get("name"), body.get("parent") or "", body.get("folder") or ""
     template = body.get("template", "python-api")
     description = body.get("description") or ""
@@ -1631,22 +1631,22 @@ def validate_create(
     options = body.get("options") or {}
     prefix = body.get("docker_prefix", default_docker_prefix() if default_prefix is None else default_prefix)
     if not isinstance(name, str) or not isinstance(parent, str) or not isinstance(folder, str) or not (parent or folder):
-        raise BadRequest("Nom et dossier de l'application sont obligatoires.")
+        raise BadRequest("The application name and folder are required.")
     if template not in scaffold.available_templates():
-        raise BadRequest("Modèle inconnu.")
+        raise BadRequest("Unknown template.")
     if accent not in scaffold.ACCENTS:
-        raise BadRequest("Couleur du bandeau inconnue.")
+        raise BadRequest("Unknown banner colour.")
     if not isinstance(description, str) or len(description) > 240:
-        raise BadRequest("L'accroche fait 240 caractères au maximum.")
+        raise BadRequest("The tagline is 240 characters at most.")
     brief = clean_brief(body.get("brief") or "")
     if not description.strip() and brief:
         description = tagline_from(brief)
     if not isinstance(options, dict) or not all(isinstance(v, bool) for v in options.values()):
-        raise BadRequest("Options invalides.")
+        raise BadRequest("Invalid options.")
     try:
         prefix = normalize_docker_prefix(prefix if isinstance(prefix, str) else "\0")
     except ValueError as exc:
-        raise BadRequest("Préfixe Docker invalide : lettres minuscules, chiffres et tirets, 20 caractères au maximum.") from exc
+        raise BadRequest("Invalid Docker prefix: lowercase letters, digits and hyphens, 20 characters at most.") from exc
     check = check_target(name, parent, folder, trigram)
     if not check["ok"]:
         raise BadRequest(check["message"], HTTPStatus.CONFLICT)
@@ -1667,12 +1667,12 @@ def validate_create(
 
 
 def suggest_from_document(result: extract_doc.Extraction) -> dict[str, str]:
-    """Propose un nom d'application et une accroche à partir d'un cahier des charges."""
+    """Suggests an application name and a tagline from a requirements document."""
     name = TITLE_PREFIX.sub("", result.title).strip(" .:–—-")
     name = name[:1].upper() + name[1:] if name else ""
     paragraphs = [" ".join(b.split()) for b in re.split(r"\n\s*\n", result.text)]
     candidates = [p for p in paragraphs if len(p) >= 60 and not p.startswith(("#", "|", "-", "*", "<!--"))]
-    purpose = re.compile(r"\b(doit permettre|permet(tre)?|vise|objectif|a pour but)\b", re.I)
+    purpose = re.compile(r"\b(doit permettre|permet(tre)?|vise|objectif|a pour but|aims? to|allows?|enables?|purpose|goal|objective)\b", re.I)
     chosen = next((p for p in candidates if purpose.search(p)), candidates[0] if candidates else "")
     summary = ""
     for sentence in re.split(r"(?<=[.!?])\s+", chosen):
@@ -1691,7 +1691,7 @@ class Studio:
     def __init__(self, default_parent: Path, home: Path | None = None, *, parent_fixed: bool = True) -> None:
         self.token = secrets.token_urlsafe(32)
         self._default_parent = default_parent
-        self.parent_fixed = parent_fixed  # --parent explicite : prioritaire sur le réglage administrateur
+        self.parent_fixed = parent_fixed  # explicit --parent: takes priority over the administrator setting
         self.settings = conf.Settings(home or harness_home())
         self.registry = Registry(home or harness_home())
         self.server_config = forge.ServerConfig.from_env()
@@ -1701,11 +1701,11 @@ class Studio:
         self.creator.purge = lambda app: purge_app(app, self)
         self.runner = Runner()
         self.upload_dir = (home or harness_home()) / "uploads" / secrets.token_hex(8)
-        self.export_dir = (home or harness_home()) / "exports"  # exports/<id de l'application>/<nom>-<date>[.zip]
+        self.export_dir = (home or harness_home()) / "exports"  # exports/<application id>/<name>-<date>[.zip]
         self.uploads: dict[str, dict[str, Any]] = {}
         self.upload_lock = threading.Lock()
-        self.brief_lock = threading.Lock()  # une version de description à la fois (historique cohérent)
-        self.assist_slots = threading.BoundedSemaphore(2)  # agent Rédacteur : deux propositions en parallèle au plus
+        self.brief_lock = threading.Lock()  # one description version at a time (consistent history)
+        self.assist_slots = threading.BoundedSemaphore(2)  # Writer agent: at most two proposals in parallel
 
     @property
     def default_parent(self) -> Path:
@@ -1722,26 +1722,26 @@ class Studio:
                 {**app, "exists": Path(app["path"]).is_dir(), "url": self.runner.url(app["id"]), "deployed": deployed_url(app)}
                 for app in self.registry.all()
             ]
-        for app in apps:  # l'historique complet se lit avec GET /api/apps/<id>/brief
+        for app in apps:  # the full history is read with GET /api/apps/<id>/brief
             app["brief_versions"] = len(app.pop("brief_history", None) or [])
         return apps
 
     def assist_brief(self, body: dict[str, Any], user: auth.User | None = None) -> dict[str, Any]:
-        """Agent Rédacteur (skill description-besoin) : propose un texte ; rien n'est enregistré sans l'auteur.
-        Contexte possible : documents déposés (spécifications, cahier des charges…) et sources de l'application."""
+        """Writer agent (description-besoin skill): proposes a text; nothing is saved without the author.
+        Possible context: uploaded documents (specifications, requirements…) and the application's sources."""
         task, text, context = body.get("task"), body.get("text", ""), body.get("context", "")
         if task not in developer.ASSIST_TASKS:
-            raise BadRequest("Tâche inconnue pour l'agent Rédacteur.")
+            raise BadRequest("Unknown task for the Writer agent.")
         text = clean_brief(text)
-        context = context[: 3 * MAX_BRIEF] if isinstance(context, str) else ""  # description adaptée : jusqu'à 3 × 12 000
+        context = context[: 3 * MAX_BRIEF] if isinstance(context, str) else ""  # adapted description: up to 3 × 12,000
         documents, skipped = self.reference_documents(body, user)
         if not text and not documents:
-            raise BadRequest("Écrivez quelques lignes ou joignez un document : l'agent Rédacteur part de là.")
+            raise BadRequest("Write a few lines or attach a document: the Writer agent starts from there.")
         state = developer.status(self.platform is not None)
         if not state["ready"]:
-            raise BadRequest(f"Agent Rédacteur indisponible : {state['why']}", HTTPStatus.SERVICE_UNAVAILABLE)
+            raise BadRequest(f"Writer agent unavailable: {state['why']}", HTTPStatus.SERVICE_UNAVAILABLE)
         if not self.assist_slots.acquire(blocking=False):
-            raise BadRequest("L'agent Rédacteur est déjà occupé : réessayez dans un instant.", HTTPStatus.TOO_MANY_REQUESTS)
+            raise BadRequest("The Writer agent is already busy: try again in a moment.", HTTPStatus.TOO_MANY_REQUESTS)
         try:
             result = developer.assist(task, text, context, documents)
         finally:
@@ -1754,15 +1754,15 @@ class Studio:
         return {**result, "documents": [name for name, _ in documents], "skipped": skipped}
 
     def reference_documents(self, body: dict[str, Any], user: auth.User | None) -> tuple[list[tuple[str, str]], list[str]]:
-        """Textes des documents de référence : dépôts de la session (ids) et, si demandé, sources de l'application."""
+        """Texts of the reference documents: the session's uploads (ids) and, if requested, the application's sources."""
         ids, app_id = body.get("documents") or [], body.get("app")
         if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
-            raise BadRequest("Documents invalides.")
+            raise BadRequest("Invalid documents.")
         files: list[Path] = []
         for upload_id in dict.fromkeys(ids):
             info = self.uploads.get(upload_id)
             if info is None:
-                raise BadRequest("Document inconnu : déposez-le à nouveau.")
+                raise BadRequest("Unknown document: upload it again.")
             files.append(Path(info["path"]))
         documents: list[tuple[str, str]] = []
         skipped: list[str] = []
@@ -1770,45 +1770,45 @@ class Studio:
             text = extract_doc.extract(path).text
             if text.strip():
                 documents.append((path.name, text))
-            else:  # image, PDF scanné : rien à lire sans l'original
+            else:  # image, scanned PDF: nothing to read without the original
                 skipped.append(path.name)
         if app_id:
             app = self.registry.get(str(app_id))
             if app is None:
-                raise BadRequest("Application inconnue.", HTTPStatus.NOT_FOUND)
+                raise BadRequest("Unknown application.", HTTPStatus.NOT_FOUND)
             if self.platform and not can_manage(app, user):
-                raise BadRequest("Seuls son auteur et les administrateurs utilisent les documents de cette application.", HTTPStatus.FORBIDDEN)
+                raise BadRequest("Only its author and the administrators use this application's documents.", HTTPStatus.FORBIDDEN)
             for path in app_sources(Path(app["path"])):
                 documents.append((path.name.removesuffix(".md"), path.read_text(encoding="utf-8", errors="replace")))
         return documents, skipped
 
     def update_brief(self, app: dict[str, Any], text: str, user: auth.User | None, kind: str = "revision") -> dict[str, Any]:
-        """Nouvelle entrée de la description (demande d'évolution typée, ou révision complète) : ajoutée à
-        l'historique, la description adaptée est réécrite dans le dossier de l'application et, sur le serveur,
-        poussée dans son dépôt Forgejo (l'historique Git garde aussi chaque version)."""
+        """New description entry (typed change request, or full revision): added to the
+        history, the adapted description is rewritten in the application folder and, on the server,
+        pushed to its Forgejo repository (the Git history also keeps each version)."""
         with self.brief_lock:
             return self._update_brief(self.registry.get(app["id"]) or app, text, user, kind)
 
     def _update_brief(self, app: dict[str, Any], text: str, user: auth.User | None, kind: str) -> dict[str, Any]:
         if kind not in BRIEF_KINDS or kind == "origine":
-            raise BadRequest("Type de demande inconnu.")
+            raise BadRequest("Unknown request type.")
         history = list(app.get("brief_history") or [])
         if not history:
-            kind = "origine"  # première description d'une application créée sans
+            kind = "origine"  # first description of an application created without one
         last = history[-1] if history else None
         same = (text == app.get("brief", "")) if kind == "revision" else bool(last and last["text"] == text)
         if last and same:
             return {"changed": False, "version": last["version"], "pushed": False}
         if not text:
-            raise BadRequest("La description est vide.")
+            raise BadRequest("The description is empty.")
         author = user.name if user else ""
         entry = brief_entry(text, author, (last["version"] if last else 0) + 1, kind)
         history = [*history, entry]
         consolidated = consolidate_brief(history)
         if len(consolidated) > 3 * MAX_BRIEF:
-            raise BadRequest("La description adaptée devient trop longue : faites une révision complète qui intègre les demandes.")
+            raise BadRequest("The adapted description is becoming too long: make a full revision that includes the requests.")
         base, _ = brief_parts(history)
-        while len(history) > MAX_BRIEF_VERSIONS and history[0] is not base:  # le texte de base en cours reste
+        while len(history) > MAX_BRIEF_VERSIONS and history[0] is not base:  # the current base text stays
             history.pop(0)
         app = {**app, "brief": consolidated, "brief_history": history}
         if not app.get("description"):
@@ -1819,7 +1819,7 @@ class Studio:
         if dest.is_dir():
             write_brief(dest, history)
             if self.platform and app.get("repo"):
-                message = f"Description de l'application, version {entry['version']} ({STUDIO_NAME})"
+                message = f"Application description, version {entry['version']} ({STUDIO_NAME})"
                 identity = (user.name, user.email) if user else None
                 pushed = self.platform.push_update(dest, app["slug"], [BRIEF_FILE, BRIEF_HISTORY_FILE], message, identity)
         return {"changed": True, "version": entry["version"], "pushed": pushed}
@@ -1834,7 +1834,7 @@ class Studio:
     def add_upload(self, filename: str, data: bytes) -> dict[str, Any]:
         with self.upload_lock:
             if len(self.uploads) >= MAX_UPLOADS:
-                raise BadRequest(f"{MAX_UPLOADS} documents au maximum par session.")
+                raise BadRequest(f"{MAX_UPLOADS} documents at most per session.")
             upload_id = secrets.token_hex(8)
             folder = self.upload_dir / upload_id
             folder.mkdir(parents=True)
@@ -1870,24 +1870,24 @@ def kube_target(cluster: dict[str, Any]) -> kube.Target:
 
 
 def export_folder(studio: Studio, app: dict[str, Any], folder: str) -> Path:
-    """Dossier d'export désigné par le navigateur : uniquement sous le dossier des exports de cette application."""
+    """Export folder designated by the browser: only under this application's exports folder."""
     base = (studio.export_dir / app["id"]).resolve()
     path = Path(folder).resolve() if folder else base
     if not path.is_relative_to(base) or not path.is_dir():
-        raise BadRequest("Dossier d'export inconnu.")
+        raise BadRequest("Unknown export folder.")
     return path
 
 
 def can_manage(app: dict[str, Any], user: auth.User | None) -> bool:
-    """Mode serveur : seuls la personne qui a créé l'application et les administrateurs la pilotent.
-    Les applications sans créateur connu (créées avant l'étape 2) restent ouvertes à toute l'équipe."""
+    """Server mode: only the person who created the application and the administrators manage it.
+    Applications without a known creator (created before step 2) stay open to the whole team."""
     if user is None:
         return False
     return user.is_admin or not app.get("owner") or app.get("owner") == user.login
 
 
 def deployed_url(app: dict[str, Any]) -> str | None:
-    """URL du dernier déploiement Docker réussi, si l'instance répond encore."""
+    """URL of the last successful Docker deployment, if the instance still answers."""
     try:
         report = json.loads((Path(app["path"]) / HARNESS_DIR / deployer.LAST_DEPLOY).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1902,14 +1902,14 @@ def deployed_url(app: dict[str, Any]) -> str | None:
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "AppHarnessStudio/1.0"
-    studio: Studio  # injecté par make_server
-    session: auth.Session | None = None  # mode serveur : session de la requête (fixée par token_ok)
+    studio: Studio  # injected by make_server
+    session: auth.Session | None = None  # server mode: the request's session (set by token_ok)
 
-    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - signature imposée
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - imposed signature
         if os.environ.get("STUDIO_DEBUG"):
             super().log_message(format, *args)
 
-    # -- réponses
+    # -- responses
     def _headers(self, status: HTTPStatus, ctype: str, length: int, cookies: tuple[str, ...] = ()) -> None:
         self.send_response(status)
         for value in cookies:
@@ -1946,10 +1946,10 @@ class Handler(BaseHTTPRequestHandler):
         status: HTTPStatus,
         title: str,
         message: str,
-        link: tuple[str, str] = ("Se connecter", "/auth/login"),
+        link: tuple[str, str] = ("Sign in", "/auth/login"),
         cookies: tuple[str, ...] = (),
     ) -> None:
-        """Petite page HTML (connexion refusée, déconnexion…), sans script."""
+        """Small HTML page (sign-in refused, signed out…), without script."""
         page = AUTH_PAGE.format(
             title=html.escape(title), message=html.escape(message), label=html.escape(link[0]), href=html.escape(link[1])
         )
@@ -1968,7 +1968,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(path.read_bytes(), ctype)
 
     def send_media(self, path: Path, ctype: str) -> None:
-        """Vidéo servie par morceaux, avec prise en charge de Range (206) pour pouvoir avancer dans la lecture."""
+        """Video served in chunks, with Range support (206) to be able to seek."""
         size = path.stat().st_size
         start, end, status = 0, size - 1, HTTPStatus.OK
         wanted = self.headers.get("Range", "").strip()
@@ -2010,9 +2010,9 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(chunk)
                     length -= len(chunk)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-            pass  # le navigateur interrompt souvent une requête vidéo pour en lancer une autre
+            pass  # the browser often interrupts a video request to start another one
 
-    # -- contrôles
+    # -- checks
     def host_ok(self) -> bool:
         host = self.headers.get("Host", "").lower()
         if self.studio.server_config:
@@ -2031,7 +2031,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.studio.auth.get(self.cookies().get(auth.SESSION_COOKIE)) if self.studio.auth else None
 
     def token_ok(self) -> bool:
-        if self.studio.auth:  # mode serveur : session ouverte et jeton anti-CSRF de cette session
+        if self.studio.auth:  # server mode: open session and anti-CSRF token of that session
             self.session = self.current_session()
             sent = self.headers.get("X-Studio-Token", "")
             return self.session is not None and hmac.compare_digest(sent, self.session.csrf)
@@ -2039,9 +2039,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def deny_api(self) -> None:
         if self.studio.auth and self.current_session() is None:
-            self.send_json({"detail": "Session expirée : reconnectez-vous.", "login": "/auth/login"}, HTTPStatus.UNAUTHORIZED)
+            self.send_json({"detail": "Session expired: sign in again.", "login": "/auth/login"}, HTTPStatus.UNAUTHORIZED)
         else:
-            self.send_problem(HTTPStatus.FORBIDDEN, "Jeton de session manquant ou invalide.")
+            self.send_problem(HTTPStatus.FORBIDDEN, "Session token missing or invalid.")
 
     def admin_ok(self) -> bool:
         if self.studio.auth:
@@ -2054,18 +2054,18 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             length = -1
         if length < 0 or length > MAX_BODY:
-            raise BadRequest("Requête trop volumineuse.", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            raise BadRequest("Request too large.", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         if length and "application/json" not in self.headers.get("Content-Type", ""):
-            raise BadRequest("JSON attendu.", HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+            raise BadRequest("JSON expected.", HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
         try:
             return json.loads(self.rfile.read(length) or b"{}")
         except ValueError as exc:
-            raise BadRequest("JSON invalide.", HTTPStatus.BAD_REQUEST) from exc
+            raise BadRequest("Invalid JSON.", HTTPStatus.BAD_REQUEST) from exc
 
     # -- routes
-    def do_GET(self) -> None:  # noqa: N802 - nom imposé par http.server
+    def do_GET(self) -> None:  # noqa: N802 - name imposed by http.server
         if not self.host_ok():
-            self.send_problem(HTTPStatus.BAD_REQUEST, "Hôte non autorisé.")
+            self.send_problem(HTTPStatus.BAD_REQUEST, "Host not allowed.")
             return
         url = urlsplit(self.path)
         path = url.path
@@ -2091,10 +2091,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._api_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
         else:
-            self.send_problem(HTTPStatus.NOT_FOUND, "Introuvable.")
+            self.send_problem(HTTPStatus.NOT_FOUND, "Not found.")
 
     def _auth_get(self, path: str, query: dict[str, str]) -> None:
-        """Connexion avec les comptes Forgejo (mode serveur)."""
+        """Sign-in with Forgejo accounts (server mode)."""
         studio_auth = self.studio.auth
         assert studio_auth is not None
         secure = studio_auth.secure_cookies
@@ -2104,36 +2104,36 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 state, url = studio_auth.begin()
             except auth.AuthError as exc:
-                self.send_page(HTTPStatus.SERVICE_UNAVAILABLE, "Connexion impossible", str(exc), ("Réessayer", "/auth/login"))
+                self.send_page(HTTPStatus.SERVICE_UNAVAILABLE, "Sign-in impossible", str(exc), ("Try again", "/auth/login"))
                 return
             self.redirect(url, (auth.cookie(auth.LOGIN_COOKIE, state, max_age=auth.LOGIN_TTL, secure=secure),))
         elif path == "/auth/callback":
             if query.get("error"):
-                self.send_page(HTTPStatus.OK, "Connexion annulée", "Forgejo n'a pas autorisé la connexion.", cookies=(clear,))
+                self.send_page(HTTPStatus.OK, "Sign-in cancelled", "Forgejo did not authorise the sign-in.", cookies=(clear,))
                 return
             try:
                 session = studio_auth.finish(query.get("code", ""), query.get("state", ""), self.cookies().get(auth.LOGIN_COOKIE, ""))
             except auth.Denied as exc:
                 message = (
-                    f"Le compte « {exc.login} » n'a pas accès à {STUDIO_NAME}. Demandez à un responsable DI de vous "
-                    f"ajouter à l'équipe « {config.team} » de l'organisation « {config.org} » dans Forgejo."
+                    f"The account “{exc.login}” has no access to {STUDIO_NAME}. Ask an IT manager to "
+                    f"add you to the team “{config.team}” of the organisation “{config.org}” in Forgejo."
                 )
-                self.send_page(HTTPStatus.FORBIDDEN, "Accès non autorisé", message, ("Ouvrir Forgejo", config.forgejo_public_url), (clear,))
+                self.send_page(HTTPStatus.FORBIDDEN, "Access not allowed", message, ("Open Forgejo", config.forgejo_public_url), (clear,))
             except auth.AuthError as exc:
-                self.send_page(HTTPStatus.BAD_REQUEST, "Connexion interrompue", str(exc), ("Recommencer", "/auth/login"), (clear,))
-            except RuntimeError as exc:  # Forgejo injoignable pendant le calcul du rôle
-                self.send_page(HTTPStatus.BAD_GATEWAY, "Connexion impossible", str(exc), ("Recommencer", "/auth/login"), (clear,))
+                self.send_page(HTTPStatus.BAD_REQUEST, "Sign-in interrupted", str(exc), ("Start again", "/auth/login"), (clear,))
+            except RuntimeError as exc:  # Forgejo unreachable while computing the role
+                self.send_page(HTTPStatus.BAD_GATEWAY, "Sign-in impossible", str(exc), ("Start again", "/auth/login"), (clear,))
             else:
                 opened = auth.cookie(auth.SESSION_COOKIE, session.id, max_age=auth.SESSION_TTL, secure=secure)
                 self.redirect("/", (clear, opened))
         elif path == "/auth/logged-out":
             message = (
-                f"Votre session {STUDIO_NAME} est fermée. Votre session Forgejo reste ouverte : sur un poste partagé, "
-                "déconnectez-vous aussi de Forgejo."
+                f"Your {STUDIO_NAME} session is closed. Your Forgejo session stays open: on a shared computer, "
+                "sign out of Forgejo too."
             )
-            self.send_page(HTTPStatus.OK, "Vous êtes déconnecté", message, ("Se reconnecter", "/auth/login"))
+            self.send_page(HTTPStatus.OK, "You are signed out", message, ("Sign in again", "/auth/login"))
         else:
-            self.send_problem(HTTPStatus.NOT_FOUND, "Introuvable.")
+            self.send_problem(HTTPStatus.NOT_FOUND, "Not found.")
 
     def _trigram(self) -> str:
         if self.session:
@@ -2155,7 +2155,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(templates())
         elif path == "/api/check":
             parent, folder = query.get("parent", ""), query.get("folder", "")
-            if self.studio.platform:  # serveur : dossier imposé
+            if self.studio.platform:  # server: imposed folder
                 parent, folder = str(self.studio.default_parent), ""
             self.send_json(check_target(query.get("name", ""), parent, folder, self._trigram()))
         elif path == "/api/apps":
@@ -2164,7 +2164,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(storage_report(self.studio, self.session.user if self.session else None))
         elif path == "/api/admin/users":
             if not (self.studio.platform and self.admin_ok()):
-                self.send_problem(HTTPStatus.FORBIDDEN, "Réservé aux administrateurs du Studio (mode serveur).")
+                self.send_problem(HTTPStatus.FORBIDDEN, "Reserved for the Studio's administrators (server mode).")
                 return
             try:
                 self.send_json(self.studio.platform.list_users())
@@ -2172,7 +2172,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_problem(HTTPStatus.BAD_GATEWAY, str(exc))
         elif path == "/api/admin/settings":
             if not self.admin_ok():
-                self.send_problem(HTTPStatus.UNAUTHORIZED, "Session administrateur requise.")
+                self.send_problem(HTTPStatus.UNAUTHORIZED, "Administrator session required.")
                 return
             self.send_json(self._admin_view())
         elif path == "/api/jobs":
@@ -2181,13 +2181,13 @@ class Handler(BaseHTTPRequestHandler):
         elif (m := JOB_PATH.match(path)) and (job := self.studio.creator.get(m.group(1))):
             user = self.session.user if self.session else None
             if self.studio.auth and not (user and (user.is_admin or job.owner == user.login)):
-                self.send_problem(HTTPStatus.FORBIDDEN, "Journal réservé à la personne qui a lancé la génération et aux administrateurs.")
+                self.send_problem(HTTPStatus.FORBIDDEN, "Log reserved for the person who started the generation and the administrators.")
             else:
                 self.send_json(job.snapshot())
         elif (m := JOB_DIAG_PATH.match(path)) and (job := self.studio.creator.get(m.group(1))) and job.diag:
             user = self.session.user if self.session else None
             if self.studio.auth and not (user and (user.is_admin or job.owner == user.login)):
-                self.send_problem(HTTPStatus.FORBIDDEN, "Rapport réservé à la personne qui a lancé la génération et aux administrateurs.")
+                self.send_problem(HTTPStatus.FORBIDDEN, "Report reserved for the person who started the generation and the administrators.")
             else:
                 self.send_bytes(job.diag.markdown(job.name).encode("utf-8"), "text/markdown; charset=utf-8")
         elif (m := APP_EXPORT_FILE.match(path)) and (app := self.studio.registry.get(m.group(1))):
@@ -2210,10 +2210,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/brief-templates":
             self.send_json(brief_templates())
         else:
-            self.send_problem(HTTPStatus.NOT_FOUND, "Introuvable.")
+            self.send_problem(HTTPStatus.NOT_FOUND, "Not found.")
 
     def _discard_body(self) -> None:
-        """Lit et jette le corps d'une requête refusée (sinon le client voit une connexion réinitialisée)."""
+        """Reads and discards the body of a refused request (otherwise the client sees a connection reset)."""
         try:
             remaining = min(int(self.headers.get("Content-Length") or 0), MAX_UPLOAD)
         except ValueError:
@@ -2224,10 +2224,10 @@ class Handler(BaseHTTPRequestHandler):
                 break
             remaining -= len(chunk)
 
-    def do_POST(self) -> None:  # noqa: N802 - nom imposé par http.server
+    def do_POST(self) -> None:  # noqa: N802 - name imposed by http.server
         if not self.host_ok():
             self._discard_body()
-            self.send_problem(HTTPStatus.BAD_REQUEST, "Hôte non autorisé.")
+            self.send_problem(HTTPStatus.BAD_REQUEST, "Host not allowed.")
             return
         if not self.token_ok():
             self._discard_body()
@@ -2250,11 +2250,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._admin(path, body if isinstance(body, dict) else {})
             elif path == "/api/create":
                 if self.studio.platform and isinstance(body, dict):
-                    body = {**body, "parent": str(self.studio.default_parent), "folder": ""}  # serveur : dossier imposé
+                    body = {**body, "parent": str(self.studio.default_parent), "folder": ""}  # server: imposed folder
                 req = validate_create(
                     body, self.studio.uploads, default_docker_prefix(self.studio.settings.load()), self._trigram()
                 )
-                if self.session:  # mode serveur : l'application et son premier commit portent le nom de son auteur
+                if self.session:  # server mode: the application and its first commit carry its author's name
                     user = self.session.user
                     req = {**req, "owner": {"login": user.login, "name": user.name, "email": user.email}}
                 self.send_json(self.studio.creator.start(req).snapshot(), HTTPStatus.ACCEPTED)
@@ -2268,7 +2268,7 @@ class Handler(BaseHTTPRequestHandler):
             elif m := APP_ACTION_PATH.match(path):
                 self._app_action(m.group(1), m.group(2), body if isinstance(body, dict) else {})
             else:
-                self.send_problem(HTTPStatus.NOT_FOUND, "Introuvable.")
+                self.send_problem(HTTPStatus.NOT_FOUND, "Not found.")
         except BadRequest as exc:
             self.send_problem(exc.status, str(exc))
         except conf.SettingsError as exc:
@@ -2280,10 +2280,10 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- administration
     def _accounts(self, path: str, body: dict[str, Any]) -> None:
-        """Comptes Forgejo (mode serveur, administrateurs) : création, rôle, mot de passe, activation."""
+        """Forgejo accounts (server mode, administrators): creation, role, password, activation."""
         platform, studio_auth = self.studio.platform, self.studio.auth
         if not (platform and studio_auth and self.session and self.admin_ok()):
-            raise BadRequest("Réservé aux administrateurs du Studio (mode serveur).", HTTPStatus.FORBIDDEN)
+            raise BadRequest("Reserved for the Studio's administrators (server mode).", HTTPStatus.FORBIDDEN)
         try:
             if path == "/api/admin/users":
                 login = str(body.get("login", "")).strip()
@@ -2294,7 +2294,7 @@ class Handler(BaseHTTPRequestHandler):
             assert match is not None
             login, action = match.group(1), match.group(2)
             if login.lower() == self.session.user.login.lower():
-                raise BadRequest("Votre propre compte se gère dans Forgejo (pour ne pas perdre l'accès).", HTTPStatus.CONFLICT)
+                raise BadRequest("Your own account is managed in Forgejo (so as not to lose access).", HTTPStatus.CONFLICT)
             if action == "role":
                 platform.set_role(login, str(body.get("role", "")))
                 result: dict[str, Any] = {"ok": True}
@@ -2303,10 +2303,10 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 active = body.get("active")
                 if not isinstance(active, bool):
-                    raise BadRequest("Valeur « active » attendue (oui ou non).")
+                    raise BadRequest("Value “active” expected (yes or no).")
                 platform.set_active(login, active)
                 result = {"ok": True}
-            result["sessions_closed"] = studio_auth.revoke(login)  # le nouveau rôle s'applique tout de suite
+            result["sessions_closed"] = studio_auth.revoke(login)  # the new role applies at once
             self.send_json(result)
         except ValueError as exc:
             raise BadRequest(str(exc)) from exc
@@ -2324,11 +2324,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _admin(self, path: str, body: dict[str, Any]) -> None:
         settings = self.studio.settings
-        if self.studio.auth:  # mode serveur : pas de mot de passe du poste, le rôle Forgejo décide
+        if self.studio.auth:  # server mode: no workstation password, the Forgejo role decides
             if path != "/api/admin/settings":
-                raise BadRequest("Indisponible sur le serveur : les comptes sont ceux de Forgejo.", HTTPStatus.NOT_FOUND)
+                raise BadRequest("Unavailable on the server: the accounts are Forgejo's.", HTTPStatus.NOT_FOUND)
             if not self.admin_ok():
-                raise BadRequest("Réservé aux administrateurs du Studio.", HTTPStatus.FORBIDDEN)
+                raise BadRequest("Reserved for the Studio's administrators.", HTTPStatus.FORBIDDEN)
             _, notes = settings.update(body, normalize_docker_prefix)
             self.send_json({**self._admin_view(), "notes": notes})
             return
@@ -2344,7 +2344,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"ok": True})
             return
         if not settings.check(token):
-            raise conf.AdminError("Session administrateur expirée : reconnectez-vous.")
+            raise conf.AdminError("Administrator session expired: sign in again.")
         if path == "/api/admin/password":
             settings.change_password(body.get("current"), body.get("new"))
             self.send_json({"ok": True})
@@ -2353,37 +2353,37 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({**self._admin_view(), "notes": notes})
 
     def _upload(self) -> dict[str, Any]:
-        """Dépôt d'un document brut (corps = octets du fichier, nom dans X-File-Name encodé URL)."""
+        """Upload of a raw document (body = file bytes, name in X-File-Name, URL-encoded)."""
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = -1
         if length <= 0:
-            raise BadRequest("Fichier vide.")
+            raise BadRequest("Empty file.")
         if length > MAX_UPLOAD:
-            raise BadRequest("Fichier trop volumineux (30 Mo au maximum).", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            raise BadRequest("File too large (30 MB at most).", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         filename = unquote(self.headers.get("X-File-Name", "")).strip()
         if not filename:
-            raise BadRequest("Nom de fichier manquant.")
+            raise BadRequest("File name missing.")
         return self.studio.add_upload(filename, self.rfile.read(length))
 
     def _cancel_job(self, job_id: str) -> None:
         job = self.studio.creator.get(job_id)
         user = self.session.user if self.session else None
         if job is None:
-            self.send_problem(HTTPStatus.NOT_FOUND, "Tâche inconnue.")
+            self.send_problem(HTTPStatus.NOT_FOUND, "Unknown task.")
         elif self.studio.auth and not (user and (user.is_admin or job.owner == user.login)):
-            self.send_problem(HTTPStatus.FORBIDDEN, "Seuls la personne qui a lancé la génération et les administrateurs peuvent l'interrompre.")
+            self.send_problem(HTTPStatus.FORBIDDEN, "Only the person who started the generation and the administrators can stop it.")
         else:
             self.send_json(job.summary() if (job := self.studio.creator.cancel(job_id)) else {})
 
     def _app_action(self, app_id: str, action: str, body: dict[str, Any]) -> None:
         app = self.studio.registry.get(app_id)
         if not app:
-            self.send_problem(HTTPStatus.NOT_FOUND, "Application inconnue.")
+            self.send_problem(HTTPStatus.NOT_FOUND, "Unknown application.")
         elif self.studio.auth and not can_manage(app, self.session.user if self.session else None):
             self.send_problem(
-                HTTPStatus.FORBIDDEN, "Seuls la personne qui a créé l'application et les administrateurs peuvent la piloter."
+                HTTPStatus.FORBIDDEN, "Only the person who created the application and the administrators can manage it."
             )
         elif self.studio.platform and action in {"run", "stop", "open"}:
             self._server_action(app, action)
@@ -2403,10 +2403,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"items": purge_plan(app, self.studio.platform, self.studio.registry.all())})
                 return
             if str(body.get("confirm", "")).strip() != app["name"]:
-                raise BadRequest("Retapez le nom exact de l'application pour confirmer la suppression.")
-            if job := self.studio.creator.running_for(app_id):  # génération en cours : l'interrompre, elle supprime tout
+                raise BadRequest("Type the exact application name again to confirm the deletion.")
+            if job := self.studio.creator.running_for(app_id):  # generation running: stop it, it deletes everything
                 self.studio.creator.cancel(job.id)
-                label = "Génération en cours interrompue : la suppression se termine dans le sablier des tâches"
+                label = "Running generation stopped: the deletion finishes in the task hourglass"
                 self.send_json({"items": [{"key": "job", "label": label, "status": "ok"}], "ok": True, "job": job.id})
                 return
             items = purge_app(app, self.studio)
@@ -2419,20 +2419,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(self.studio.update_brief(app, text, self.session.user if self.session else None, kind if isinstance(kind, str) else ""))
         else:
             target = body.get("target", "folder")
-            if target == "export":  # dossier d'un export de cette application
+            if target == "export":  # folder of an export of this application
                 folder = export_folder(self.studio, app, str(body.get("folder", "")))
                 open_path(folder, "folder")
                 self.send_json({"ok": True})
                 return
             if target not in {"folder", "code"}:
-                raise BadRequest("Cible inconnue.")
+                raise BadRequest("Unknown target.")
             open_path(Path(app["path"]), target)
             self.studio.registry.touch(app_id, "open")
             self.send_json({"ok": True})
 
 
     def _export(self, app: dict[str, Any], body: dict[str, Any]) -> None:
-        """Export de l'image et des scripts de déploiement (Docker Compose, Kubernetes, push vers un registre)."""
+        """Export of the image and the deployment scripts (Docker Compose, Kubernetes, push to a registry)."""
         root = Path(app["path"])
         out = self.studio.export_dir / app["id"]
         out.mkdir(parents=True, exist_ok=True)
@@ -2448,7 +2448,7 @@ class Handler(BaseHTTPRequestHandler):
                 config=exporter.ExportConfig.from_settings(self.studio.settings.load()),
             )
         except (OSError, subprocess.SubprocessError) as exc:
-            raise RuntimeError(f"Export impossible : {exc}") from exc
+            raise RuntimeError(f"Export impossible: {exc}") from exc
         data = result.public()
         if result.archive:
             data["download"] = f"/api/apps/{app['id']}/exports/{result.archive.name}"
@@ -2457,11 +2457,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send_export(self, app: dict[str, Any], filename: str) -> None:
         if self.studio.auth and not can_manage(app, self.session.user if self.session else None):
-            self.send_problem(HTTPStatus.FORBIDDEN, "Export réservé à la personne qui a créé l'application et aux administrateurs.")
+            self.send_problem(HTTPStatus.FORBIDDEN, "Export reserved for the person who created the application and the administrators.")
             return
         path = self.studio.export_dir / app["id"] / filename
         if not path.is_file():
-            self.send_problem(HTTPStatus.NOT_FOUND, "Export introuvable.")
+            self.send_problem(HTTPStatus.NOT_FOUND, "Export not found.")
             return
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "application/zip")
@@ -2478,7 +2478,7 @@ class Handler(BaseHTTPRequestHandler):
         assert platform is not None
         name = app.get("container")
         if action == "open" or not name:
-            raise BadRequest("Action indisponible sur le serveur : l'application n'a pas de conteneur.")
+            raise BadRequest("Action unavailable on the server: the application has no container.")
         if action == "stop":
             platform.stop_app(str(name))
             self.send_json({"url": None})
@@ -2486,7 +2486,7 @@ class Handler(BaseHTTPRequestHandler):
             self.studio.registry.touch(app["id"], "run")
             self.send_json({"url": platform.config.app_url(str(app.get("slug") or name))})
         else:
-            raise RuntimeError("Démarrage du conteneur impossible.")
+            raise RuntimeError("Cannot start the container.")
 
 
 class StudioServer(ThreadingHTTPServer):
@@ -2502,22 +2502,22 @@ def make_server(studio: Studio, port: int, host: str = "127.0.0.1") -> StudioSer
             return StudioServer((host, candidate), handler)
         except OSError as exc:
             last = exc
-    raise OSError(f"aucun port libre à partir de {port}") from last
+    raise OSError(f"no free port from {port}") from last
 
 
 def main(argv: list[str] | None = None) -> int:
     utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--port", type=int, default=8765, help="port d'écoute (essaie les 20 suivants si occupé)")
-    parser.add_argument("--parent", help="dossier parent proposé pour les nouvelles applications (défaut : dossier courant)")
-    parser.add_argument("--open", action="store_true", help="ouvre le navigateur")
-    parser.add_argument("--host", default="127.0.0.1", help="adresse d'écoute (0.0.0.0 dans le conteneur du mode serveur)")
+    parser.add_argument("--port", type=int, default=8765, help="listening port (tries the next 20 if busy)")
+    parser.add_argument("--parent", help="parent folder offered for new applications (default: current folder)")
+    parser.add_argument("--open", action="store_true", help="opens the browser")
+    parser.add_argument("--host", default="127.0.0.1", help="listening address (0.0.0.0 in the server-mode container)")
     args = parser.parse_args(argv)
 
     studio = Studio(Path(args.parent or os.getcwd()).expanduser().resolve(), parent_fixed=bool(args.parent))
     server = make_server(studio, args.port, args.host)
     url = f"http://127.0.0.1:{server.server_address[1]}/"
-    print(f"{STUDIO_NAME} : {url}  (Ctrl+C pour arrêter)", flush=True)
+    print(f"{STUDIO_NAME}: {url}  (Ctrl+C to stop)", flush=True)
     if args.open:
         threading.Timer(0.4, webbrowser.open, args=(url,)).start()
     try:

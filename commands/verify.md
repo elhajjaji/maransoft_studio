@@ -1,14 +1,14 @@
 ---
-description: Exécute les quality gates du projet (fast | standard | full) et explique les échecs
+description: Runs the project's quality gates (fast | standard | full) and explains the failures
 argument-hint: [fast|standard|full]
 allowed-tools: Bash, Read, Grep, Glob
 ---
 
-# Vérification
+# Verification
 
-Niveau : `$ARGUMENTS` (défaut `standard`). `fast` = lint et format ; `standard` = + types, tests et validation compose ; `full` = + build de l'image Docker.
+Level: `$ARGUMENTS` (default `standard`). `fast` = lint and format; `standard` = + types, tests and compose validation; `full` = + Docker image build.
 
-1. `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level <niveau>`
-2. Si tout est vert, dis-le en une ligne.
-3. Sinon, pour chaque gate en échec : la cause probable (fichier:ligne) et la correction proposée. **Ne corrige pas** sans que l'utilisateur le demande, sauf s'il a lancé cette commande depuis `/app-harness:implement`.
-4. Si une gate est marquée SKIP (outil introuvable), indique comment l'installer.
+1. `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level <level>`
+2. If everything is green, say so in one line.
+3. Otherwise, for each failing gate: the probable cause (file:line) and the proposed fix. **Do not fix** unless the user asks, except when this command was run from `/app-harness:implement`.
+4. If a gate is marked SKIP (tool not found), explain how to install it.

@@ -1,1 +1,1 @@
-"""Logique métier."""
+"""Business logic."""

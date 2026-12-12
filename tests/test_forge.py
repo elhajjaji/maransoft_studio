@@ -1,4 +1,4 @@
-"""Tests du mode serveur : configuration, Forgejo/Docker (commandes simulées), hôtes acceptés, tests via le proxy."""
+"""Server-mode tests: configuration, Forgejo/Docker (simulated commands), accepted hosts, tests through the proxy."""
 
 from __future__ import annotations
 
@@ -21,17 +21,17 @@ auth = server.auth
 
 SERVER_ENV = {
     "UNFABRIC_MODE": "server",
-    "UNFABRIC_STUDIO_HOSTS": "studio.localhost, Studio.Exemple.ch",
-    "UNFABRIC_APPS_DOMAIN": "apps.exemple.ch.",
+    "UNFABRIC_STUDIO_HOSTS": "studio.localhost, Studio.Example.com",
+    "UNFABRIC_APPS_DOMAIN": "apps.example.com.",
     "UNFABRIC_PUBLIC_SCHEME": "https",
     "UNFABRIC_PUBLIC_PORT": "443",
-    "UNFABRIC_REGISTRY": "registre.exemple.ch",
+    "UNFABRIC_REGISTRY": "registry.example.com",
     "FORGEJO_URL": "http://forgejo:3000/",
-    "FORGEJO_PUBLIC_URL": "https://git.exemple.ch",
+    "FORGEJO_PUBLIC_URL": "https://git.example.com",
     "FORGEJO_ORG": "di",
     "FORGEJO_USER": "unfabric-admin",
 }
-TOKEN = "jeton-de-test-0123456789"
+TOKEN = "test-token-0123456789"
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def config(tmp_path: Path) -> forge.ServerConfig:
 
 @pytest.fixture
 def calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    """Remplace forge.run : enregistre chaque commande au lieu de l'exécuter."""
+    """Replaces forge.run: records each command instead of running it."""
     recorded: list[dict[str, Any]] = []
 
     def fake_run(cmd: list[str], log: Any, *, cwd: Path | None = None, env: Any = None, stdin: Any = None, timeout: int = 900) -> int:
@@ -65,13 +65,13 @@ def test_local_mode_has_no_server_config() -> None:
 
 
 def test_server_config_normalises_values(config: forge.ServerConfig) -> None:
-    assert config.studio_hosts == ("studio.localhost", "studio.exemple.ch")
-    assert config.apps_domain == "apps.exemple.ch"
+    assert config.studio_hosts == ("studio.localhost", "studio.example.com")
+    assert config.apps_domain == "apps.example.com"
     assert config.forgejo_url == "http://forgejo:3000"
     assert config.proxy_url == "http://caddy/"
-    assert config.app_url("hgs-suivi") == "https://hgs-suivi.apps.exemple.ch/"
-    assert config.repo_url("suivi") == "https://git.exemple.ch/di/suivi"
-    assert config.image("hgs-suivi", "0.1.0") == "registre.exemple.ch/di/hgs-suivi:0.1.0"
+    assert config.app_url("hgs-suivi") == "https://hgs-suivi.apps.example.com/"
+    assert config.repo_url("suivi") == "https://git.example.com/di/suivi"
+    assert config.image("hgs-suivi", "0.1.0") == "registry.example.com/di/hgs-suivi:0.1.0"
 
 
 def test_public_url_keeps_non_default_port() -> None:
@@ -80,18 +80,18 @@ def test_public_url_keeps_non_default_port() -> None:
     assert cfg.app_url("app") == "http://app.localhost:8080/"
 
 
-# -- Forgejo et Docker
+# -- Forgejo and Docker
 
 
 def test_missing_or_empty_token_is_a_clear_error(tmp_path: Path) -> None:
     cfg = forge.ServerConfig.from_env({"UNFABRIC_MODE": "server", "FORGEJO_TOKEN_FILE": str(tmp_path / "absent")})
     assert cfg is not None
-    with pytest.raises(RuntimeError, match="illisible"):
+    with pytest.raises(RuntimeError, match="Unreadable"):
         forge.Forge(cfg).token()
-    (tmp_path / "vide").write_text("", encoding="utf-8")
-    cfg = forge.ServerConfig.from_env({"UNFABRIC_MODE": "server", "FORGEJO_TOKEN_FILE": str(tmp_path / "vide")})
+    (tmp_path / "empty").write_text("", encoding="utf-8")
+    cfg = forge.ServerConfig.from_env({"UNFABRIC_MODE": "server", "FORGEJO_TOKEN_FILE": str(tmp_path / "empty")})
     assert cfg is not None
-    with pytest.raises(RuntimeError, match="vide"):
+    with pytest.raises(RuntimeError, match="Empty"):
         forge.Forge(cfg).token()
 
 
@@ -107,14 +107,14 @@ def test_push_keeps_token_out_of_command_line(config: forge.ServerConfig, calls:
 
 def test_build_and_push_tags_version_and_latest(config: forge.ServerConfig, calls: list[dict[str, Any]], tmp_path: Path) -> None:
     ref = forge.Forge(config).build_and_push(tmp_path, "hgs-suivi", "0.2.0", print)
-    assert ref == "registre.exemple.ch/di/hgs-suivi:0.2.0"
+    assert ref == "registry.example.com/di/hgs-suivi:0.2.0"
     build, login, *pushes = calls
     assert build["cmd"][:3] == ["docker", "build", "-q"]
-    assert "registre.exemple.ch/di/hgs-suivi:latest" in build["cmd"]
+    assert "registry.example.com/di/hgs-suivi:latest" in build["cmd"]
     assert login["cmd"][-1] == "--password-stdin" and login["stdin"] == TOKEN
     assert [p["cmd"][-1] for p in pushes] == [
-        "registre.exemple.ch/di/hgs-suivi:0.2.0",
-        "registre.exemple.ch/di/hgs-suivi:latest",
+        "registry.example.com/di/hgs-suivi:0.2.0",
+        "registry.example.com/di/hgs-suivi:latest",
     ]
     assert all(TOKEN not in " ".join(c["cmd"]) for c in calls)
 
@@ -129,18 +129,18 @@ def test_start_app_joins_apps_network(config: forge.ServerConfig, calls: list[di
 
 
 def test_start_app_adds_short_alias_for_the_public_address(config: forge.ServerConfig, calls: list[dict[str, Any]]) -> None:
-    # Caddy envoie suivi.<domaine> au conteneur « suivi » : l'alias rend l'adresse courte joignable.
+    # Caddy sends suivi.<domain> to the "suivi" container: the alias makes the short address reachable.
     assert forge.Forge(config).start_app("hgs-suivi", "img:1", print, alias="suivi")
     run = calls[-1]["cmd"]
     assert run[run.index("--network-alias") + 1] == "suivi"
     assert run[run.index("--name") + 1] == "hgs-suivi"
-    with pytest.raises(RuntimeError, match="invalide"):
+    with pytest.raises(RuntimeError, match="Invalid"):
         forge.Forge(config).start_app("hgs-suivi", "img:1", print, alias="a;b")
 
 
 @pytest.mark.parametrize("name", ["", "-x", "x-", "Majuscule", "a" * 64, "a;rm", "a b"])
 def test_start_app_rejects_invalid_names(config: forge.ServerConfig, calls: list[dict[str, Any]], name: str) -> None:
-    with pytest.raises(RuntimeError, match="invalide"):
+    with pytest.raises(RuntimeError, match="Invalid"):
         forge.Forge(config).start_app(name, "img:1", print)
     assert calls == []
 
@@ -149,18 +149,18 @@ def test_create_repo_reports_existing_repo(config: forge.ServerConfig, monkeypat
     platform = forge.Forge(config)
     answers = {("GET", "/orgs/di"): (200, {}), ("POST", "/orgs/di/repos"): (409, {"message": "exists"})}
     monkeypatch.setattr(platform, "api", lambda method, path, body=None, timeout=20: answers[(method, path)])
-    with pytest.raises(RuntimeError, match="existe déjà"):
+    with pytest.raises(RuntimeError, match="already exists"):
         platform.create_repo("suivi", "Suivi")
     answers[("POST", "/orgs/di/repos")] = (201, {})
-    assert platform.create_repo("suivi", "Suivi") == "https://git.exemple.ch/di/suivi"
+    assert platform.create_repo("suivi", "Suivi") == "https://git.example.com/di/suivi"
 
 
-# -- tests de fumée à travers le proxy (en-tête Host)
+# -- smoke tests through the proxy (Host header)
 
 
 @pytest.fixture
 def proxy() -> Iterator[tuple[str, list[str]]]:
-    """Petit serveur qui ne répond qu'à l'hôte attendu, comme Caddy."""
+    """Small server that only answers the expected host, like Caddy."""
     seen: list[str] = []
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -191,7 +191,7 @@ def test_fetch_and_wait_send_host_header(proxy: tuple[str, list[str]]) -> None:
     assert seen[0] == "hgs-suivi.localhost"
 
 
-# -- rôle et auteur des commits
+# -- role and commit author
 
 
 def test_role_from_forgejo_teams(config: forge.ServerConfig, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -201,7 +201,7 @@ def test_role_from_forgejo_teams(config: forge.ServerConfig, monkeypatch: pytest
     def fake_api(method: str, path: str, body: Any = None, timeout: float = 20) -> tuple[int, Any]:
         if path.startswith("/users/"):
             login = path.removeprefix("/users/")
-            return (404, None) if login == "inconnu" else (200, {"login": login, "is_admin": login == "root"})
+            return (404, None) if login == "unknown" else (200, {"login": login, "is_admin": login == "root"})
         if path.startswith("/orgs/di/teams"):
             return 200, [{"id": 1, "name": "Owners"}, {"id": 2, "name": "studio"}]
         return members.get(path, 404), None
@@ -211,23 +211,23 @@ def test_role_from_forgejo_teams(config: forge.ServerConfig, monkeypatch: pytest
     assert platform.role("chef") == "admin"
     assert platform.role("marie") == "user"
     assert platform.role("paul") is None
-    assert platform.role("inconnu") is None
+    assert platform.role("unknown") is None
 
 
 def test_push_signs_commit_with_author(config: forge.ServerConfig, calls: list[dict[str, Any]], tmp_path: Path) -> None:
-    forge.Forge(config).push(tmp_path, "suivi", "Initialisation", print, ("Marie Dupont", "marie@exemple.ch"))
+    forge.Forge(config).push(tmp_path, "suivi", "Initialisation", print, ("Jane Doe", "jane@example.com"))
     commit = next(c["cmd"] for c in calls if "commit" in c["cmd"])
-    assert "user.name=Marie Dupont" in commit and "user.email=marie@exemple.ch" in commit
+    assert "user.name=Jane Doe" in commit and "user.email=jane@example.com" in commit
 
 
-# -- Studio en mode serveur : connexion avec les comptes Forgejo
+# -- Studio in server mode: sign-in with Forgejo accounts
 
-MARIE = auth.User("marie", "Marie Dupont", "marie@exemple.ch", "user")
-CHEF = auth.User("chef", "Chef DI", "chef@exemple.ch", "admin")
+MARIE = auth.User("marie", "Marie Dupont", "marie@example.com", "user")
+CHEF = auth.User("chef", "IT manager", "chef@example.com", "admin")
 
 
 class Web:
-    """Client HTTP minimal avec cookies, pour le Studio en mode serveur."""
+    """Minimal HTTP client with cookies, for the Studio in server mode."""
 
     def __init__(self, port: int) -> None:
         self.port = port
@@ -289,7 +289,7 @@ def test_page_redirects_to_forgejo_login(platform_studio: tuple[Web, server.Stud
     assert status == 302
     target = urlsplit(headers["Location"])
     query = parse_qs(target.query)
-    assert f"{target.scheme}://{target.netloc}{target.path}" == "https://git.exemple.ch/login/oauth/authorize"
+    assert f"{target.scheme}://{target.netloc}{target.path}" == "https://git.example.com/login/oauth/authorize"
     assert query["client_id"] == ["client-studio"]
     assert query["redirect_uri"] == ["https://studio.localhost/auth/callback"]
     assert query["code_challenge_method"] == ["S256"]
@@ -301,14 +301,14 @@ def test_page_redirects_to_forgejo_login(platform_studio: tuple[Web, server.Stud
 def test_callback_opens_session(platform_studio: tuple[Web, server.Studio], monkeypatch: pytest.MonkeyPatch) -> None:
     web, st = platform_studio
     assert st.auth is not None
-    monkeypatch.setattr(st.auth, "_exchange", lambda code, verifier: "jeton-oauth" if code == "code-ok" else "")
+    monkeypatch.setattr(st.auth, "_exchange", lambda code, verifier: "oauth-token" if code == "code-ok" else "")
     monkeypatch.setattr(st.auth, "_userinfo", lambda token: {"preferred_username": "marie", "name": "Marie Dupont", "email": "m@e.ch"})
     monkeypatch.setattr(st.platform, "role", lambda login: "user")
     state = urlsplit(web.request("GET", "/auth/login")[2]["Location"]).query.split("state=")[1].split("&")[0]
     login_cookie = f"{auth.LOGIN_COOKIE}={state}"
 
     status, page, _ = web.request("GET", f"/auth/callback?code=code-ok&state=autre", cookie=login_cookie)
-    assert status == 400 and "Connexion interrompue" in page
+    assert status == 400 and "Sign-in interrupted" in page
 
     status, _, headers = web.request("GET", f"/auth/callback?code=code-ok&state={state}", cookie=login_cookie)
     assert status == 302 and headers["Location"] == "/"
@@ -318,7 +318,7 @@ def test_callback_opens_session(platform_studio: tuple[Web, server.Studio], monk
     csrf = page.split('name="studio-token" content="')[1].split('"')[0]
     status, env, _ = web.request("GET", "/api/env", cookie=session_cookie, csrf=csrf)
     assert status == 200 and env["user"] == {"login": "marie", "name": "Marie Dupont", "role": "user"}
-    # l'état ne sert qu'une fois
+    # the state only works once
     status, _, _ = web.request("GET", f"/auth/callback?code=code-ok&state={state}", cookie=login_cookie)
     assert status == 400
 
@@ -326,13 +326,13 @@ def test_callback_opens_session(platform_studio: tuple[Web, server.Studio], monk
 def test_callback_refuses_account_without_role(platform_studio: tuple[Web, server.Studio], monkeypatch: pytest.MonkeyPatch) -> None:
     web, st = platform_studio
     assert st.auth is not None
-    monkeypatch.setattr(st.auth, "_exchange", lambda code, verifier: "jeton-oauth")
+    monkeypatch.setattr(st.auth, "_exchange", lambda code, verifier: "oauth-token")
     monkeypatch.setattr(st.auth, "_userinfo", lambda token: {"preferred_username": "paul"})
     monkeypatch.setattr(st.platform, "role", lambda login: None)
     state = urlsplit(web.request("GET", "/auth/login")[2]["Location"]).query.split("state=")[1].split("&")[0]
     status, page, headers = web.request("GET", f"/auth/callback?code=c&state={state}", cookie=f"{auth.LOGIN_COOKIE}={state}")
     assert status == 403
-    assert "« paul »" in page and "« studio »" in page
+    assert "“paul”" in page and "“studio”" in page
     assert not any(c.startswith(auth.SESSION_COOKIE) for c in headers.get_all("Set-Cookie"))
 
 
@@ -345,7 +345,7 @@ def test_api_needs_session_and_its_csrf_token(platform_studio: tuple[Web, server
     assert web.request("GET", "/api/env", cookie=cookie, csrf=st.token)[0] == 403
     assert web.request("GET", "/api/env", cookie=cookie, csrf=csrf)[0] == 200
     assert web.request("GET", "/api/env", cookie=cookie, csrf=csrf, host="evil.example")[0] == 400
-    assert web.request("GET", "/api/env", cookie=cookie, csrf=csrf, host="studio.exemple.ch")[0] == 200
+    assert web.request("GET", "/api/env", cookie=cookie, csrf=csrf, host="studio.example.com")[0] == 200
 
 
 def test_admin_settings_follow_forgejo_role(platform_studio: tuple[Web, server.Studio]) -> None:
@@ -368,7 +368,7 @@ def test_only_owner_or_admin_manage_an_app(platform_studio: tuple[Web, server.St
     apps = web.request("GET", "/api/apps", cookie=cookie, csrf=csrf)[1]
     assert apps[0]["can_manage"] is False
     status, data, _ = web.request("POST", f"/api/apps/{app['id']}/forget", {}, cookie=cookie, csrf=csrf)
-    assert status == 403 and "créé" in data["detail"]
+    assert status == 403 and "created" in data["detail"]
     cookie, csrf = login_as(st, CHEF)
     assert web.request("GET", "/api/apps", cookie=cookie, csrf=csrf)[1][0]["can_manage"] is True
     assert web.request("POST", f"/api/apps/{app['id']}/forget", {}, cookie=cookie, csrf=csrf)[0] == 200
@@ -381,7 +381,7 @@ def test_job_log_is_for_its_author_and_admins(platform_studio: tuple[Web, server
     st.creator.jobs[job.id] = job
     cookie, csrf = login_as(st, MARIE)
     status, data, _ = web.request("GET", f"/api/jobs/{job.id}", cookie=cookie, csrf=csrf)
-    assert status == 403 and "Journal réservé" in data["detail"]
+    assert status == 403 and "Log reserved" in data["detail"]
     assert web.request("GET", "/api/jobs", cookie=cookie, csrf=csrf)[1] == []
     cookie, csrf = login_as(st, CHEF)
     status, data, _ = web.request("GET", f"/api/jobs/{job.id}", cookie=cookie, csrf=csrf)
@@ -405,7 +405,7 @@ def test_delete_on_the_server_removes_containers_and_studio_repo(platform_studio
     status, data, _ = web.request("POST", f"/api/apps/{app['id']}/delete", {"confirm": "Suivi"}, cookie=cookie, csrf=csrf)
     assert status == 200 and data["ok"] is True, data
     assert done == [("docker", "hgs-suivi"), ("repo", "suivi")]
-    assert [i["key"] for i in data["items"] if i["status"] == "manual"] == ["published"]  # JFrog : à la main
+    assert [i["key"] for i in data["items"] if i["status"] == "manual"] == ["published"]  # JFrog: by hand
     assert st.registry.all() == []
 
 
@@ -417,7 +417,7 @@ def test_logout_closes_session(platform_studio: tuple[Web, server.Studio]) -> No
     assert "Max-Age=0" in headers["Set-Cookie"]
     assert web.request("GET", "/api/env", cookie=cookie, csrf=csrf)[0] == 401
     status, page, _ = web.request("GET", "/auth/logged-out")
-    assert status == 200 and "déconnecté" in page
+    assert status == 200 and "signed out" in page
 
 
 def test_sessions_expire(config: forge.ServerConfig, tmp_path: Path) -> None:
@@ -437,9 +437,9 @@ def test_missing_oauth_client_gives_clear_page(platform_studio: tuple[Web, serve
     assert status == 503 and "unfabric.py up" in page
 
 
-# -- connexion JFrog (mode serveur)
+# -- JFrog connection (server mode)
 
-JFROG = {"enabled": True, "registry": "faux-jfrog.exemple.ch", "repository": "di-docker-local", "username": "svc", "token_saved": None}
+JFROG = {"enabled": True, "registry": "faux-jfrog.example.com", "repository": "di-docker-local", "username": "svc", "token_saved": None}
 
 
 def publish_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, jfrog: dict[str, Any], image: str | None) -> tuple[server.Job, server.Step, list[list[str]]]:
@@ -447,7 +447,7 @@ def publish_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, jfrog: dict[str
     monkeypatch.setattr(server, "stream", lambda job, cmd, cwd, timeout=900: commands.append(cmd) or 0)
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "suivi"\nversion = "0.3.0"\n', encoding="utf-8")
     creator = server.Creator(server.Registry(tmp_path / "home"))
-    step = server.Step("publish", "Publication de l'image dans JFrog")
+    step = server.Step("publish", "Publishing the image to JFrog")
     job = server.Job("a" * 32, [step], app={"id": "a1b2c3d4e5f6", "name": "Suivi", **({"image": image} if image else {})})
     req = {"settings": {"jfrog": jfrog}, "docker_prefix": "hgs"}
     creator._server_publish(job, step, req, tmp_path, {"installed": True, "git": False, "image": False})
@@ -462,13 +462,13 @@ def test_server_steps_offer_jfrog_publication() -> None:
 
 def test_jfrog_disabled_skips_publication(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _, step, commands = publish_job(tmp_path, monkeypatch, {**JFROG, "enabled": False}, "localhost:3000/di/hgs-suivi:0.3.0")
-    assert step.status == "skip" and "Connexions" in step.detail
+    assert step.status == "skip" and "Connections" in step.detail
     assert commands == []
 
 
 def test_jfrog_reuses_forgejo_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     job, step, commands = publish_job(tmp_path, monkeypatch, JFROG, "localhost:3000/di/hgs-suivi:0.3.0")
-    target = f"faux-jfrog.exemple.ch/di-docker-local/hgs-{tmp_path.name.replace('_', '-')}"
+    target = f"faux-jfrog.example.com/di-docker-local/hgs-{tmp_path.name.replace('_', '-')}"
     assert step.status == "ok"
     assert commands == [
         ["docker", "tag", "localhost:3000/di/hgs-suivi:0.3.0", f"{target}:0.3.0"],
@@ -483,10 +483,10 @@ def test_jfrog_builds_image_without_deploy(tmp_path: Path, monkeypatch: pytest.M
     _, step, commands = publish_job(tmp_path, monkeypatch, JFROG, None)
     assert step.status == "ok"
     assert commands[0][:4] == ["docker", "build", "-q", "-t"]
-    assert commands[1][2] == commands[0][4]  # l'image construite est celle qui est étiquetée
+    assert commands[1][2] == commands[0][4]  # the built image is the one that is tagged
 
 
-# -- connexion Azure DevOps (mode serveur) : faux Azure DevOps en mémoire
+# -- Azure DevOps connection (server mode): fake in-memory Azure DevOps
 
 azdo = server.azdo
 PAT = "pat-de-test-azure"
@@ -494,7 +494,7 @@ PAT = "pat-de-test-azure"
 
 @pytest.fixture
 def fake_azure() -> Iterator[tuple[str, list[tuple[str, str, Any]]]]:
-    """Imite l'API REST d'Azure DevOps : projet « DI », création de dépôts et de pipelines, jeton vérifié."""
+    """Imitates the Azure DevOps REST API: project "DI", creation of repositories and pipelines, token checked."""
     calls: list[tuple[str, str, Any]] = []
     repos: set[str] = set()
     expected = "Basic " + base64.b64encode(f":{PAT}".encode()).decode()
@@ -514,22 +514,22 @@ def fake_azure() -> Iterator[tuple[str, list[tuple[str, str, Any]]]]:
             path = urlsplit(self.path).path
             calls.append((method, path, body))
             if self.headers.get("Authorization") != expected:
-                self._send(203, "<html>Connexion</html>", "text/html")
+                self._send(203, "<html>Sign in</html>", "text/html")
             elif method == "GET" and path == "/hg/_apis/projects/DI":
                 self._send(200, {"id": "p1", "name": "DI"})
             elif method == "GET" and path.startswith("/hg/_apis/projects/"):
-                self._send(404, {"message": "projet inconnu"})
+                self._send(404, {"message": "unknown project"})
             elif method == "POST" and path == "/hg/DI/_apis/git/repositories":
                 if body["name"] in repos:
                     self._send(409, {"message": "already exists"})
                     return
                 repos.add(body["name"])
-                web = f"http://azure.exemple/hg/DI/_git/{body['name']}"
+                web = f"http://azure.example/hg/DI/_git/{body['name']}"
                 self._send(201, {"id": f"r-{body['name']}", "remoteUrl": web, "webUrl": web})
             elif method == "POST" and path == "/hg/DI/_apis/pipelines":
-                self._send(200, {"id": 7, "_links": {"web": {"href": "http://azure.exemple/hg/DI/_build?definitionId=7"}}})
+                self._send(200, {"id": 7, "_links": {"web": {"href": "http://azure.example/hg/DI/_build?definitionId=7"}}})
             else:
-                self._send(404, {"message": "inconnu"})
+                self._send(404, {"message": "unknown"})
 
         def do_GET(self) -> None:  # noqa: N802
             self._route("GET")
@@ -551,13 +551,13 @@ def fake_azure() -> Iterator[tuple[str, list[tuple[str, str, Any]]]]:
 
 def test_azure_check_reports_token_and_project(fake_azure: tuple[str, list[Any]]) -> None:
     url, _ = fake_azure
-    assert azdo.AzureDevOps(url, "DI", PAT).check() == (True, "Connecté à Azure DevOps : projet « DI ».")
+    assert azdo.AzureDevOps(url, "DI", PAT).check() == (True, "Connected to Azure DevOps: project “DI”.")
     ok, message = azdo.AzureDevOps(url, "DI", "mauvais").check()
-    assert not ok and "refusé le jeton" in message
+    assert not ok and "refused the token" in message
     ok, message = azdo.AzureDevOps(url, "Autre", PAT).check()
-    assert not ok and "introuvable" in message
+    assert not ok and "not found" in message
     ok, message = azdo.AzureDevOps("http://127.0.0.1:9/hg", "DI", PAT).check()
-    assert not ok and "injoignable" in message
+    assert not ok and "unreachable" in message
 
 
 def test_azure_settings_verify_and_keep_token_aside(tmp_path: Path, fake_azure: tuple[str, list[Any]]) -> None:
@@ -565,11 +565,11 @@ def test_azure_settings_verify_and_keep_token_aside(tmp_path: Path, fake_azure: 
     settings = server.conf.Settings(tmp_path)
     payload = {"azure": {"enabled": True, "url": url + "/", "project": "DI", "pipeline": True, "token": PAT}}
     values, notes = settings.update(payload, server.normalize_docker_prefix)
-    assert notes == [{"ok": True, "message": "Connecté à Azure DevOps : projet « DI »."}]
+    assert notes == [{"ok": True, "message": "Connected to Azure DevOps: project “DI”."}]
     assert values["azure"]["url"] == url and values["azure"]["token_saved"]
     assert azdo.read_pat(tmp_path) == PAT
     assert PAT not in (tmp_path / server.conf.SETTINGS_FILE).read_text(encoding="utf-8")
-    # sans nouveau jeton : l'actuel est conservé
+    # without a new token: the current one is kept
     payload["azure"].pop("token")
     values, notes = settings.update(payload, server.normalize_docker_prefix)
     assert notes == [] and values["azure"]["token_saved"]
@@ -578,9 +578,9 @@ def test_azure_settings_verify_and_keep_token_aside(tmp_path: Path, fake_azure: 
 def test_azure_settings_need_token_when_enabled(tmp_path: Path) -> None:
     settings = server.conf.Settings(tmp_path)
     payload = {"azure": {"enabled": True, "url": "https://dev.azure.com/hg", "project": "DI", "pipeline": False}}
-    with pytest.raises(server.conf.SettingsError, match="jeton"):
+    with pytest.raises(server.conf.SettingsError, match="token"):
         settings.update(payload, server.normalize_docker_prefix)
-    with pytest.raises(server.conf.SettingsError, match="Adresse"):
+    with pytest.raises(server.conf.SettingsError, match="address"):
         settings.update({"azure": {"url": "ftp://x"}}, server.normalize_docker_prefix)
 
 
@@ -596,43 +596,43 @@ def test_azure_step_creates_repo_pushes_and_pipeline(
     dest.mkdir()
     (dest / azdo.PIPELINE_FILE).write_text(azdo.PIPELINE_YAML, encoding="utf-8")
     creator = server.Creator(server.Registry(home), server.conf.Settings(home), forge.Forge(config))
-    step = server.Step("azure", "Dépôt Azure DevOps")
+    step = server.Step("azure", "Azure DevOps repository")
     job = server.Job("b" * 32, [step], app={"id": "a1b2c3d4e5f6", "name": "Suivi"})
     azure = {"enabled": True, "url": url, "project": "DI", "pipeline": True, "token_saved": "x"}
     req = {"settings": {"azure": azure}, "name": "Suivi", "owner": {"login": "marie", "name": "Marie", "email": "m@e.ch"}}
     creator._azure(job, step, req, dest)
     assert step.status == "ok", step.detail
-    assert "pipeline créé" in step.detail
+    assert "pipeline created" in step.detail
     push = commands[-1]
-    assert push["cmd"] == ["git", "push", "-q", "http://azure.exemple/hg/DI/_git/suivi", "HEAD:main"]
+    assert push["cmd"] == ["git", "push", "-q", "http://azure.example/hg/DI/_git/suivi", "HEAD:main"]
     assert push["env"]["GIT_CONFIG_KEY_0"] == "http.extraHeader"
     assert all(PAT not in " ".join(c["cmd"]) for c in commands)
     pipeline = next(body for method, path, body in calls if path.endswith("/_apis/pipelines"))
     assert pipeline["configuration"]["repository"] == {"id": "r-suivi", "type": "azureReposGit"}
     assert job.app is not None and job.app["azure_pipeline"].endswith("definitionId=7")
-    # second passage : le dépôt existe déjà
-    with pytest.raises(azdo.AzureError, match="existe déjà"):
+    # second pass: the repository already exists
+    with pytest.raises(azdo.AzureError, match="already exists"):
         creator._azure(job, step, req, dest)
 
 
 def test_azure_step_skipped_when_disabled(tmp_path: Path, config: forge.ServerConfig) -> None:
     creator = server.Creator(server.Registry(tmp_path), server.conf.Settings(tmp_path), forge.Forge(config))
-    step = server.Step("azure", "Dépôt Azure DevOps")
+    step = server.Step("azure", "Azure DevOps repository")
     azure = {"enabled": False, "url": "", "project": "", "pipeline": True, "token_saved": None}
     creator._azure(server.Job("c" * 32, [step]), step, {"settings": {"azure": azure}, "name": "x"}, tmp_path)
-    assert step.status == "skip" and "Connexions" in step.detail
+    assert step.status == "skip" and "Connections" in step.detail
 
 
-# -- connexion Kubernetes (mode serveur) : faux cluster en mémoire
+# -- Kubernetes connection (server mode): fake in-memory cluster
 
 kube = server.kube
-KUBE_TOKEN = "jeton-compte-de-service"
-TARGET = kube.Target(namespace="di-apps", domain="apps.exemple.ch", ingress_class="nginx", image_auth="jfrog-pull", tls_certificate="wildcard-apps")
+KUBE_TOKEN = "service-account-token"
+TARGET = kube.Target(namespace="di-apps", domain="apps.example.com", ingress_class="nginx", image_auth="jfrog-pull", tls_certificate="wildcard-apps")
 
 
 @pytest.fixture
 def fake_kube() -> Iterator[tuple[str, dict[str, dict[str, Any]], list[tuple[str, str, str]]]]:
-    """Imite l'API Kubernetes : espace de noms « di-apps », server-side apply, Deployment prêt au 2e appel."""
+    """Imitates the Kubernetes API: namespace "di-apps", server-side apply, Deployment ready on the 2nd call."""
     objects: dict[str, dict[str, Any]] = {}
     calls: list[tuple[str, str, str]] = []
     reads: dict[str, int] = {}
@@ -693,19 +693,19 @@ def fake_kube() -> Iterator[tuple[str, dict[str, dict[str, Any]], list[tuple[str
 
 
 def test_kube_manifests_describe_a_routed_app() -> None:
-    (dep_path, dep), (svc_path, svc), (ing_path, ing) = kube.manifests("hgs-suivi", "jfrog.exemple.ch/di/hgs-suivi:0.3.0", TARGET)
+    (dep_path, dep), (svc_path, svc), (ing_path, ing) = kube.manifests("hgs-suivi", "jfrog.example.com/di/hgs-suivi:0.3.0", TARGET)
     assert dep_path == "/apis/apps/v1/namespaces/di-apps/deployments/hgs-suivi"
     container = dep["spec"]["template"]["spec"]["containers"][0]
-    assert container["image"] == "jfrog.exemple.ch/di/hgs-suivi:0.3.0"
+    assert container["image"] == "jfrog.example.com/di/hgs-suivi:0.3.0"
     assert container["readinessProbe"]["httpGet"] == {"path": "/health", "port": 8000}
     assert dep["spec"]["template"]["spec"]["imagePullSecrets"] == [{"name": "jfrog-pull"}]
     assert svc_path.endswith("/services/hgs-suivi") and svc["spec"]["ports"][0]["targetPort"] == 8000
     assert ing_path.endswith("/ingresses/hgs-suivi")
-    assert ing["spec"]["rules"][0]["host"] == "hgs-suivi.apps.exemple.ch"
+    assert ing["spec"]["rules"][0]["host"] == "hgs-suivi.apps.example.com"
     assert ing["spec"]["ingressClassName"] == "nginx"
-    assert ing["spec"]["tls"] == [{"hosts": ["hgs-suivi.apps.exemple.ch"], "secretName": "wildcard-apps"}]
-    assert TARGET.url("hgs-suivi") == "https://hgs-suivi.apps.exemple.ch/"
-    bare = kube.manifests("x", "img", kube.Target("di-apps", "apps.exemple.ch"))
+    assert ing["spec"]["tls"] == [{"hosts": ["hgs-suivi.apps.example.com"], "secretName": "wildcard-apps"}]
+    assert TARGET.url("hgs-suivi") == "https://hgs-suivi.apps.example.com/"
+    bare = kube.manifests("x", "img", kube.Target("di-apps", "apps.example.com"))
     assert "imagePullSecrets" not in bare[0][1]["spec"]["template"]["spec"] and "tls" not in bare[2][1]["spec"]
 
 
@@ -713,25 +713,25 @@ def test_kube_check_reports_token_and_rights(fake_kube: tuple[str, Any, Any]) ->
     url, _, _ = fake_kube
     assert kube.Kubernetes(url, "di-apps", KUBE_TOKEN).check()[0]
     ok, message = kube.Kubernetes(url, "di-apps", "mauvais").check()
-    assert not ok and "refusé le jeton" in message
+    assert not ok and "refused the token" in message
     ok, message = kube.Kubernetes(url, "autre", KUBE_TOKEN).check()
-    assert not ok and "sans droit" in message
+    assert not ok and "without rights" in message
     ok, message = kube.Kubernetes("http://127.0.0.1:9", "di-apps", KUBE_TOKEN).check()
-    assert not ok and "injoignable" in message
+    assert not ok and "unreachable" in message
 
 
 def test_kube_settings_verify_and_keep_token_aside(tmp_path: Path, fake_kube: tuple[str, Any, Any]) -> None:
     url, _, _ = fake_kube
     settings = server.conf.Settings(tmp_path)
-    cluster = {"enabled": True, "url": url + "/", "namespace": "di-apps", "domain": "Apps.Exemple.ch", "token": KUBE_TOKEN}
+    cluster = {"enabled": True, "url": url + "/", "namespace": "di-apps", "domain": "Apps.Example.com", "token": KUBE_TOKEN}
     values, notes = settings.update({"kube": cluster}, server.normalize_docker_prefix)
     assert notes[0]["ok"] and "di-apps" in notes[0]["message"]
-    assert values["kube"]["domain"] == "apps.exemple.ch" and values["kube"]["token_saved"]
+    assert values["kube"]["domain"] == "apps.example.com" and values["kube"]["token_saved"]
     assert kube.read_token(tmp_path) == KUBE_TOKEN
     assert KUBE_TOKEN not in (tmp_path / server.conf.SETTINGS_FILE).read_text(encoding="utf-8")
     with pytest.raises(server.conf.SettingsError, match="PEM"):
-        settings.update({"kube": {**cluster, "ca": "pas un certificat"}}, server.normalize_docker_prefix)
-    with pytest.raises(server.conf.SettingsError, match="domaine"):
+        settings.update({"kube": {**cluster, "ca": "not a certificate"}}, server.normalize_docker_prefix)
+    with pytest.raises(server.conf.SettingsError, match="domain"):
         settings.update({"kube": {**cluster, "domain": ""}}, server.normalize_docker_prefix)
 
 
@@ -741,14 +741,14 @@ def test_kube_step_deploys_published_image(tmp_path: Path, config: forge.ServerC
     home = tmp_path / "home"
     kube.save_token(home, KUBE_TOKEN)
     creator = server.Creator(server.Registry(home), server.conf.Settings(home), forge.Forge(config))
-    step = server.Step("kube", "Déploiement dans Kubernetes")
-    job = server.Job("d" * 32, [step], app={"id": "a1b2c3d4e5f6", "name": "Suivi", "published": "jfrog.exemple.ch/di/hgs-suivi:0.3.0"})
-    cluster = {"enabled": True, "url": url, "namespace": "di-apps", "domain": "apps.exemple.ch", "ingress_class": "",
+    step = server.Step("kube", "Deploying to Kubernetes")
+    job = server.Job("d" * 32, [step], app={"id": "a1b2c3d4e5f6", "name": "Suivi", "published": "jfrog.example.com/di/hgs-suivi:0.3.0"})
+    cluster = {"enabled": True, "url": url, "namespace": "di-apps", "domain": "apps.example.com", "ingress_class": "",
                "image_auth": "", "tls_certificate": "", "token_saved": "x", "ca_saved": None}  # fmt: skip
     dest = tmp_path / "suivi"
     creator._kube(job, step, {"settings": {"kube": cluster}, "docker_prefix": "hgs"}, dest)
     assert step.status == "ok", step.detail
-    assert job.app is not None and job.app["kube_url"] == "http://hgs-suivi.apps.exemple.ch/"
+    assert job.app is not None and job.app["kube_url"] == "http://hgs-suivi.apps.example.com/"
     assert sorted(o["kind"] for o in objects.values()) == ["Deployment", "Ingress", "Service"]
     assert {c for m, _, c in calls if m == "PATCH"} == {"application/apply-patch+yaml"}
 
@@ -757,8 +757,8 @@ def test_kube_step_needs_jfrog_image(tmp_path: Path, config: forge.ServerConfig)
     home = tmp_path / "home"
     kube.save_token(home, KUBE_TOKEN)
     creator = server.Creator(server.Registry(home), server.conf.Settings(home), forge.Forge(config))
-    step = server.Step("kube", "Déploiement dans Kubernetes")
-    cluster = {"enabled": True, "url": "http://x", "namespace": "di-apps", "domain": "apps.exemple.ch", "ingress_class": "",
+    step = server.Step("kube", "Deploying to Kubernetes")
+    cluster = {"enabled": True, "url": "http://x", "namespace": "di-apps", "domain": "apps.example.com", "ingress_class": "",
                "image_auth": "", "tls_certificate": "", "token_saved": "x", "ca_saved": None}  # fmt: skip
     creator._kube(server.Job("e" * 32, [step], app={"id": "a1b2c3d4e5f6"}), step, {"settings": {"kube": cluster}, "docker_prefix": "hgs"}, tmp_path)
     assert step.status == "skip" and "JFrog" in step.detail
@@ -775,7 +775,7 @@ def test_kube_wait_ready_times_out() -> None:
     assert client.wait_ready("x", timeout=10, sleep=tick, clock=lambda: now[0]) is False
 
 
-# -- comptes Forgejo (Administration > Comptes)
+# -- Forgejo accounts (Administration > Accounts)
 
 
 def fake_forgejo_accounts(platform: Any, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, Any]]:
@@ -813,7 +813,7 @@ def test_list_users_with_roles(config: forge.ServerConfig, monkeypatch: pytest.M
     platform = forge.Forge(config)
     fake_forgejo_accounts(platform, monkeypatch)
     users = {u["login"]: u for u in platform.list_users()}
-    assert "unfabric-admin" not in users  # compte technique masqué
+    assert "unfabric-admin" not in users  # technical account hidden
     assert (users["chef"]["role"], users["marie"]["role"], users["paul"]["role"]) == ("admin", "user", "none")
     assert users["paul"]["active"] is False and users["marie"]["active"] is True
 
@@ -821,17 +821,17 @@ def test_list_users_with_roles(config: forge.ServerConfig, monkeypatch: pytest.M
 def test_create_user_sets_temporary_password_and_role(config: forge.ServerConfig, monkeypatch: pytest.MonkeyPatch) -> None:
     platform = forge.Forge(config)
     calls = fake_forgejo_accounts(platform, monkeypatch)
-    password = platform.create_user("lea.test", "Léa Test", "lea@exemple.ch", "admin")
+    password = platform.create_user("lea.test", "Lea Test", "lea@example.com", "admin")
     created = next(body for method, path, body in calls if method == "POST" and path == "/admin/users")
     assert created["password"] == password and created["must_change_password"] is True and len(password) >= 16
     assert ("PUT", "/teams/1/members/lea.test", None) in calls and ("DELETE", "/teams/2/members/lea.test", None) in calls
     with pytest.raises(RuntimeError, match="already exists"):
-        platform.create_user("marie", "", "m@exemple.ch", "user")
+        platform.create_user("marie", "", "m@example.com", "user")
     for bad in ("", "-x", "a b", "unfabric-admin"):
         with pytest.raises(ValueError):
-            platform.create_user(bad, "", "x@exemple.ch", "user")
+            platform.create_user(bad, "", "x@example.com", "user")
     with pytest.raises(ValueError, match="e-mail"):
-        platform.create_user("ok.login", "", "pas-un-email", "user")
+        platform.create_user("ok.login", "", "not-an-email", "user")
 
 
 def test_role_none_and_deactivation(config: forge.ServerConfig, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -864,15 +864,15 @@ def test_accounts_api_for_admins_only(platform_studio: tuple[Web, server.Studio]
     cookie, csrf = login_as(st, CHEF)
     status, users, _ = web.request("GET", "/api/admin/users", cookie=cookie, csrf=csrf)
     assert status == 200 and {u["login"] for u in users} == {"marie", "chef", "paul"}
-    status, data, _ = web.request("POST", "/api/admin/users", {"login": "lea.test", "name": "Léa", "email": "lea@exemple.ch", "role": "user"}, cookie=cookie, csrf=csrf)
+    status, data, _ = web.request("POST", "/api/admin/users", {"login": "lea.test", "name": "Lea", "email": "lea@example.com", "role": "user"}, cookie=cookie, csrf=csrf)
     assert status == 201 and data["login"] == "lea.test" and len(data["password"]) >= 16
-    # changer le rôle de Marie ferme sa session
+    # changing Marie's role closes her session
     status, data, _ = web.request("POST", "/api/admin/users/marie/role", {"role": "none"}, cookie=cookie, csrf=csrf)
     assert status == 200 and data["sessions_closed"] == 1
     assert st.auth.get(marie_session.id) is None
-    # son propre compte se gère dans Forgejo
+    # one's own account is managed in Forgejo
     status, data, _ = web.request("POST", "/api/admin/users/chef/active", {"active": False}, cookie=cookie, csrf=csrf)
-    assert status == 409 and "propre compte" in data["detail"]
-    assert web.request("POST", "/api/admin/users/marie/active", {"active": "non"}, cookie=cookie, csrf=csrf)[0] == 422
+    assert status == 409 and "own account" in data["detail"]
+    assert web.request("POST", "/api/admin/users/marie/active", {"active": "no"}, cookie=cookie, csrf=csrf)[0] == 422
     status, data, _ = web.request("POST", "/api/admin/users/paul/password", {}, cookie=cookie, csrf=csrf)
     assert status == 200 and data["password"]

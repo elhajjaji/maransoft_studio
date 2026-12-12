@@ -1,11 +1,11 @@
-# UnFabric Studio en mode serveur : Caddy (entrée HTTP), le Studio, Forgejo (Git + registre d'images).
-# À lancer avec `python deploy/unfabric.py up` (crée le compte technique et le jeton avant de démarrer le Studio).
+# UnFabric Studio in server mode: Caddy (HTTP entry), the Studio, Forgejo (Git + image registry).
+# Start with `python deploy/unfabric.py up` (creates the technical account and the token before starting the Studio).
 #
 #   http://studio.localhost          -> UnFabric Studio
-#   http://localhost:3000            -> Forgejo (dépôts, registre d'images localhost:3000/di/...)
-#   http://<application>.localhost   -> chaque application lancée par le Studio (conteneur du même nom)
+#   http://localhost:3000            -> Forgejo (repositories, image registry localhost:3000/di/...)
+#   http://<application>.localhost   -> each application started by the Studio (container of the same name)
 #
-# Sur un serveur : remplacer les hôtes *.localhost et localhost:3000 par les noms DNS (voir README, « Mode serveur »).
+# On a server: replace the *.localhost and localhost:3000 hosts with the DNS names (see README, "Server mode").
 name: unfabric-studio
 
 services:
@@ -44,18 +44,18 @@ services:
       FORGEJO_TOKEN_FILE: /run/secrets/forgejo_token
       UNFABRIC_TEAM: studio
       UNFABRIC_OAUTH_FILE: /run/secrets/unfabric_oauth
-      # Agent Développeur (Claude Code) : clé d'API, budget et durée par création (voir studio/developer.py).
+      # Developer agent (Claude Code): API key, budget and duration per creation (see studio/developer.py).
       ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
       UNFABRIC_AGENT_BUDGET_USD: "${UNFABRIC_AGENT_BUDGET_USD:-8}"
       UNFABRIC_AGENT_TIMEOUT_MIN: "${UNFABRIC_AGENT_TIMEOUT_MIN:-45}"
       UNFABRIC_AGENT_MODEL: "${UNFABRIC_AGENT_MODEL:-}"
     volumes:
       - studio-data:/data
-      # Le Studio construit les images et lance les applications : l'accès au moteur Docker équivaut à des droits
-      # d'administration sur l'hôte. Réservez ce serveur à UnFabric Studio.
+      # The Studio builds the images and starts the applications: access to the Docker engine is equivalent to
+      # administration rights on the host. Reserve this server for UnFabric Studio.
       - /var/run/docker.sock:/var/run/docker.sock
     secrets: [forgejo_token, unfabric_oauth, anthropic_api_key]
-    # Pas sur le réseau des applications : une application ne peut pas joindre le Studio ni Forgejo.
+    # Not on the applications' network: an application cannot reach the Studio or Forgejo.
     networks: [edge, forge]
     depends_on:
       forgejo:
@@ -76,7 +76,7 @@ services:
       FORGEJO__repository__DEFAULT_BRANCH: main
       FORGEJO__packages__ENABLED: "true"
     ports:
-      # En local, le moteur Docker publie les images sur localhost:3000 (registre accepté sans HTTPS).
+      # Locally, the Docker engine publishes the images to localhost:3000 (registry accepted without HTTPS).
       - "3000:3000"
     volumes:
       - forgejo-data:/var/lib/gitea
@@ -93,7 +93,7 @@ networks:
   edge: {}
   forge: {}
   apps:
-    # Réseau des applications : Caddy les joint par leur nom de conteneur (<nom>.localhost -> <nom>:8000).
+    # Applications' network: Caddy reaches them by their container name (<name>.localhost -> <name>:8000).
     name: unfabric-apps
 
 secrets:
@@ -104,7 +104,7 @@ secrets:
   anthropic_api_key:
     file: ./secrets/anthropic-api-key
 
-# Noms fixes. Les données d'avant le renommage sont copiées par `python deploy/unfabric.py up`.
+# Fixed names. Data from before the rename is copied by `python deploy/unfabric.py up`.
 volumes:
   caddy-data:
     name: unfabric-studio_caddy-data

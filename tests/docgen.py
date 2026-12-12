@@ -1,4 +1,4 @@
-"""Génère de vrais fichiers Word (.docx) et Excel (.xlsx) minimaux, sans dépendance (tests et démos)."""
+"""Generates real minimal Word (.docx) and Excel (.xlsx) files, without dependencies (tests and demos)."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def _para(text: str, style: str | None = None, bold: bool = False) -> str:
 
 
 def make_docx(path: Path, blocks: list[tuple[str, object]], title: str = "") -> Path:
-    """blocks : ("title"|"h1"|"h2"|"p"|"li", texte) ou ("table", [[cellules], ...]) ; 1re ligne de tableau en gras."""
+    """blocks: ("title"|"h1"|"h2"|"p"|"li", text) or ("table", [[cells], ...]); first table row in bold."""
     body = []
     for kind, value in blocks:
         if kind == "table":
@@ -88,7 +88,7 @@ def _col(index: int) -> str:
 
 
 def make_xlsx(path: Path, sheets: dict[str, list[list[object]]]) -> Path:
-    """sheets : {nom: lignes} ; nombres écrits en valeurs, texte en chaînes partagées."""
+    """sheets: {name: rows}; numbers written as values, text as shared strings."""
     shared: list[str] = []
     sheet_xml = []
     for rows in sheets.values():

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FAST · UnFabric stuDIo — proposition d'interface</title>
+<title>FAST · UnFabric stuDIo — interface proposal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
 <style>
@@ -91,7 +91,7 @@ a { color: inherit; }
 .brand small em { font-style: normal; background: var(--brick); color: var(--on-accent); padding: 0 3px; border-radius: 3px; font-weight: 700; }
 
 /* =========================================================
-   MODE « FAST » : barre latérale + contenu
+   "FAST" MODE: side bar + content
    ========================================================= */
 .shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
 .side { background: var(--panel); border-right: 1px solid var(--line); padding: 18px 14px; display: flex; flex-direction: column; gap: 18px;
@@ -193,7 +193,7 @@ a { color: inherit; }
 .switch:disabled { opacity: .6; cursor: default; }
 
 /* =========================================================
-   MODE « ATELIER » : une seule application à l'écran
+   "WORKSHOP" MODE: a single application on screen
    ========================================================= */
 .studio { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
 .wbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 10px 18px;
@@ -270,7 +270,7 @@ a { color: inherit; }
 .dangerzone { border: 1px solid color-mix(in srgb, var(--brick) 40%, var(--line)); border-radius: 14px; padding: 16px; display: flex; gap: 12px; align-items: center; }
 .dangerzone p { margin: 0; flex: 1; color: var(--mu); font-size: 14px; }
 
-/* ---------- Suivi d'une tâche : étapes + journaux des agents ---------- */
+/* ---------- Following a task: steps + agent logs ---------- */
 .runbox { display: grid; gap: 16px; }
 .runhead { display: flex; align-items: center; gap: 14px; }
 .runhead .hg { font-size: 34px; color: light-dark(#b07800, var(--ochre)); }
@@ -299,7 +299,7 @@ a { color: inherit; }
 .console .cur::after { content: "▍"; animation: blink 1s steps(1) infinite; color: #ffc23d; }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* Tiroir « Tâches en cours » */
+/* "Tasks in progress" drawer */
 .drawer { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(620px, 96vw); border: 0; padding: 0; background: var(--bg); color: var(--ink);
   box-shadow: -20px 0 60px -20px rgb(0 0 0 / .4); }
 .drawer::backdrop { background: rgb(17 17 17 / .3); }
@@ -338,18 +338,18 @@ a { color: inherit; }
 <div id="root"></div>
 
 <dialog class="palette" id="palette" aria-label="Recherche rapide">
-  <input id="pq" placeholder="Rechercher une application, une action…" autocomplete="off">
+  <input id="pq" placeholder="Search for an application, an action…" autocomplete="off">
   <ul id="plist"></ul>
 </dialog>
 
 <dialog class="drawer" id="drawer" aria-labelledby="drawer-t">
-  <header><span id="drawer-ico"></span><h2 id="drawer-t">Tâches en cours</h2><span class="spacer" style="flex:1"></span>
+  <header><span id="drawer-ico"></span><h2 id="drawer-t">Tasks in progress</h2><span class="spacer" style="flex:1"></span>
     <button class="btn ghost sm" id="drawer-close" aria-label="Fermer">✕</button></header>
   <div class="dbody" id="drawer-body"></div>
 </dialog>
 
-<div class="note" id="note" role="note"><button aria-label="Fermer la note" onclick="this.parentElement.remove()">✕</button>
-  <b>Maquette FAST</b> — données fictives, rien n'est enregistré. Essayez « Nouvelle application », « Modifier » sur une carte, le <b>sablier</b> en haut à droite et <span class="kbd">Ctrl</span> <span class="kbd">K</span>.</div>
+<div class="note" id="note" role="note"><button aria-label="Close the note" onclick="this.parentElement.remove()">✕</button>
+  <b>FAST mock-up</b> — fictitious data, nothing is saved. Try "New application", "Edit" on a card, the <b>hourglass</b> at the top right and <span class="kbd">Ctrl</span> <span class="kbd">K</span>.</div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
@@ -372,59 +372,59 @@ a { color: inherit; }
 
 <script>
 "use strict";
-/* ---------- Données fictives ---------- */
-const ME = { login: "chef.test", name: "Chef Test", role: "Administrateur" };
+/* ---------- Fictitious data ---------- */
+const ME = { login: "chef.test", name: "Chef Test", role: "Administrator" };
 const APPS = [
-  { slug: "agenda-formations", name: "Agenda Formations", tag: "Inscriptions aux formations internes.", accent: "prune", status: "run", owner: "Chef Test", version: "0.1.0", updated: "à l'instant", tpl: "API Python" },
-  { slug: "suivi-badges", name: "Suivi Badges", tag: "Qui a quel badge, et jusqu'à quand.", accent: "prusse", status: "on", owner: "Marie Test", version: "1.2.0", updated: "il y a 2 h", tpl: "Application web Python" },
-  { slug: "suivi-salles", name: "Suivi Salles", tag: "Réserver une salle de réunion en deux clics.", accent: "petrole", status: "on", owner: "Chef Test", version: "0.4.1", updated: "hier", tpl: "Application web Python" },
-  { slug: "suivi-materiel", name: "Suivi Matériel", tag: "Prêts d'ordinateurs et d'écrans.", accent: "brique", status: "off", owner: "Léa Test", version: "0.1.0", updated: "il y a 3 j", tpl: "Application web Python" },
-  { slug: "demandes-fournitures", name: "Demandes Fournitures", tag: "Commander des fournitures de bureau.", accent: "encre", status: "on", owner: "Marie Test", version: "2.0.3", updated: "lundi", tpl: "Application web Python" },
+  { slug: "training-calendar", name: "Training Calendar", tag: "Sign-ups for internal training.", accent: "prune", status: "run", owner: "Chef Test", version: "0.1.0", updated: "just now", tpl: "Python API" },
+  { slug: "badge-tracking", name: "Badge Tracking", tag: "Who has which badge, and until when.", accent: "prusse", status: "on", owner: "Marie Test", version: "1.2.0", updated: "2 h ago", tpl: "Python web application" },
+  { slug: "room-tracking", name: "Room Tracking", tag: "Book a meeting room in two clicks.", accent: "petrole", status: "on", owner: "Chef Test", version: "0.4.1", updated: "yesterday", tpl: "Python web application" },
+  { slug: "equipment-tracking", name: "Equipment Tracking", tag: "Loans of computers and screens.", accent: "brique", status: "off", owner: "Lea Test", version: "0.1.0", updated: "3 d ago", tpl: "Python web application" },
+  { slug: "supply-requests", name: "Supply Requests", tag: "Order office supplies.", accent: "encre", status: "on", owner: "Marie Test", version: "2.0.3", updated: "Monday", tpl: "Python web application" },
 ];
 const PEOPLE = [
-  { login: "chef.test", name: "Chef Test", email: "chef.test@exemple.ch", role: "admin", active: true, last: "à l'instant" },
-  { login: "lea.test", name: "Léa Test", email: "lea.test@exemple.ch", role: "user", active: true, last: "hier" },
-  { login: "marie.test", name: "Marie Test", email: "marie.test@exemple.ch", role: "user", active: true, last: "il y a 2 h" },
-  { login: "paul.test", name: "Paul Test", email: "paul.test@exemple.ch", role: "none", active: false, last: "jamais" },
+  { login: "chef.test", name: "Chef Test", email: "chef.test@example.com", role: "admin", active: true, last: "just now" },
+  { login: "lea.test", name: "Lea Test", email: "lea.test@example.com", role: "user", active: true, last: "yesterday" },
+  { login: "marie.test", name: "Marie Test", email: "marie.test@example.com", role: "user", active: true, last: "2 h ago" },
+  { login: "paul.test", name: "Paul Test", email: "paul.test@example.com", role: "none", active: false, last: "never" },
 ];
 const CONNS = [
-  { key: "forgejo", name: "Forgejo", color: "#d65f45", letter: "F", on: true, fixed: true, text: "Dépôts Git, registre d'images et comptes. Toujours actif." },
-  { key: "jfrog", name: "JFrog", color: "#1666d8", letter: "J", on: false, text: "Publier les images validées dans l'Artifactory de l'HG." },
-  { key: "azure", name: "Azure DevOps", color: "#13808f", letter: "A", on: false, text: "Copier le dépôt et créer le pipeline de build." },
-  { key: "kube", name: "Kubernetes", color: "#6b46c1", letter: "K", on: false, text: "Déployer l'application sur le cluster (Deployment, Service, Ingress)." },
+  { key: "forgejo", name: "Forgejo", color: "#d65f45", letter: "F", on: true, fixed: true, text: "Git repositories, image registry and accounts. Always on." },
+  { key: "jfrog", name: "JFrog", color: "#1666d8", letter: "J", on: false, text: "Publish the approved images to the organisation's Artifactory." },
+  { key: "azure", name: "Azure DevOps", color: "#13808f", letter: "A", on: false, text: "Copy the repository and create the build pipeline." },
+  { key: "kube", name: "Kubernetes", color: "#6b46c1", letter: "K", on: false, text: "Deploy the application on the cluster (Deployment, Service, Ingress)." },
 ];
 const TEMPLATES = [
   { id: "web", name: "Application web Python", text: "Pages, formulaires, tableau" },
-  { id: "api", name: "API Python", text: "Service JSON pour d'autres apps" },
-  { id: "static", name: "Site statique", text: "Pages d'information simples" },
+  { id: "api", name: "Python API", text: "JSON service for other apps" },
+  { id: "static", name: "Static site", text: "Simple information pages" },
 ];
 const ACCENTS = ["petrole", "prusse", "brique", "prune", "encre"];
 const STEPS = [
-  { t: "L'idée", s: "Nom et description" },
-  { t: "Le modèle", s: "Type d'application" },
+  { t: "The idea", s: "Name and description" },
+  { t: "The template", s: "Application type" },
   { t: "L'apparence", s: "Couleur, options" },
-  { t: "Vérifier et créer", s: "Récapitulatif" },
+  { t: "Review and create", s: "Summary" },
 ];
 const draft = { name: "", tag: "", accent: "petrole", tpl: "web", git: true, deploy: true, step: 0 };
 
-/* ---------- Agents et journaux simulés ---------- */
+/* ---------- Simulated agents and logs ---------- */
 const AGENTS = [
-  { key: "scaffold", name: "Architecte", what: "prépare le code", color: "#5ea2ff",
-    lines: ["lecture du modèle « {tpl} »", "création de src/{pkg}/ (app, routes, gabarits)", "jetons DirSIN-HG appliqués, bandeau {accent}", "README et CHANGELOG rédigés", "ok 42 fichiers générés"] },
-  { key: "install", name: "Installateur", what: "installe les dépendances", color: "#a98bff",
-    lines: ["création de l'environnement virtuel", "pip install -e .[dev]", "résolution de 31 paquets", "ok dépendances installées en 14 s"] },
-  { key: "gates", name: "Contrôleur qualité", what: "vérifie et teste", color: "#ffc23d",
-    lines: ["ruff check src tests", "ok ruff : 0 problème", "pytest -q", "ok 24 tests passés", "bandit -r src", "warn 1 remarque mineure (B101, tests seulement)", "ok contrôles qualité réussis"] },
-  { key: "forge", name: "Gardien Git", what: "pousse dans Forgejo", color: "#ff8a70",
-    lines: ["création du dépôt privé di/{slug}", "commit initial signé {owner}", "git push origin main", "ok dépôt à jour (commit 9c41e2a)"] },
-  { key: "deploy", name: "Déployeur", what: "construit et met en ligne", color: "#3ccf8a",
-    lines: ["docker build -t localhost:3000/di/hgs-{slug}:0.1.0", "étape 7/9 : copie du code", "image poussée dans le registre", "conteneur hgs-{slug} lancé", "GET /health → 200 (à travers Caddy)", "ok en ligne sur hgs-{slug}.localhost"] },
+  { key: "scaffold", name: "Architect", what: "prepares the code", color: "#5ea2ff",
+    lines: ["reading the \"{tpl}\" template", "creating src/{pkg}/ (app, routes, templates)", "design tokens applied, {accent} banner", "README and CHANGELOG written", "ok 42 files generated"] },
+  { key: "install", name: "Installer", what: "installs the dependencies", color: "#a98bff",
+    lines: ["creating the virtual environment", "pip install -e .[dev]", "resolving 31 packages", "ok dependencies installed in 14 s"] },
+  { key: "gates", name: "Quality controller", what: "checks and tests", color: "#ffc23d",
+    lines: ["ruff check src tests", "ok ruff: 0 problems", "pytest -q", "ok 24 tests passed", "bandit -r src", "warn 1 minor remark (B101, tests only)", "ok quality checks passed"] },
+  { key: "forge", name: "Git keeper", what: "pushes to Forgejo", color: "#ff8a70",
+    lines: ["creating the private repository di/{slug}", "initial commit signed {owner}", "git push origin main", "ok repository up to date (commit 9c41e2a)"] },
+  { key: "deploy", name: "Deployer", what: "builds and puts online", color: "#3ccf8a",
+    lines: ["docker build -t localhost:3000/di/hgs-{slug}:0.1.0", "step 7/9: copying the code", "image pushed to the registry", "container hgs-{slug} started", "GET /health → 200 (through Caddy)", "ok online at hgs-{slug}.localhost"] },
 ];
 const JOBS = [];
 const T0 = Date.now();
 function startJob(app, startAt = 0) {
   const job = { app, i: 0, line: 0, log: [], done: false, follow: true, view: "all" };
-  // Avance l'historique fictif jusqu'à « startAt » lignes.
+  // Advances the fictitious history up to "startAt" lines.
   for (let n = 0; n < startAt; n++) step(job, true);
   JOBS.push(job); return job;
 }
@@ -438,22 +438,22 @@ function step(job, silent) {
   const t = new Date(Date.UTC(2026, 11, 10, 9, 2, secs)).toISOString().slice(11, 19);
   job.log.push({ t, agent: job.i, text: raw.replace(/^(ok|warn) /, ""), kind });
   if (++job.line >= ag.lines.length) { job.line = 0; job.i++; }
-  if (job.i >= AGENTS.length) { job.done = true; job.app.status = "on"; job.app.updated = "à l'instant"; if (!silent) { render(); toast(`« ${job.app.name} » est en ligne.`); } }
+  if (job.i >= AGENTS.length) { job.done = true; job.app.status = "on"; job.app.updated = "just now"; if (!silent) { render(); toast(`"${job.app.name}" is online.`); } }
 }
 const total = AGENTS.reduce((n, a) => n + a.lines.length, 0);
 const pct = (job) => Math.round(job.log.length / total * 100);
 const running = () => JOBS.filter((j) => !j.done);
 const jobOf = (app) => JOBS.find((j) => j.app === app && !j.done);
 
-/* ---------- Petits outils ---------- */
+/* ---------- Small helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const icon = (n) => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const HG = `<svg class="hg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/><path class="sand-top" d="M8.5 6h7c-.6 2-3.5 3.5-3.5 5.2C12 9.5 9.1 8 8.5 6z"/><path class="sand-bot" d="M8 20c.4-2.6 4-3.6 4-6 0 2.4 3.6 3.4 4 6z"/></svg>`;
 const initials = (n) => n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 const slugify = (n) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const pill = (s) => s === "run" ? `<span class="pill run">${HG} En cours</span>` : s === "on" ? `<span class="pill on">En ligne</span>` : `<span class="pill">Arrêtée</span>`;
-const ROLE = { admin: "Administrateur", user: "Utilisateur", none: "Aucun accès" };
+const pill = (s) => s === "run" ? `<span class="pill run">${HG} In progress</span>` : s === "on" ? `<span class="pill on">Online</span>` : `<span class="pill">Stopped</span>`;
+const ROLE = { admin: "Administrator", user: "User", none: "No access" };
 const AVC = ["#1666d8", "#13808f", "#d65f45", "#6b46c1", "#0f9d58"];
 const av = (name, i = 0, cls = "") => `<span class="av ${cls}" style="background:${AVC[i % AVC.length]}">${initials(name)}</span>`;
 function toast(msg) {
@@ -461,25 +461,25 @@ function toast(msg) {
   n.innerHTML = `<b>✓</b> ${esc(msg)}`; document.body.append(n); setTimeout(() => n.remove(), 4000);
 }
 
-/* Le chip « sablier » : visible partout tant qu'une tâche tourne. */
+/* The "hourglass" chip: visible everywhere while a task is running. */
 function tasksChip() {
   const r = running();
   if (!r.length) return "";
   const p = Math.round(r.reduce((s, j) => s + pct(j), 0) / r.length);
-  return `<button class="tasks-chip" data-open-tasks aria-label="${r.length} tâche(s) en cours, voir les journaux">${HG}
-    <span data-chip-text>${r.length === 1 ? esc(r[0].app.name) : r.length + " tâches"}</span><span class="bar"><i data-chip-bar style="width:${p}%"></i></span><span data-chip-pct>${p} %</span></button>`;
+  return `<button class="tasks-chip" data-open-tasks aria-label="${r.length} task(s) in progress, see the logs">${HG}
+    <span data-chip-text>${r.length === 1 ? esc(r[0].app.name) : r.length + " tasks"}</span><span class="bar"><i data-chip-bar style="width:${p}%"></i></span><span data-chip-pct>${p} %</span></button>`;
 }
 
-/* Bloc de suivi réutilisé : atelier de l'app et tiroir. */
+/* Reused tracking block: app workshop and drawer. */
 function runBlock(job, compact) {
   const cur = AGENTS[Math.min(job.i, AGENTS.length - 1)];
   return `<div class="runbox" data-job="${job.app.slug}">
-    ${compact ? "" : `<div class="runhead">${HG}<div><b>${esc(cur.name)} ${esc(cur.what)}…</b><span class="muted" style="font-size:13px">Vous pouvez fermer cette page : FAST continue et vous prévient à la fin.</span></div><span class="pct" data-pct>${pct(job)} %</span></div>`}
+    ${compact ? "" : `<div class="runhead">${HG}<div><b>${esc(cur.name)} ${esc(cur.what)}…</b><span class="muted" style="font-size:13px">You can close this page: FAST carries on and lets you know when it is done.</span></div><span class="pct" data-pct>${pct(job)} %</span></div>`}
     <div class="runbar"><i data-bar style="width:${pct(job)}%"></i></div>
     <div class="agents" role="group" aria-label="Agents">${AGENTS.map((a, k) => `<button class="agent ${k < job.i ? "done" : k === job.i ? "active" : "wait"}" data-agent="${k}" aria-pressed="${job.view === k}">
       <b>${k === job.i ? HG : `<span style="width:8px;height:8px;border-radius:50%;background:${a.color}"></span>`}${a.name}</b><span>${a.what}</span></button>`).join("")}</div>
-    <div class="console"><div class="ch"><b>Journal</b> · <span data-view-label>${job.view === "all" ? "tous les agents" : AGENTS[job.view].name}</span>
-      ${job.view === "all" ? "" : `<button class="btn ghost sm" data-agent="all" style="color:#a8a29a;padding:0 6px">tout afficher</button>`}
+    <div class="console"><div class="ch"><b>Log</b> · <span data-view-label>${job.view === "all" ? "all agents" : AGENTS[job.view].name}</span>
+      ${job.view === "all" ? "" : `<button class="btn ghost sm" data-agent="all" style="color:#a8a29a;padding:0 6px">show all</button>`}
       <label><input type="checkbox" data-follow ${job.follow ? "checked" : ""}> suivre</label></div>
       <pre data-log aria-live="off">${logHtml(job)}</pre></div></div>`;
 }
@@ -494,26 +494,26 @@ function shell(page, content) {
     `<a class="nav" href="#/${id}" ${page === id ? 'aria-current="page"' : ""}>${icon(ico)}${label}${count != null ? `<span class="count">${count}</span>` : ""}</a>`;
   return `<div class="shell">
   <aside class="side">
-    <a class="brand" href="#/accueil" aria-label="FAST, accueil"><span class="mark"><span>FA</span></span>
+    <a class="brand" href="#/home" aria-label="FAST, home"><span class="mark"><span>FA</span></span>
       <span><b>FAST</b><small>UnFabric stu<em>DI</em>o</small></span></a>
-    <a class="btn primary new" href="#/nouvelle">${icon("plus")} Nouvelle application</a>
+    <a class="btn primary new" href="#/new">${icon("plus")} New application</a>
     <nav aria-label="Navigation principale">
-      ${nav("accueil", "home", "Accueil")}
+      ${nav("home", "home", "Home")}
       ${nav("apps", "grid", "Applications", APPS.length)}
       <div class="group">Administration</div>
-      ${nav("comptes", "users", "Comptes", PEOPLE.length)}
-      ${nav("connexions", "plug", "Connexions", CONNS.filter((c) => c.on).length + "/" + CONNS.length)}
+      ${nav("accounts", "users", "Accounts", PEOPLE.length)}
+      ${nav("connections", "plug", "Connections", CONNS.filter((c) => c.on).length + "/" + CONNS.length)}
       <div class="group">Ressources</div>
-      ${nav("aide", "help", "Aide et démo")}
+      ${nav("help", "help", "Help and demo")}
     </nav>
     <div class="me">${av(ME.name, 0)}<span><b>${ME.name}</b><small>${ME.role}</small></span>
-      <button class="btn ghost sm" title="Se déconnecter" aria-label="Se déconnecter">${icon("out")}</button></div>
+      <button class="btn ghost sm" title="Sign out" aria-label="Sign out">${icon("out")}</button></div>
   </aside>
   <main class="main">
     <div class="topbar">
-      <button class="search" id="open-palette" aria-label="Rechercher (Ctrl K)">${icon("search")}<span>Rechercher une application, une action…</span><span style="margin-left:auto" class="kbd">Ctrl K</span></button>
+      <button class="search" id="open-palette" aria-label="Search (Ctrl K)">${icon("search")}<span>Search for an application, an action…</span><span style="margin-left:auto" class="kbd">Ctrl K</span></button>
       <span class="spacer"></span>${tasksChip()}
-      <button class="btn ghost" id="theme" aria-label="Changer de thème">${icon("moon")}</button>
+      <button class="btn ghost" id="theme" aria-label="Change theme">${icon("moon")}</button>
     </div>
     ${content}
   </main></div>`;
@@ -527,33 +527,33 @@ function appCard(a, i) {
     <div class="body">
       <h3>${esc(a.name)} ${pill(a.status)}</h3>
       <p class="tag">${esc(a.tag)}</p>
-      <div class="meta"><span>${av(a.owner, i, "xs")} ${mine ? "Vous" : esc(a.owner)}</span><span>v${a.version}</span><span>${a.updated}</span></div>
+      <div class="meta"><span>${av(a.owner, i, "xs")} ${mine ? "You" : esc(a.owner)}</span><span>v${a.version}</span><span>${a.updated}</span></div>
     </div>
     ${job ? `<div class="job" data-job="${a.slug}"><span data-cardstep>${esc(AGENTS[job.i].name)} ${esc(AGENTS[job.i].what)}… <b data-pct>${pct(job)} %</b></span><div class="track"><i data-bar style="width:${pct(job)}%"></i></div></div>` : ""}
     <div class="foot">
-      ${job ? `<button class="btn sm" data-open-tasks="${a.slug}">${icon("logs")} Voir les journaux</button>`
-        : a.status === "on" ? `<a class="btn sm" href="#/app/${a.slug}">${icon("ext")} Ouvrir</a>` : `<button class="btn sm">${icon("play")} Lancer</button>`}
+      ${job ? `<button class="btn sm" data-open-tasks="${a.slug}">${icon("logs")} See the logs</button>`
+        : a.status === "on" ? `<a class="btn sm" href="#/app/${a.slug}">${icon("ext")} Open</a>` : `<button class="btn sm">${icon("play")} Start</button>`}
       <a class="btn sm" href="#/app/${a.slug}" aria-label="Modifier ${esc(a.name)}">${icon("edit")} Modifier</a>
     </div></article>`;
 }
 
 function pageHome() {
   const on = APPS.filter((a) => a.status === "on").length;
-  return shell("accueil", `
-  <div class="hello"><div><h1>Bonjour ${ME.name.split(" ")[0]} 👋</h1><p>Que voulez-vous construire aujourd'hui ?</p></div></div>
+  return shell("home", `
+  <div class="hello"><div><h1>Hello ${ME.name.split(" ")[0]} 👋</h1><p>What do you want to build today?</p></div></div>
   <section class="hero" aria-labelledby="hero-t">
-    <div><h2 id="hero-t">Une idée d'application ? Lancez-vous.</h2>
-      <p>Décrivez-la en une phrase ou déposez un document : FAST prépare le code, le dépôt Git et la mise en ligne. Comptez 3 minutes.</p>
-      <div class="ways"><a class="btn way" href="#/nouvelle">${icon("file")} Partir d'un document</a><a class="btn way" href="#/nouvelle">${icon("grid")} Partir d'un modèle</a></div></div>
-    <a class="btn primary" href="#/nouvelle">${icon("plus")} Nouvelle application</a>
+    <div><h2 id="hero-t">An idea for an application? Go for it.</h2>
+      <p>Describe it in one sentence or drop a document: FAST prepares the code, the Git repository and the deployment. Allow 3 minutes.</p>
+      <div class="ways"><a class="btn way" href="#/new">${icon("file")} Start from a document</a><a class="btn way" href="#/new">${icon("grid")} Start from a template</a></div></div>
+    <a class="btn primary" href="#/new">${icon("plus")} New application</a>
   </section>
   <div class="kpis">
     <div class="kpi"><b>${APPS.length}</b><span>applications</span></div>
-    <div class="kpi"><b style="color:var(--green)">${on}</b><span>en ligne</span></div>
-    <div class="kpi"><b>${APPS.filter((a) => a.owner === ME.name).length}</b><span>créées par vous</span></div>
+    <div class="kpi"><b style="color:var(--green)">${on}</b><span>online</span></div>
+    <div class="kpi"><b>${APPS.filter((a) => a.owner === ME.name).length}</b><span>created by you</span></div>
     <div class="kpi"><b>${PEOPLE.filter((p) => p.active).length}</b><span>personnes actives</span></div>
   </div>
-  <div class="sec-h"><h2>Récemment modifiées</h2><a class="btn ghost sm" href="#/apps" style="margin-left:auto">Tout voir →</a></div>
+  <div class="sec-h"><h2>Recently changed</h2><a class="btn ghost sm" href="#/apps" style="margin-left:auto">See all →</a></div>
   <div class="apps">${APPS.slice(0, 3).map(appCard).join("")}</div>`);
 }
 
@@ -562,154 +562,154 @@ function pageApps() {
   const list = APPS.filter((a) => filter === "all" || (filter === "mine" ? a.owner === ME.name : a.status === filter));
   const b = (k, l) => `<button data-filter="${k}" aria-pressed="${filter === k}">${l}</button>`;
   return shell("apps", `
-  <div class="hello"><div><h1>Applications</h1><p>Toutes les applications de l'équipe. Vous pilotez les vôtres ; les administrateurs pilotent tout.</p></div></div>
-  <div class="sec-h"><div class="seg" role="group" aria-label="Filtrer">${b("all", "Toutes")}${b("mine", "Les miennes")}${b("run", "En cours")}${b("on", "En ligne")}${b("off", "Arrêtées")}</div></div>
+  <div class="hello"><div><h1>Applications</h1><p>All the team's applications. You drive your own; administrators drive everything.</p></div></div>
+  <div class="sec-h"><div class="seg" role="group" aria-label="Filter">${b("all", "All")}${b("mine", "Mine")}${b("run", "In progress")}${b("on", "Online")}${b("off", "Stopped")}</div></div>
   <div class="apps">${list.map(appCard).join("")}
-    <a class="app add" href="#/nouvelle"><span class="plus">+</span><b>Nouvelle application</b></a></div>`);
+    <a class="app add" href="#/new"><span class="plus">+</span><b>New application</b></a></div>`);
 }
 
 function pageAccounts() {
   const rows = PEOPLE.map((p, i) => {
     const me = p.login === ME.login;
     const opts = Object.entries(ROLE).map(([k, l]) => `<option value="${k}" ${p.role === k ? "selected" : ""}>${l}</option>`).join("");
-    return `<tr><td><div class="who">${av(p.name, i)}<span><b>${esc(p.name)}${me ? ' <span class="pill">vous</span>' : ""}</b><small>${p.login} · ${p.email}</small></span></div></td>
-      <td><select aria-label="Rôle de ${esc(p.name)}" ${me ? "disabled" : ""}>${opts}</select></td>
-      <td>${p.active ? '<span class="pill on">Actif</span>' : '<span class="pill">Désactivé</span>'}</td>
+    return `<tr><td><div class="who">${av(p.name, i)}<span><b>${esc(p.name)}${me ? ' <span class="pill">you</span>' : ""}</b><small>${p.login} · ${p.email}</small></span></div></td>
+      <td><select aria-label="Role of ${esc(p.name)}" ${me ? "disabled" : ""}>${opts}</select></td>
+      <td>${p.active ? '<span class="pill on">Active</span>' : '<span class="pill">Disabled</span>'}</td>
       <td class="muted" style="font-size:13px">${p.last}</td>
-      <td><div class="row-actions"><button class="btn sm" ${me ? "disabled" : ""}>Nouveau mot de passe</button><button class="btn sm ${p.active ? "danger" : ""}" ${me ? "disabled" : ""}>${p.active ? "Désactiver" : "Réactiver"}</button></div></td></tr>`;
+      <td><div class="row-actions"><button class="btn sm" ${me ? "disabled" : ""}>New password</button><button class="btn sm ${p.active ? "danger" : ""}" ${me ? "disabled" : ""}>${p.active ? "Disable" : "Re-enable"}</button></div></td></tr>`;
   }).join("");
-  return shell("comptes", `
-  <div class="hello"><div><h1>Comptes</h1><p>Les comptes Forgejo (identifiant et mot de passe) et leur rôle dans FAST.</p></div>
-    <button class="btn primary">${icon("plus")} Ajouter une personne</button></div>
-  <div class="panel" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Personne</th><th>Rôle</th><th>État</th><th>Dernière connexion</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  return shell("accounts", `
+  <div class="hello"><div><h1>Accounts</h1><p>The Forgejo accounts (username and password) and their role in FAST.</p></div>
+    <button class="btn primary">${icon("plus")} Add a person</button></div>
+  <div class="panel" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Person</th><th>Role</th><th>Status</th><th>Last sign-in</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows}</tbody></table></div>`);
 }
 
 function pageConns() {
-  return shell("connexions", `
-  <div class="hello"><div><h1>Connexions</h1><p>Les outils de l'HG que FAST peut utiliser. Tous sont facultatifs : désactivés, FAST fonctionne seul.</p></div></div>
+  return shell("connections", `
+  <div class="hello"><div><h1>Connections</h1><p>The organisation's tools that FAST can use. All are optional: when disabled, FAST works on its own.</p></div></div>
   <div class="conns">${CONNS.map((c) => `<section class="panel conn"><header><span class="logo" style="background:${c.color}">${c.letter}</span>
-    <div><h3>${c.name}</h3><span class="pill ${c.on ? "on" : ""}">${c.on ? "Active" : "Désactivée"}</span></div>
+    <div><h3>${c.name}</h3><span class="pill ${c.on ? "on" : ""}">${c.on ? "Active" : "Disabled"}</span></div>
     <button class="switch" role="switch" aria-checked="${c.on}" aria-label="Activer ${c.name}" data-conn="${c.key}" ${c.fixed ? "disabled" : ""}></button></header>
-    <p>${c.text}</p>${c.fixed ? "" : `<div><button class="btn sm">Configurer</button> <button class="btn sm ghost">Tester la connexion</button></div>`}</section>`).join("")}</div>`);
+    <p>${c.text}</p>${c.fixed ? "" : `<div><button class="btn sm">Configure</button> <button class="btn sm ghost">Test the connection</button></div>`}</section>`).join("")}</div>`);
 }
 
 function pageHelp() {
-  return shell("aide", `<div class="hello"><div><h1>Aide et démo</h1><p>La démo en 3 minutes 36, le guide pas à pas et les questions fréquentes (contenu actuel du Studio).</p></div></div>
-  <div class="panel muted" style="padding:40px;text-align:center">▶︎ Vidéo de démonstration</div>`);
+  return shell("help", `<div class="hello"><div><h1>Help and demo</h1><p>The 3 min 36 demo, the step-by-step guide and the frequently asked questions (current Studio content).</p></div></div>
+  <div class="panel muted" style="padding:40px;text-align:center">▶︎ Demo video</div>`);
 }
 
-/* ---------- Mode ATELIER (une seule application) ---------- */
+/* ---------- WORKSHOP mode (a single application) ---------- */
 function workbar(app, right) {
   return `<header class="wbar">
-    <a class="back" href="#/accueil" title="Revenir à FAST (Échap)">${icon("back")}<span class="mark">FA</span> FAST</a>
-    <div class="crumb" data-accent="${app.accent}"><span class="dot">${initials(app.name || "?")}</span><b>${esc(app.name || "Nouvelle application")}</b></div>
+    <a class="back" href="#/home" title="Back to FAST (Esc)">${icon("back")}<span class="mark">FA</span> FAST</a>
+    <div class="crumb" data-accent="${app.accent}"><span class="dot">${initials(app.name || "?")}</span><b>${esc(app.name || "New application")}</b></div>
     <span class="spacer"></span>${right}</header>`;
 }
 
 function preview(app) {
-  return `<aside class="preview" aria-label="Aperçu" data-accent="${app.accent}">
-    <span class="lbl">Aperçu en direct</span>
+  return `<aside class="preview" aria-label="Preview" data-accent="${app.accent}">
+    <span class="lbl">Live preview</span>
     <div class="device"><div class="chrome"><i></i><i></i><i></i><code>hgs-${slugify(app.name) || "mon-app"}.localhost</code></div>
-      <div class="hd"><b>${esc(app.name || "Mon application")}</b><span>${esc(app.tag || "Votre phrase d'accroche")}</span></div>
+      <div class="hd"><b>${esc(app.name || "My application")}</b><span>${esc(app.tag || "Your tagline")}</span></div>
       <div class="bd"><div class="ln" style="width:70%"></div><div class="ln"></div><div class="ln" style="width:85%"></div><div class="ln" style="width:40%"></div></div></div>
-    <dl class="facts"><div><dt>Modèle</dt><dd>${TEMPLATES.find((t) => t.id === app.tpl)?.name || app.tpl}</dd></div>
-      <div><dt>Dépôt Git</dt><dd>${app.git ? "di/" + (slugify(app.name) || "…") : "non"}</dd></div>
-      <div><dt>Mise en ligne</dt><dd>${app.deploy ? "oui, après les tests" : "non"}</dd></div></dl></aside>`;
+    <dl class="facts"><div><dt>Template</dt><dd>${TEMPLATES.find((t) => t.id === app.tpl)?.name || app.tpl}</dd></div>
+      <div><dt>Git repository</dt><dd>${app.git ? "di/" + (slugify(app.name) || "…") : "no"}</dd></div>
+      <div><dt>Deployment</dt><dd>${app.deploy ? "yes, after the tests" : "no"}</dd></div></dl></aside>`;
 }
 
 function pageNew() {
   const s = draft.step;
-  const rail = STEPS.map((st, i) => `<a href="#/nouvelle" data-step="${i}" ${i === s ? 'aria-current="step"' : ""} class="${i < s ? "done" : ""}"><span class="n">${i < s ? "✓" : i + 1}</span><span>${st.t}<small>${st.s}</small></span></a>`).join("");
+  const rail = STEPS.map((st, i) => `<a href="#/new" data-step="${i}" ${i === s ? 'aria-current="step"' : ""} class="${i < s ? "done" : ""}"><span class="n">${i < s ? "✓" : i + 1}</span><span>${st.t}<small>${st.s}</small></span></a>`).join("");
   let body = "";
   if (s === 0) body = `
-    <div class="field"><span class="label">Partir d'un document <span class="muted">(facultatif)</span></span>
-      <div class="drop">${icon("file")}<span><b>Déposez un cahier des charges</b> (Word, PDF, texte) ; FAST en tire le nom, la description et les champs.</span></div></div>
-    <div class="field"><label for="f-name">Nom de l'application</label><input type="text" id="f-name" value="${esc(draft.name)}" placeholder="ex. Suivi des demandes" autocomplete="off"><small>Adresse : <code>hgs-${slugify(draft.name) || "…"}.localhost</code></small></div>
-    <div class="field"><label for="f-tag">En une phrase, à quoi sert-elle ?</label><input type="text" id="f-tag" value="${esc(draft.tag)}" placeholder="ex. Suivre les demandes de matériel du service"></div>`;
-  if (s === 1) body = `<div class="field"><span class="label">Quel type d'application ?</span>
+    <div class="field"><span class="label">Start from a document <span class="muted">(optional)</span></span>
+      <div class="drop">${icon("file")}<span><b>Drop a specification</b> (Word, PDF, text); FAST derives the name, the description and the fields from it.</span></div></div>
+    <div class="field"><label for="f-name">Application name</label><input type="text" id="f-name" value="${esc(draft.name)}" placeholder="e.g. Request tracking" autocomplete="off"><small>Address: <code>hgs-${slugify(draft.name) || "…"}.localhost</code></small></div>
+    <div class="field"><label for="f-tag">In one sentence, what is it for?</label><input type="text" id="f-tag" value="${esc(draft.tag)}" placeholder="e.g. Track the department's equipment requests"></div>`;
+  if (s === 1) body = `<div class="field"><span class="label">What type of application?</span>
     <div class="choices" role="radiogroup">${TEMPLATES.map((t) => `<button class="choice" role="radio" aria-checked="${draft.tpl === t.id}" data-tpl="${t.id}"><b>${t.name}</b><span>${t.text}</span></button>`).join("")}</div></div>`;
-  if (s === 2) body = `<div class="field"><span class="label">Couleur du bandeau</span>
+  if (s === 2) body = `<div class="field"><span class="label">Banner colour</span>
     <div class="accents" role="radiogroup">${ACCENTS.map((a) => `<button role="radio" aria-label="${a}" aria-checked="${draft.accent === a}" data-accent="${a}" data-pick="${a}"></button>`).join("")}</div></div>
-    <div class="field"><span class="label">Que doit faire FAST ?</span>
+    <div class="field"><span class="label">What should FAST do?</span>
       <div class="choices" role="group">
-        <button class="choice" role="checkbox" aria-checked="${draft.git}" data-opt="git"><b>Dépôt Git</b><span>Le code dans Forgejo, organisation di</span></button>
-        <button class="choice" role="checkbox" aria-checked="${draft.deploy}" data-opt="deploy"><b>Mettre en ligne</b><span>Construire l'image et lancer l'application</span></button>
-        <button class="choice" role="checkbox" aria-checked="false" disabled style="opacity:.55"><b>Kubernetes</b><span>Connexion désactivée</span></button></div></div>`;
+        <button class="choice" role="checkbox" aria-checked="${draft.git}" data-opt="git"><b>Git repository</b><span>The code in Forgejo, di organisation</span></button>
+        <button class="choice" role="checkbox" aria-checked="${draft.deploy}" data-opt="deploy"><b>Put online</b><span>Build the image and start the application</span></button>
+        <button class="choice" role="checkbox" aria-checked="false" disabled style="opacity:.55"><b>Kubernetes</b><span>Connection disabled</span></button></div></div>`;
   if (s === 3) body = `<dl class="facts" style="box-shadow:none;padding:0">
-      <div><dt>Nom</dt><dd>${esc(draft.name || "—")}</dd></div><div><dt>Phrase</dt><dd>${esc(draft.tag || "—")}</dd></div>
-      <div><dt>Modèle</dt><dd>${TEMPLATES.find((t) => t.id === draft.tpl).name}</dd></div>
-      <div><dt>Dépôt Git</dt><dd>${draft.git ? "oui" : "non"}</dd></div><div><dt>Mise en ligne</dt><dd>${draft.deploy ? "oui" : "non"}</dd></div></dl>
-    <p class="muted" style="margin:0">Cinq agents vont travailler l'un après l'autre : Architecte → Installateur → Contrôleur qualité → Gardien Git → Déployeur. Un sablier montre l'avancement et vous pouvez lire leurs journaux en direct.</p>`;
+      <div><dt>Name</dt><dd>${esc(draft.name || "—")}</dd></div><div><dt>Tagline</dt><dd>${esc(draft.tag || "—")}</dd></div>
+      <div><dt>Template</dt><dd>${TEMPLATES.find((t) => t.id === draft.tpl).name}</dd></div>
+      <div><dt>Git repository</dt><dd>${draft.git ? "yes" : "no"}</dd></div><div><dt>Deployment</dt><dd>${draft.deploy ? "yes" : "no"}</dd></div></dl>
+    <p class="muted" style="margin:0">Five agents will work one after the other: Architect → Installer → Quality controller → Git keeper → Deployer. An hourglass shows the progress and you can read their logs live.</p>`;
   const last = s === STEPS.length - 1;
-  return `<div class="studio">${workbar(draft, `<span class="saved">Brouillon enregistré</span>`)}
+  return `<div class="studio">${workbar(draft, `<span class="saved">Draft saved</span>`)}
   <div class="wgrid">
-    <nav class="rail" aria-label="Étapes de création"><span class="lbl">Nouvelle application</span>${rail}<hr><a href="#/accueil" class="muted">${icon("back")} Annuler et revenir à FAST</a></nav>
-    <section class="stage"><h1>${STEPS[s].t}</h1><p class="lead">Étape ${s + 1} sur ${STEPS.length} · ${STEPS[s].s}</p>
+    <nav class="rail" aria-label="Creation steps"><span class="lbl">New application</span>${rail}<hr><a href="#/home" class="muted">${icon("back")} Cancel and go back to FAST</a></nav>
+    <section class="stage"><h1>${STEPS[s].t}</h1><p class="lead">Step ${s + 1} of ${STEPS.length} · ${STEPS[s].s}</p>
       <div class="form">${body}</div>
-      <div class="wfoot">${s > 0 ? `<button class="btn" data-go="${s - 1}">← Précédent</button>` : ""}<span class="spacer"></span>
-        ${last ? `<button class="btn primary" id="create">Créer l'application</button>` : `<button class="btn primary" data-go="${s + 1}">Continuer →</button>`}</div></section>
+      <div class="wfoot">${s > 0 ? `<button class="btn" data-go="${s - 1}">← Previous</button>` : ""}<span class="spacer"></span>
+        ${last ? `<button class="btn primary" id="create">Create the application</button>` : `<button class="btn primary" data-go="${s + 1}">Continue →</button>`}</div></section>
     ${preview(draft)}
   </div></div>`;
 }
 
-let tab = "apercu";
+let tab = "overview";
 function pageApp(slug) {
   const a = APPS.find((x) => x.slug === slug) || APPS[0];
   const job = jobOf(a);
-  const TABS = [["apercu", "Vue d'ensemble"], ["reglages", "Réglages"], ["livraison", "Livraison"], ["journal", "Journaux"]];
+  const TABS = [["overview", "Overview"], ["settings", "Settings"], ["delivery", "Delivery"], ["log", "Logs"]];
   let body = "";
-  if (tab === "apercu" && job) body = `<div class="form">${runBlock(job)}</div>`;
-  else if (tab === "apercu") body = `
-    <div class="status-card"><div class="kpi"><span>État</span><b>${pill(a.status)}</b></div><div class="kpi"><span>Version</span><b>v${a.version}</b></div><div class="kpi"><span>Modifiée</span><b>${a.updated}</b></div></div>
-    <div class="form"><div class="field"><span class="label">Accès rapides</span><div class="links">
-      <a class="btn" href="#">${icon("ext")} Ouvrir l'application</a><a class="btn" href="#">${icon("ext")} Dépôt Forgejo</a><button class="btn">Copier git clone</button></div></div>
-      <div class="field"><span class="label">Dernières opérations</span><ol class="timeline">
-        <li><span class="ok">✓</span>Déployeur : tests de fumée à travers Caddy<span class="muted">${a.updated}</span></li>
-        <li><span class="ok">✓</span>Gardien Git : commit poussé sur main<span class="muted">${a.updated}</span></li>
-        <li><span class="ok">✓</span>Contrôleur qualité : lint, tests, sécurité<span class="muted">${a.updated}</span></li></ol></div>
-      <div><button class="btn" data-tab="journal">${icon("logs")} Voir les journaux des agents</button></div></div>`;
-  if (tab === "reglages") body = `<div class="form">
-    <div class="row2"><div class="field"><label for="e-name">Nom</label><input type="text" id="e-name" value="${esc(a.name)}"></div>
+  if (tab === "overview" && job) body = `<div class="form">${runBlock(job)}</div>`;
+  else if (tab === "overview") body = `
+    <div class="status-card"><div class="kpi"><span>Status</span><b>${pill(a.status)}</b></div><div class="kpi"><span>Version</span><b>v${a.version}</b></div><div class="kpi"><span>Changed</span><b>${a.updated}</b></div></div>
+    <div class="form"><div class="field"><span class="label">Quick access</span><div class="links">
+      <a class="btn" href="#">${icon("ext")} Open the application</a><a class="btn" href="#">${icon("ext")} Forgejo repository</a><button class="btn">Copy git clone</button></div></div>
+      <div class="field"><span class="label">Latest operations</span><ol class="timeline">
+        <li><span class="ok">✓</span>Deployer: smoke tests through Caddy<span class="muted">${a.updated}</span></li>
+        <li><span class="ok">✓</span>Git keeper: commit pushed to main<span class="muted">${a.updated}</span></li>
+        <li><span class="ok">✓</span>Quality controller: lint, tests, security<span class="muted">${a.updated}</span></li></ol></div>
+      <div><button class="btn" data-tab="log">${icon("logs")} See the agent logs</button></div></div>`;
+  if (tab === "settings") body = `<div class="form">
+    <div class="row2"><div class="field"><label for="e-name">Name</label><input type="text" id="e-name" value="${esc(a.name)}"></div>
       <div class="field"><label for="e-ver">Version</label><input type="text" id="e-ver" value="${a.version}"></div></div>
-    <div class="field"><label for="e-tag">Phrase d'accroche</label><input type="text" id="e-tag" value="${esc(a.tag)}"></div>
-    <div class="field"><span class="label">Couleur du bandeau</span><div class="accents">${ACCENTS.map((x) => `<button aria-label="${x}" aria-checked="${a.accent === x}" data-accent="${x}"></button>`).join("")}</div></div>
-    <div><button class="btn primary" ${job ? "disabled title=\"Attendez la fin de la tâche en cours\"" : ""}>Enregistrer</button></div></div>`;
-  if (tab === "livraison") body = `<div class="form">
-    <div class="field"><span class="label">Où vit cette application ?</span>
+    <div class="field"><label for="e-tag">Tagline</label><input type="text" id="e-tag" value="${esc(a.tag)}"></div>
+    <div class="field"><span class="label">Banner colour</span><div class="accents">${ACCENTS.map((x) => `<button aria-label="${x}" aria-checked="${a.accent === x}" data-accent="${x}"></button>`).join("")}</div></div>
+    <div><button class="btn primary" ${job ? "disabled title=\"Wait for the current task to finish\"" : ""}>Save</button></div></div>`;
+  if (tab === "delivery") body = `<div class="form">
+    <div class="field"><span class="label">Where does this application live?</span>
       <div class="choices"><div class="choice" aria-checked="true"><b>Serveur FAST</b><span>hgs-${a.slug}.localhost</span></div>
-      <div class="choice" style="opacity:.55"><b>JFrog</b><span>Connexion désactivée</span></div>
-      <div class="choice" style="opacity:.55"><b>Kubernetes</b><span>Connexion désactivée</span></div></div></div>
-    <div class="links">${a.status === "on" ? `<button class="btn">${icon("stop")} Arrêter</button>` : `<button class="btn" ${job ? "disabled" : ""}>${icon("play")} Lancer</button>`}
-      <button class="btn primary" data-redeploy="${a.slug}" ${job ? "disabled" : ""}>Reconstruire et redéployer</button></div>
-    <div class="dangerzone"><p>Supprimer l'application arrête le conteneur. Le dépôt Git est conservé.</p><button class="btn danger">Supprimer…</button></div></div>`;
-  if (tab === "journal") {
+      <div class="choice" style="opacity:.55"><b>JFrog</b><span>Connection disabled</span></div>
+      <div class="choice" style="opacity:.55"><b>Kubernetes</b><span>Connection disabled</span></div></div></div>
+    <div class="links">${a.status === "on" ? `<button class="btn">${icon("stop")} Stop</button>` : `<button class="btn" ${job ? "disabled" : ""}>${icon("play")} Start</button>`}
+      <button class="btn primary" data-redeploy="${a.slug}" ${job ? "disabled" : ""}>Rebuild and redeploy</button></div>
+    <div class="dangerzone"><p>Deleting the application stops the container. The Git repository is kept.</p><button class="btn danger">Delete…</button></div></div>`;
+  if (tab === "log") {
     const last = job || JOBS.filter((j) => j.app === a).at(-1) || pastJob(a);
     body = `<div class="form">${runBlock(last, !job)}</div>`;
   }
-  return `<div class="studio">${workbar(a, `${job ? `<button class="tasks-chip" data-tab="apercu" aria-label="Tâche en cours">${HG}<span data-chip-text>${esc(AGENTS[job.i].name)}</span><span class="bar"><i data-chip-bar style="width:${pct(job)}%"></i></span><span data-chip-pct>${pct(job)} %</span></button>` : pill(a.status)}<a class="btn sm" href="#">${icon("ext")} Ouvrir</a>`)}
+  return `<div class="studio">${workbar(a, `${job ? `<button class="tasks-chip" data-tab="overview" aria-label="Task in progress">${HG}<span data-chip-text>${esc(AGENTS[job.i].name)}</span><span class="bar"><i data-chip-bar style="width:${pct(job)}%"></i></span><span data-chip-pct>${pct(job)} %</span></button>` : pill(a.status)}<a class="btn sm" href="#">${icon("ext")} Open</a>`)}
   <div class="wgrid">
-    <nav class="rail" aria-label="Sections de l'application"><span class="lbl">${esc(a.name)}</span>
+    <nav class="rail" aria-label="Application sections"><span class="lbl">${esc(a.name)}</span>
       ${TABS.map(([k, l], i) => `<a href="#/app/${a.slug}" data-tab="${k}" ${tab === k ? 'aria-current="step"' : ""}><span class="n">${i === 0 && job ? HG : ["◎", "✎", "⇪", "≡"][i]}</span>${l}</a>`).join("")}
-      <hr><a href="#/apps" class="muted">${icon("back")} Toutes les applications</a></nav>
-    <section class="stage"><h1>${job && tab === "apercu" ? "Création en cours" : TABS.find((t) => t[0] === tab)[1]}</h1><p class="lead">Par ${a.owner === ME.name ? "vous" : esc(a.owner)} · modèle ${a.tpl}</p>${body}</section>
+      <hr><a href="#/apps" class="muted">${icon("back")} All applications</a></nav>
+    <section class="stage"><h1>${job && tab === "overview" ? "Creation in progress" : TABS.find((t) => t[0] === tab)[1]}</h1><p class="lead">By ${a.owner === ME.name ? "you" : esc(a.owner)} · template ${a.tpl}</p>${body}</section>
     ${preview({ ...a, git: true, deploy: a.status !== "off" })}
   </div></div>`;
 }
-/* Journal d'une ancienne livraison (terminée), pour les apps déjà en ligne. */
+/* Log of an earlier (finished) delivery, for apps already online. */
 const PAST = new Map();
 function pastJob(a) {
   if (!PAST.has(a)) { const j = { app: a, i: 0, line: 0, log: [], done: false, follow: false, view: "all" }; const st = a.status; while (!j.done) step(j, true); a.status = st; PAST.set(a, j); }
   return PAST.get(a);
 }
 
-/* ---------- Tiroir des tâches ---------- */
+/* ---------- Task drawer ---------- */
 function drawTasks(focus) {
   const r = running();
   $("#drawer-ico").innerHTML = r.length ? HG : "✓";
-  $("#drawer-t").textContent = r.length ? `Tâches en cours (${r.length})` : "Aucune tâche en cours";
-  $("#drawer-body").innerHTML = r.length ? r.map((j) => `<section class="jobcard"><h3>${pill("run")} ${esc(j.app.name)}<a href="#/app/${j.app.slug}">Ouvrir l'atelier →</a></h3>
-    <p class="muted" style="margin:6px 0 12px;font-size:13px">Lancée par ${j.app.owner === ME.name ? "vous" : esc(j.app.owner)} · ${esc(AGENTS[j.i].name)} ${esc(AGENTS[j.i].what)}</p>${runBlock(j, true)}</section>`).join("")
-    : `<p class="muted">Tout est terminé. Les journaux restent consultables dans chaque application, onglet « Journaux ».</p>`;
+  $("#drawer-t").textContent = r.length ? `Tasks in progress (${r.length})` : "No task in progress";
+  $("#drawer-body").innerHTML = r.length ? r.map((j) => `<section class="jobcard"><h3>${pill("run")} ${esc(j.app.name)}<a href="#/app/${j.app.slug}">Open the workshop →</a></h3>
+    <p class="muted" style="margin:6px 0 12px;font-size:13px">Started by ${j.app.owner === ME.name ? "you" : esc(j.app.owner)} · ${esc(AGENTS[j.i].name)} ${esc(AGENTS[j.i].what)}</p>${runBlock(j, true)}</section>`).join("")
+    : `<p class="muted">Everything is finished. The logs stay available in each application, "Logs" tab.</p>`;
   scrollLogs();
   if (focus) $(`#drawer-body [data-job="${focus}"]`)?.scrollIntoView({ block: "start" });
 }
@@ -717,7 +717,7 @@ function openTasks(focus) { drawTasks(focus); if (!$("#drawer").open) $("#drawer
 $("#drawer-close").addEventListener("click", () => $("#drawer").close());
 $("#drawer").addEventListener("click", (e) => { if (e.target === $("#drawer")) $("#drawer").close(); if (e.target.closest("a[href^='#/app/']")) $("#drawer").close(); });
 
-/* Mise à jour en direct, sans tout redessiner (le focus et la saisie restent). */
+/* Live update, without redrawing everything (focus and input are kept). */
 function scrollLogs() { document.querySelectorAll("[data-job]").forEach((box) => { const j = findJob(box.dataset.job); const pre = $("[data-log]", box); if (pre && j?.follow) pre.scrollTop = pre.scrollHeight; }); }
 const findJob = (slug) => JOBS.find((j) => j.app.slug === slug && !j.done) || JOBS.filter((j) => j.app.slug === slug).at(-1) || PAST.get(APPS.find((a) => a.slug === slug));
 function live() {
@@ -750,14 +750,14 @@ setInterval(() => {
 
 /* ---------- Routage ---------- */
 function render() {
-  const h = location.hash.replace(/^#\/?/, "") || "accueil";
+  const h = location.hash.replace(/^#\/?/, "") || "home";
   const [p, arg] = h.split("/");
-  $("#root").innerHTML = p === "nouvelle" ? pageNew() : p === "app" ? pageApp(arg)
-    : p === "apps" ? pageApps() : p === "comptes" ? pageAccounts() : p === "connexions" ? pageConns() : p === "aide" ? pageHelp() : pageHome();
-  document.title = (p === "nouvelle" ? "Nouvelle application · " : p === "app" ? (APPS.find((a) => a.slug === arg)?.name || "") + " · " : "") + "FAST";
+  $("#root").innerHTML = p === "new" ? pageNew() : p === "app" ? pageApp(arg)
+    : p === "apps" ? pageApps() : p === "accounts" ? pageAccounts() : p === "connections" ? pageConns() : p === "help" ? pageHelp() : pageHome();
+  document.title = (p === "new" ? "New application · " : p === "app" ? (APPS.find((a) => a.slug === arg)?.name || "") + " · " : "") + "FAST";
   scrollLogs();
 }
-addEventListener("hashchange", () => { if (!location.hash.startsWith("#/app/")) tab = "apercu"; render(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { if (!location.hash.startsWith("#/app/")) tab = "overview"; render(); scrollTo(0, 0); });
 
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-step],[data-go],[data-tpl],[data-pick],[data-opt],[data-filter],[data-tab],[data-conn],[data-open-tasks],[data-agent],[data-redeploy],#create,#theme,#open-palette");
@@ -776,13 +776,13 @@ document.addEventListener("click", (e) => {
   else if (t.dataset.filter) filter = t.dataset.filter;
   else if (t.dataset.tab) { e.preventDefault(); tab = t.dataset.tab; }
   else if (t.dataset.conn) { const c = CONNS.find((x) => x.key === t.dataset.conn); c.on = !c.on; }
-  else if (t.dataset.redeploy) { const a = APPS.find((x) => x.slug === t.dataset.redeploy); a.status = "run"; startJob(a); tab = "apercu"; }
+  else if (t.dataset.redeploy) { const a = APPS.find((x) => x.slug === t.dataset.redeploy); a.status = "run"; startJob(a); tab = "overview"; }
   else if (t.id === "create") {
-    const name = draft.name || "Nouvelle application";
+    const name = draft.name || "New application";
     let slug = slugify(name); while (APPS.some((a) => a.slug === slug)) slug += "-2";
-    const app = { slug, name, tag: draft.tag || "", accent: draft.accent, status: "run", owner: ME.name, version: "0.1.0", updated: "à l'instant", tpl: TEMPLATES.find((x) => x.id === draft.tpl).name };
+    const app = { slug, name, tag: draft.tag || "", accent: draft.accent, status: "run", owner: ME.name, version: "0.1.0", updated: "just now", tpl: TEMPLATES.find((x) => x.id === draft.tpl).name };
     APPS.unshift(app); startJob(app);
-    Object.assign(draft, { name: "", tag: "", step: 0 }); tab = "apercu";
+    Object.assign(draft, { name: "", tag: "", step: 0 }); tab = "overview";
     location.hash = "#/app/" + app.slug; return;
   }
   else if (t.id === "theme") { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; return; }
@@ -802,15 +802,15 @@ document.addEventListener("input", (e) => {
 /* ---------- Palette Ctrl K ---------- */
 function items() {
   return [
-    { l: "Nouvelle application", h: "#/nouvelle", k: "Action" },
+    { l: "New application", h: "#/new", k: "Action" },
     ...APPS.map((a) => ({ l: a.name, h: "#/app/" + a.slug, k: a.status === "run" ? "En cours" : "Application" })),
-    { l: "Comptes", h: "#/comptes", k: "Administration" }, { l: "Connexions", h: "#/connexions", k: "Administration" }, { l: "Aide et démo", h: "#/aide", k: "Aide" },
+    { l: "Accounts", h: "#/accounts", k: "Administration" }, { l: "Connections", h: "#/connections", k: "Administration" }, { l: "Help and demo", h: "#/help", k: "Help" },
   ];
 }
 function drawPalette() {
   const q = $("#pq").value.toLowerCase();
   const list = items().filter((i) => i.l.toLowerCase().includes(q));
-  $("#plist").innerHTML = list.map((i, n) => `<li><a href="${i.h}" class="${n === 0 ? "sel" : ""}">${esc(i.l)}<small>${i.k}</small></a></li>`).join("") || `<li class="muted" style="padding:12px">Aucun résultat</li>`;
+  $("#plist").innerHTML = list.map((i, n) => `<li><a href="${i.h}" class="${n === 0 ? "sel" : ""}">${esc(i.l)}<small>${i.k}</small></a></li>`).join("") || `<li class="muted" style="padding:12px">No results</li>`;
 }
 function openPalette() { $("#pq").value = ""; drawPalette(); $("#palette").showModal(); $("#pq").focus(); }
 $("#pq").addEventListener("input", drawPalette);
@@ -818,10 +818,10 @@ $("#pq").addEventListener("keydown", (e) => { if (e.key === "Enter") { const a =
 $("#plist").addEventListener("click", (e) => { if (e.target.closest("a")) $("#palette").close(); });
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
-  else if (e.key === "Escape" && !$("#palette").open && !$("#drawer").open && /^#\/(nouvelle|app\/)/.test(location.hash)) location.hash = "#/accueil";
+  else if (e.key === "Escape" && !$("#palette").open && !$("#drawer").open && /^#\/(new|app\/)/.test(location.hash)) location.hash = "#/home";
 });
 
-/* Une tâche déjà en cours au chargement, pour la démonstration. */
+/* A task already running at load time, for the demo. */
 startJob(APPS[0], 9);
 render();
 </script>

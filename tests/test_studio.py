@@ -1,4 +1,4 @@
-"""Tests du Studio (serveur HTTP local) : sécurité, vérification du nom, création complète."""
+"""Studio tests (local HTTP server): security, name check, full creation."""
 
 from __future__ import annotations
 
@@ -98,36 +98,36 @@ def _raw(client: Client, path: str, headers: dict[str, str] | None = None) -> ht
 def test_help_section_embeds_demo_video(studio: tuple[Client, Path, server.Studio]) -> None:
     client, _, _ = studio
     _, page, headers = client.request("GET", "/", token=None)
-    assert 'href="#/aide"' in page  # page « Aide et démo » de la barre latérale
-    assert 'src="/static/aide/demo.mp4"' in page
-    assert page.count('data-t="') >= 2 * 9  # chapitres + transcription (9 scènes)
-    assert "app-harness" not in page.split('id="aide-title"')[1].split("</section>")[0]  # plus l'ancienne démo
+    assert 'href="#/help"' in page  # "Help and demo" page of the sidebar
+    assert 'src="/static/help/demo.mp4"' in page
+    assert page.count('data-t="') >= 2 * 9  # chapters + transcript (9 scenes)
+    assert "app-harness" not in page.split('id="help-title"')[1].split("</section>")[0]  # no longer the old demo
     assert "media-src 'self'" in headers["Content-Security-Policy"]
-    poster = _raw(client, "/static/aide/demo-poster.jpg")
+    poster = _raw(client, "/static/help/demo-poster.jpg")
     assert poster.status == 200
     assert poster.getheader("Content-Type") == "image/jpeg"
 
 
 def test_demo_video_supports_range_requests(studio: tuple[Client, Path, server.Studio]) -> None:
     client, _, _ = studio
-    size = (server.STATIC_DIR / "aide" / "demo.mp4").stat().st_size
-    full = _raw(client, "/static/aide/demo.mp4")
+    size = (server.STATIC_DIR / "help" / "demo.mp4").stat().st_size
+    full = _raw(client, "/static/help/demo.mp4")
     assert full.status == 200
     assert full.getheader("Content-Type") == "video/mp4"
     assert full.getheader("Accept-Ranges") == "bytes"
     assert len(full.body) == size  # type: ignore[attr-defined]
-    part = _raw(client, "/static/aide/demo.mp4", {"Range": "bytes=100-199"})
+    part = _raw(client, "/static/help/demo.mp4", {"Range": "bytes=100-199"})
     assert part.status == 206
     assert part.getheader("Content-Range") == f"bytes 100-199/{size}"
     assert part.body == full.body[100:200]  # type: ignore[attr-defined]
-    tail = _raw(client, "/static/aide/demo.mp4", {"Range": "bytes=-10"})
+    tail = _raw(client, "/static/help/demo.mp4", {"Range": "bytes=-10"})
     assert tail.status == 206
     assert tail.body == full.body[-10:]  # type: ignore[attr-defined]
-    assert _raw(client, "/static/aide/demo.mp4", {"Range": f"bytes={size}-"}).status == 416
-    assert _raw(client, "/static/aide/demo.mp4", {"Range": "pages=1"}).status == 416
+    assert _raw(client, "/static/help/demo.mp4", {"Range": f"bytes={size}-"}).status == 416
+    assert _raw(client, "/static/help/demo.mp4", {"Range": "pages=1"}).status == 416
 
 
-@pytest.mark.parametrize("path", ["/static/aide/../server.py", "/static/aide/demo.exe", "/static/other/demo.mp4"])
+@pytest.mark.parametrize("path", ["/static/help/../server.py", "/static/help/demo.exe", "/static/other/demo.mp4"])
 def test_help_assets_are_whitelisted(studio: tuple[Client, Path, server.Studio], path: str) -> None:
     client, _, _ = studio
     assert _raw(client, path).status == 404
@@ -148,7 +148,7 @@ def test_rejects_foreign_host(studio: tuple[Client, Path, server.Studio]) -> Non
     assert status == 400
 
 
-@pytest.mark.parametrize("token", [None, "faux-jeton"])
+@pytest.mark.parametrize("token", [None, "fake-token"])
 def test_api_requires_session_token(studio: tuple[Client, Path, server.Studio], token: str | None) -> None:
     client, _, _ = studio
     assert client.request("GET", "/api/apps", token=token)[0] == 403
@@ -165,7 +165,7 @@ def test_env_and_templates(studio: tuple[Client, Path, server.Studio]) -> None:
     status, templates, _ = client.request("GET", "/api/templates")
     assert status == 200
     assert templates[0]["id"] == "python-api"
-    assert templates[0]["title"] == "Application web Python"
+    assert templates[0]["title"] == "Python web application"
 
 
 def test_env_proposes_app_docker_prefix(studio: tuple[Client, Path, server.Studio], monkeypatch: pytest.MonkeyPatch) -> None:
@@ -191,22 +191,22 @@ def test_check_reports_slug_and_conflicts(studio: tuple[Client, Path, server.Stu
     _, ok, _ = client.request("GET", f"/api/check?name=Suivi%20D%C3%A9mo&parent={parent}")
     assert ok["ok"] is True
     assert ok["tech"] == ok["package"] == "suivi_demo"
-    assert ok["slug"] == "suivi-demo"  # Docker, adresse, dépôt
+    assert ok["slug"] == "suivi-demo"  # Docker, address, repository
     assert ok["dest"] == str(parent / "suivi_demo")
     (parent / "suivi_demo").mkdir()
     (parent / "suivi_demo" / "x.txt").write_text("x", encoding="utf-8")
     _, taken, _ = client.request("GET", f"/api/check?name=Suivi%20D%C3%A9mo&parent={parent}")
     assert taken["ok"] is False
-    assert "existe déjà" in taken["message"]
+    assert "already exists" in taken["message"]
     _, empty, _ = client.request("GET", f"/api/check?name=%21%21&parent={parent}")
     assert empty["ok"] is False
     _, relative, _ = client.request("GET", "/api/check?name=App&parent=relatif")
     assert relative["field"] == "parent"
 
-    # Chemin complet retouché : le dernier dossier est le nom technique ; un parent absent sera créé.
-    folder = parent / "nouveau" / "ael_frais"
+    # Full path edited: the last folder is the technical name; a missing parent will be created.
+    folder = parent / "new" / "ael_frais"
     _, chosen, _ = client.request("GET", f"/api/check?name=Frais&folder={quote(str(folder))}")
-    assert chosen["ok"] is True and chosen["tech"] == "ael_frais" and "sera créé" in chosen["message"]
+    assert chosen["ok"] is True and chosen["tech"] == "ael_frais" and "will be created" in chosen["message"]
     _, bad, _ = client.request("GET", f"/api/check?name=Gestion%20des%20frais&folder={quote(str(parent / 'Mon App'))}")
     assert bad["ok"] is False and bad["field"] == "parent" and "gestion_frais" in bad["message"]
 
@@ -214,7 +214,9 @@ def test_check_reports_slug_and_conflicts(studio: tuple[Client, Path, server.Stu
 def test_technical_name_is_short_and_carries_the_trigram() -> None:
     assert server.scaffold.technical_name("Application de gestion des frais") == "gestion_frais"
     assert server.scaffold.technical_name("Application de gestion des frais", "ael") == "ael_gestion_frais"
-    assert server.scaffold.technical_name("AEL gestion des frais", "AEL") == "ael_gestion_frais"  # pas de doublon
+    assert server.scaffold.technical_name("Expense management application", "ael") == "ael_expense_management"
+    assert server.scaffold.technical_name("The tool for the expenses of the team") == "expenses_team"
+    assert server.scaffold.technical_name("AEL gestion des frais", "AEL") == "ael_gestion_frais"  # no duplicate
     assert server.scaffold.technical_name("Suivi d'interventions Synaltic - MVP") == "suivi_interventions_synaltic_mvp"
     assert server.scaffold.technical_name("2026 budget") == "app_2026_budget"
     assert len(server.scaffold.technical_name("Gestion " + "tres longue " * 10)) <= server.scaffold.TECH_MAX
@@ -240,13 +242,13 @@ def wait_job(client: Client, job_id: str) -> dict[str, Any]:
         if job["status"] != "running":
             return job
         time.sleep(0.1)
-    raise AssertionError("création trop longue")
+    raise AssertionError("creation took too long")
 
 
 def test_create_generates_app_and_registers_it(studio: tuple[Client, Path, server.Studio]) -> None:
     client, parent, _ = studio
     options = {"git": False, "install": False, "gates": False, "deploy": False}
-    body = {"name": "Suivi RH", "parent": str(parent), "description": "Suivi des congés.", "accent": "prune", "options": options}
+    body = {"name": "Suivi RH", "parent": str(parent), "description": "Leave tracking.", "accent": "prune", "options": options}
     status, job, _ = client.request("POST", "/api/create", body)
     assert status == 202
     assert [s["key"] for s in job["steps"]] == ["scaffold"]
@@ -255,7 +257,7 @@ def test_create_generates_app_and_registers_it(studio: tuple[Client, Path, serve
     page = (parent / "suivi_rh" / "src" / "suivi_rh" / "web" / "static" / "index.html").read_text(encoding="utf-8")
     assert 'data-default-accent="prune"' in page
     assert "image: app-suivi-rh:dev" in (parent / "suivi_rh" / "docker-compose.yml").read_text(encoding="utf-8")
-    assert "Suivi des congés." in page
+    assert "Leave tracking." in page
 
     _, apps, _ = client.request("GET", "/api/apps")
     assert [a["name"] for a in apps] == ["Suivi RH"]
@@ -264,7 +266,7 @@ def test_create_generates_app_and_registers_it(studio: tuple[Client, Path, serve
 
     status, again, _ = client.request("POST", "/api/create", body)
     assert status == 409
-    assert "existe déjà" in again["detail"]
+    assert "already exists" in again["detail"]
 
     status, _, _ = client.request("POST", f"/api/apps/{apps[0]['id']}/forget", {})
     assert status == 200
@@ -279,18 +281,18 @@ def test_delete_purges_docker_folder_and_list(studio: tuple[Client, Path, server
     app = client.request("GET", "/api/apps")[1][0]
     folder = parent / "purger"
     (folder / ".git" / "objects").mkdir(parents=True, exist_ok=True)
-    (folder / ".git" / "objects" / "lecture-seule").write_text("x", encoding="utf-8")
-    (folder / ".git" / "objects" / "lecture-seule").chmod(0o444)  # comme les objets git sous Windows
+    (folder / ".git" / "objects" / "read-only").write_text("x", encoding="utf-8")
+    (folder / ".git" / "objects" / "read-only").chmod(0o444)  # like git objects on Windows
     composed: list[list[str]] = []
     monkeypatch.setattr(server.deployer, "compose", lambda root, args, log, env=None, timeout=1200: composed.append(args) or 0)
     monkeypatch.setattr(server.subprocess, "run", lambda *a, **k: None)
 
     status, plan, _ = client.request("POST", f"/api/apps/{app['id']}/delete", {"dry_run": True})
     assert status == 200 and [i["key"] for i in plan["items"]] == ["docker", "folder", "registry"]
-    assert folder.is_dir() and composed == []  # l'aperçu ne supprime rien
+    assert folder.is_dir() and composed == []  # the preview deletes nothing
 
     status, data, _ = client.request("POST", f"/api/apps/{app['id']}/delete", {"confirm": "a purger"})
-    assert status == 422 and "nom exact" in data["detail"]
+    assert status == 422 and "exact application name" in data["detail"]
 
     status, data, _ = client.request("POST", f"/api/apps/{app['id']}/delete", {"confirm": "A purger"})
     assert status == 200 and data["ok"] is True, data
@@ -301,16 +303,16 @@ def test_delete_purges_docker_folder_and_list(studio: tuple[Client, Path, server
 
 def test_delete_keeps_docker_shared_with_another_app(studio: tuple[Client, Path, server.Studio], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client, parent, st = studio
-    for base in (parent, tmp_path / "ailleurs"):  # même nom de dossier, donc même projet Docker
-        (base / "jumelle" / ".harness").mkdir(parents=True)
-    st.registry.add({"id": "aaaaaaaaaaaa", "name": "Jumelle", "path": str(parent / "jumelle"), "created": "2026-12-10T10:00:00"})
-    st.registry.add({"id": "bbbbbbbbbbbb", "name": "Jumelle bis", "path": str(tmp_path / "ailleurs" / "jumelle"), "created": "2026-12-10T10:00:00"})
-    monkeypatch.setattr(server.deployer, "compose", lambda *a, **k: pytest.fail("docker compose down ne doit pas être lancé"))
-    status, data, _ = client.request("POST", "/api/apps/bbbbbbbbbbbb/delete", {"confirm": "Jumelle bis"})
+    for base in (parent, tmp_path / "elsewhere"):  # same folder name, so same Docker project
+        (base / "twin" / ".harness").mkdir(parents=True)
+    st.registry.add({"id": "aaaaaaaaaaaa", "name": "Twin", "path": str(parent / "twin"), "created": "2026-12-10T10:00:00"})
+    st.registry.add({"id": "bbbbbbbbbbbb", "name": "Twin bis", "path": str(tmp_path / "elsewhere" / "twin"), "created": "2026-12-10T10:00:00"})
+    monkeypatch.setattr(server.deployer, "compose", lambda *a, **k: pytest.fail("docker compose down must not be run"))
+    status, data, _ = client.request("POST", "/api/apps/bbbbbbbbbbbb/delete", {"confirm": "Twin bis"})
     assert status == 200 and data["ok"] is True, data
     docker = next(i for i in data["items"] if i["key"] == "docker")
-    assert docker["status"] == "skip" and "Jumelle" in docker["detail"]
-    assert not (tmp_path / "ailleurs" / "jumelle").exists() and (parent / "jumelle").is_dir()
+    assert docker["status"] == "skip" and "Twin" in docker["detail"]
+    assert not (tmp_path / "elsewhere" / "twin").exists() and (parent / "twin").is_dir()
     assert [a["id"] for a in st.registry.all()] == ["aaaaaaaaaaaa"]
 
 
@@ -319,7 +321,7 @@ def test_delete_refuses_a_folder_not_made_by_the_studio(studio: tuple[Client, Pa
     (parent / "perso").mkdir()
     st.registry.add({"id": "0123456789ab", "name": "Perso", "path": str(parent / "perso"), "created": "2026-12-10T10:00:00"})
     status, data, _ = client.request("POST", "/api/apps/0123456789ab/delete", {"confirm": "Perso"})
-    assert status == 409 and "sécurité" in data["detail"]
+    assert status == 409 and "safety" in data["detail"]
     assert (parent / "perso").is_dir() and st.registry.get("0123456789ab")
     st.registry.add({"id": "0123456789ab", "name": "Perso", "path": str(server.PLUGIN_ROOT), "created": "2026-12-10T10:00:00"})
     assert client.request("POST", "/api/apps/0123456789ab/delete", {"dry_run": True})[0] == 409
@@ -331,7 +333,7 @@ def test_delete_refuses_a_folder_not_made_by_the_studio(studio: tuple[Client, Pa
         ({"accent": "fuchsia"}, 422),
         ({"template": "_secret"}, 422),
         ({"description": "x" * 241}, 422),
-        ({"options": {"git": "oui"}}, 422),
+        ({"options": {"git": "yes"}}, 422),
         ({"name": 42}, 422),
         ({"docker_prefix": "HG S"}, 422),
         ({"docker_prefix": 3}, 422),
@@ -403,10 +405,10 @@ def test_upload_suggests_name_and_create_imports_sources(studio: tuple[Client, P
 
 def test_upload_rejects_unknown_document_and_empty_file(studio: tuple[Client, Path, server.Studio]) -> None:
     client, parent, _ = studio
-    assert upload(client, "vide.txt", b"")[0] == 422
+    assert upload(client, "empty.txt", b"")[0] == 422
     status, data, _ = client.request("POST", "/api/create", {"name": "X", "parent": str(parent), "documents": ["0" * 16]})
     assert status == 422
-    assert "Document inconnu" in data["detail"]
+    assert "Unknown document" in data["detail"]
 
 
 def test_upload_requires_token(studio: tuple[Client, Path, server.Studio]) -> None:
@@ -421,7 +423,7 @@ def test_unknown_app_and_job_return_404(studio: tuple[Client, Path, server.Studi
 
 
 def test_admin_pages_never_hide_the_whole_page() -> None:
-    """<body data-admin> indique les droits : la bascule des blocs d'administration ne doit viser que la page Administration."""
+    """<body data-admin> states the rights: toggling the administration blocks must only target the Administration page."""
     js = (server.STATIC_DIR / "studio.js").read_text(encoding="utf-8")
     assert 'querySelectorAll("[data-admin]")' not in js
     assert 'querySelectorAll(".fs-page [data-admin]")' in js
@@ -429,9 +431,9 @@ def test_admin_pages_never_hide_the_whole_page() -> None:
 
 def test_storage_measures_each_app_and_counts_uses(studio: tuple[Client, Path, server.Studio], monkeypatch: pytest.MonkeyPatch) -> None:
     client, parent, st = studio
-    body = {"name": "Mesurée", "parent": str(parent), "options": {"git": False, "install": False, "gates": False, "deploy": False}}
+    body = {"name": "Measured", "parent": str(parent), "options": {"git": False, "install": False, "gates": False, "deploy": False}}
     assert wait_job(client, client.request("POST", "/api/create", body)[1]["id"])["status"] == "ok"
-    folder = parent / "mesuree"
+    folder = parent / "measured"
     (folder / ".venv").mkdir()
     (folder / ".venv" / "lib.bin").write_bytes(b"x" * 5000)
     project = server.deployer.project_name(folder)
@@ -462,8 +464,8 @@ def test_storage_measures_each_app_and_counts_uses(studio: tuple[Client, Path, s
 def test_space_page_is_in_the_navigation() -> None:
     page = (PLUGIN / "studio" / "static" / "index.html").read_text(encoding="utf-8")
     script = (PLUGIN / "studio" / "static" / "studio.js").read_text(encoding="utf-8")
-    assert 'href="#/espace"' in page and 'data-page="espace"' in page
-    assert 'espace: "espace"' in script and "/api/storage" in script
+    assert 'href="#/space"' in page and 'data-page="space"' in page
+    assert 'space: "space"' in script and "/api/storage" in script
 
 
 def test_user_guide_and_architecture_are_served(studio: tuple[Client, Path, server.Studio]) -> None:
@@ -471,8 +473,8 @@ def test_user_guide_and_architecture_are_served(studio: tuple[Client, Path, serv
     _, page, _ = client.request("GET", "/", token=None)
     assert 'href="#/guide"' in page and 'src="/static/guide/architecture.svg"' in page
     for name, ctype, needle in (
-        ("guide/guide-utilisateur.md", "text/markdown", b"Forgejo embarqu"),
-        ("guide/architecture.svg", "image/svg+xml", b"Registre d'images Docker"),
+        ("guide/user-guide.md", "text/markdown", b"Embedded Forgejo"),
+        ("guide/architecture.svg", "image/svg+xml", b"Docker image registry"),
     ):
         conn = http.client.HTTPConnection("127.0.0.1", client.port, timeout=30)
         conn.request("GET", f"/static/{name}", headers={"Host": f"127.0.0.1:{client.port}"})
@@ -484,16 +486,16 @@ def test_user_guide_and_architecture_are_served(studio: tuple[Client, Path, serv
 def test_organization_and_team_are_configurable(studio: tuple[Client, Path, server.Studio]) -> None:
     client, _, st = studio
     env = client.request("GET", "/api/env")[1]
-    assert env["organization"] == "Mon organisation" and env["team"] == "Mon équipe"
+    assert env["organization"] == "My organisation" and env["team"] == "My team"
     values = st.settings.load()
-    values["general"].update(organization="Ville de Démo", team="Atelier numérique")
+    values["general"].update(organization="Demo City", team="Digital workshop")
     st.settings.update(values, server.normalize_docker_prefix)
     env = client.request("GET", "/api/env")[1]
-    assert env["organization"] == "Ville de Démo" and env["team"] == "Atelier numérique"
+    assert env["organization"] == "Demo City" and env["team"] == "Digital workshop"
 
 
 def test_stopping_an_app_on_windows_kills_its_whole_process_tree(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Sous Windows, terminate() n'arrêtait que uv : uvicorn restait en vie et bloquait la suppression du dossier."""
+    """On Windows, terminate() only stopped uv: uvicorn stayed alive and blocked deleting the folder."""
     import subprocess
 
     killed: list[Any] = []

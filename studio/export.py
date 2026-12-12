@@ -1,17 +1,17 @@
-"""Export d'une application : image(s) Docker et scripts pour la publier et la déployer ailleurs.
+"""Application export: Docker image(s) and scripts to publish and deploy it elsewhere.
 
-Le dossier d'export (et son .zip) contient :
+The export folder (and its .zip) contains:
 
-    image/images.tar          les images (docker save), facultatif
-    push.ps1 / push.sh        pousse l'image vers un registre (docker login au préalable)
-    docker/docker-compose.yml déploiement Docker Compose, réglé par docker/.env
-    docker/.env               variables : image, port, compte administrateur (à changer)
-    deploy-docker.ps1 / .sh   lance l'application avec Docker Compose
-    kube/app.yaml             Deployment, Service et Ingress Kubernetes
-    deploy-kube.ps1 / .sh     applique kube/app.yaml (kubectl) et crée le secret depuis docker/.env
-    README.md                 mode d'emploi
+    image/images.tar          the images (docker save), optional
+    push.ps1 / push.sh        pushes the image to a registry (docker login beforehand)
+    docker/docker-compose.yml Docker Compose deployment, configured by docker/.env
+    docker/.env               variables: image, port, administrator account (to change)
+    deploy-docker.ps1 / .sh   starts the application with Docker Compose
+    kube/app.yaml             Kubernetes Deployment, Service and Ingress
+    deploy-kube.ps1 / .sh     applies kube/app.yaml (kubectl) and creates the secret from docker/.env
+    README.md                 instructions
 
-Aucun secret de l'application n'est repris : docker/.env contient des valeurs à remplacer.
+No application secret is copied: docker/.env contains values to replace.
 """
 
 from __future__ import annotations
@@ -31,12 +31,12 @@ import kube
 
 Runner = Callable[[list[str], Path, int], subprocess.CompletedProcess[str]]
 APP_PORT = 8000
-PASSWORD_PLACEHOLDER = "A_CHANGER"
+PASSWORD_PLACEHOLDER = "CHANGE_ME"
 
 
 @dataclass(frozen=True)
 class ExportConfig:
-    """Réglages > Export et déploiement (valeurs reprises dans les scripts générés)."""
+    """Settings > Export and deployment (values reused in the generated scripts)."""
 
     registry: str = ""
     include_image: bool = True
@@ -53,7 +53,7 @@ class ExportConfig:
 
     @classmethod
     def from_settings(cls, values: dict[str, Any]) -> ExportConfig:
-        """Réglages d'export ; vides : registre JFrog et réglages Kubernetes du Studio."""
+        """Export settings; empty: the Studio's JFrog registry and Kubernetes settings."""
         exp = dict(values.get("export") or {})
         jfrog, cluster = values.get("jfrog") or {}, values.get("kube") or {}
         if not exp.get("registry") and jfrog.get("registry") and jfrog.get("repository"):
@@ -101,7 +101,7 @@ def app_version(root: Path) -> str:
 
 
 def compose_images(root: Path, project: str, run: Runner, own: str | None = None) -> list[str]:
-    """Images de l'application (image construite en premier), d'après son docker-compose.yml."""
+    """The application's images (built image first), from its docker-compose.yml."""
     own = own or f"{project}:dev"
     try:
         out = run(["docker", "compose", "-p", project, "config", "--images"], root, 60)
@@ -111,7 +111,7 @@ def compose_images(root: Path, project: str, run: Runner, own: str | None = None
     return [own, *[i for i in dict.fromkeys(listed) if i != own]]
 
 
-# --------------------------------------------------------------------------- fichiers générés
+# --------------------------------------------------------------------------- generated files
 
 
 def _scalar(value: Any) -> str:
@@ -133,7 +133,7 @@ def _scalar(value: Any) -> str:
 
 
 def to_yaml(value: Any, indent: int = 0) -> str:
-    """YAML minimal (dictionnaires, listes, scalaires) : suffisant pour Compose et Kubernetes."""
+    """Minimal YAML (dicts, lists, scalars): enough for Compose and Kubernetes."""
     pad = "  " * indent
     lines: list[str] = []
     if isinstance(value, dict):
@@ -155,21 +155,21 @@ def to_yaml(value: Any, indent: int = 0) -> str:
 
 def compose_file(name: str, cfg: ExportConfig = ExportConfig()) -> str:
     service = {
-        "image": "${APP_IMAGE:?Indiquez APP_IMAGE dans .env}",
+        "image": "${APP_IMAGE:?Set APP_IMAGE in .env}",
         "ports": [f"${{APP_PORT:-{cfg.host_port}}}:{APP_PORT}"],
         "env_file": [".env"],
         "environment": {"APP_ENVIRONMENT": f"${{APP_ENVIRONMENT:-{cfg.environment}}}"},
         "restart": "unless-stopped",
     }
-    head = f"# {name} : déploiement Docker Compose (export MaranSoft Studio). Réglages : .env\n"
+    head = f"# {name}: Docker Compose deployment (MaranSoft Studio export). Settings: .env\n"
     return head + to_yaml({"name": name, "services": {"api": service}}) + "\n"
 
 
 def env_file(name: str, image: str, cfg: ExportConfig = ExportConfig()) -> str:
     return "\n".join(
         [
-            f"# {name} : variables de déploiement (export MaranSoft Studio).",
-            f"# Remplacez {PASSWORD_PLACEHOLDER} avant la mise en production. Ne versionnez pas ce fichier.",
+            f"# {name}: deployment variables (MaranSoft Studio export).",
+            f"# Replace {PASSWORD_PLACEHOLDER} before going to production. Do not commit this file.",
             f"APP_IMAGE={image}",
             f"APP_PORT={cfg.host_port}",
             f"APP_ENVIRONMENT={cfg.environment}",
@@ -181,7 +181,7 @@ def env_file(name: str, image: str, cfg: ExportConfig = ExportConfig()) -> str:
 
 
 def kube_file(name: str, cfg: ExportConfig = ExportConfig()) -> str:
-    """Deployment, Service, Ingress (jetons __IMAGE__, __NAMESPACE__, __DOMAIN__ remplacés par deploy-kube)."""
+    """Deployment, Service, Ingress (tokens __IMAGE__, __NAMESPACE__, __DOMAIN__ replaced by deploy-kube)."""
     target = kube.Target(
         namespace="__NAMESPACE__", domain="__DOMAIN__", ingress_class=cfg.ingress_class,
         image_auth=cfg.image_auth, tls_certificate=cfg.tls_certificate,
@@ -194,41 +194,41 @@ def kube_file(name: str, cfg: ExportConfig = ExportConfig()) -> str:
             container["envFrom"] = [{"secretRef": {"name": f"{name}-env"}}]
             container["resources"]["limits"]["memory"] = cfg.memory_limit
         docs.append(to_yaml(obj))
-    head = f"# {name} : objets Kubernetes (export MaranSoft Studio). Appliqués par deploy-kube.ps1 / deploy-kube.sh.\n"
+    head = f"# {name}: Kubernetes objects (MaranSoft Studio export). Applied by deploy-kube.ps1 / deploy-kube.sh.\n"
     return head + "\n---\n".join(docs) + "\n"
 
 
 def push_sh(name: str, image: str, version: str, cfg: ExportConfig = ExportConfig()) -> str:
-    example = cfg.registry or "registry.exemple.ch/equipe"
-    registry = f'"${{1:-{cfg.registry}}}"' if cfg.registry else '"${1:?Registre attendu, ex. registry.exemple.ch/equipe}"'
+    example = cfg.registry or "registry.example.com/team"
+    registry = f'"${{1:-{cfg.registry}}}"' if cfg.registry else '"${1:?Registry expected, e.g. registry.example.com/team}"'
     return f"""#!/usr/bin/env sh
-# Pousse l'image de {name} vers un registre Docker.
-# Usage : ./push.sh [registre/dossier] [version]     ex. ./push.sh {example} {version}
-# Connectez-vous d'abord : docker login <registre>
+# Pushes the {name} image to a Docker registry.
+# Usage: ./push.sh [registry/folder] [version]     e.g. ./push.sh {example} {version}
+# Sign in first: docker login <registry>
 set -eu
 cd "$(dirname "$0")"
 REGISTRY={registry}
 VERSION="${{2:-{version}}}"
 SOURCE="{image}"
 if ! docker image inspect "$SOURCE" >/dev/null 2>&1 && [ -f image/images.tar ]; then
-  echo "Chargement de l'image depuis image/images.tar..."
+  echo "Loading the image from image/images.tar..."
   docker load -i image/images.tar
 fi
 TARGET="${{REGISTRY%/}}/{name}:$VERSION"
 docker tag "$SOURCE" "$TARGET"
 docker push "$TARGET"
-# docker/.env reprend la nouvelle image (Docker Compose et Kubernetes)
+# docker/.env takes the new image (Docker Compose and Kubernetes)
 sed "s#^APP_IMAGE=.*#APP_IMAGE=$TARGET#" docker/.env > docker/.env.tmp && mv docker/.env.tmp docker/.env
-echo "Image publiée : $TARGET"
+echo "Image published: $TARGET"
 """
 
 
 def push_ps1(name: str, image: str, version: str, cfg: ExportConfig = ExportConfig()) -> str:
-    example = cfg.registry or "registry.exemple.ch/equipe"
+    example = cfg.registry or "registry.example.com/team"
     registry = f'[string]$Registry = "{cfg.registry}"' if cfg.registry else "[Parameter(Mandatory = $true)][string]$Registry"
-    return f"""# Pousse l'image de {name} vers un registre Docker.
-# Usage : .\\push.ps1 [-Registry {example}] [-Version {version}]
-# Connectez-vous d'abord : docker login <registre>
+    return f"""# Pushes the {name} image to a Docker registry.
+# Usage: .\\push.ps1 [-Registry {example}] [-Version {version}]
+# Sign in first: docker login <registry>
 param(
   {registry},
   [string]$Version = "{version}"
@@ -238,75 +238,75 @@ Set-Location $PSScriptRoot
 $Source = "{image}"
 docker image inspect $Source *> $null
 if ($LASTEXITCODE -ne 0 -and (Test-Path "image/images.tar")) {{
-  Write-Host "Chargement de l'image depuis image/images.tar..."
+  Write-Host "Loading the image from image/images.tar..."
   docker load -i image/images.tar
-  if ($LASTEXITCODE -ne 0) {{ throw "docker load a échoué" }}
+  if ($LASTEXITCODE -ne 0) {{ throw "docker load failed" }}
 }}
 $Target = "$($Registry.TrimEnd('/'))/{name}:$Version"
 docker tag $Source $Target
-if ($LASTEXITCODE -ne 0) {{ throw "docker tag a échoué" }}
+if ($LASTEXITCODE -ne 0) {{ throw "docker tag failed" }}
 docker push $Target
-if ($LASTEXITCODE -ne 0) {{ throw "docker push a échoué (docker login ?)" }}
-# docker/.env reprend la nouvelle image (Docker Compose et Kubernetes)
+if ($LASTEXITCODE -ne 0) {{ throw "docker push failed (docker login?)" }}
+# docker/.env takes the new image (Docker Compose and Kubernetes)
 $envFile = Join-Path $PSScriptRoot "docker/.env"
 $text = (Get-Content $envFile) -replace '^APP_IMAGE=.*', "APP_IMAGE=$Target"
 [IO.File]::WriteAllLines($envFile, $text)
-Write-Host "Image publiée : $Target"
+Write-Host "Image published: $Target"
 """
 
 
 def deploy_docker_sh(name: str, cfg: ExportConfig = ExportConfig()) -> str:
     return f"""#!/usr/bin/env sh
-# Lance {name} avec Docker Compose. Réglages : docker/.env (image, port, mot de passe administrateur).
+# Starts {name} with Docker Compose. Settings: docker/.env (image, port, administrator password).
 set -eu
 cd "$(dirname "$0")"
 IMAGE="$(sed -n 's/^APP_IMAGE=//p' docker/.env)"
 if grep -q '^APP_ADMIN_PASSWORD={PASSWORD_PLACEHOLDER}$' docker/.env; then
-  echo "Changez APP_ADMIN_PASSWORD dans docker/.env avant de déployer." >&2; exit 1
+  echo "Change APP_ADMIN_PASSWORD in docker/.env before deploying." >&2; exit 1
 fi
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   if [ -f image/images.tar ]; then docker load -i image/images.tar; else docker pull "$IMAGE"; fi
 fi
 docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
 PORT="$(sed -n 's/^APP_PORT=//p' docker/.env)"
-echo "{name} démarrée : http://localhost:${{PORT:-{cfg.host_port}}}/"
+echo "{name} started: http://localhost:${{PORT:-{cfg.host_port}}}/"
 """
 
 
 def deploy_docker_ps1(name: str, cfg: ExportConfig = ExportConfig()) -> str:
-    return f"""# Lance {name} avec Docker Compose. Réglages : docker/.env (image, port, mot de passe administrateur).
+    return f"""# Starts {name} with Docker Compose. Settings: docker/.env (image, port, administrator password).
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $vars = @{{}}
 Get-Content "docker/.env" | Where-Object {{ $_ -match '^[A-Z_]+=' }} | ForEach-Object {{ $k, $v = $_ -split '=', 2; $vars[$k] = $v }}
-if ($vars["APP_ADMIN_PASSWORD"] -eq "{PASSWORD_PLACEHOLDER}") {{ throw "Changez APP_ADMIN_PASSWORD dans docker/.env avant de déployer." }}
+if ($vars["APP_ADMIN_PASSWORD"] -eq "{PASSWORD_PLACEHOLDER}") {{ throw "Change APP_ADMIN_PASSWORD in docker/.env before deploying." }}
 docker image inspect $vars["APP_IMAGE"] *> $null
 if ($LASTEXITCODE -ne 0) {{
   if (Test-Path "image/images.tar") {{ docker load -i image/images.tar }} else {{ docker pull $vars["APP_IMAGE"] }}
-  if ($LASTEXITCODE -ne 0) {{ throw "Image introuvable : $($vars['APP_IMAGE'])" }}
+  if ($LASTEXITCODE -ne 0) {{ throw "Image not found: $($vars['APP_IMAGE'])" }}
 }}
 docker compose -f docker/docker-compose.yml --env-file docker/.env up -d
-if ($LASTEXITCODE -ne 0) {{ throw "docker compose up a échoué" }}
+if ($LASTEXITCODE -ne 0) {{ throw "docker compose up failed" }}
 $port = if ($vars["APP_PORT"]) {{ $vars["APP_PORT"] }} else {{ "{cfg.host_port}" }}
-Write-Host "{name} démarrée : http://localhost:$port/"
+Write-Host "{name} started: http://localhost:$port/"
 """
 
 
 def deploy_kube_sh(name: str, cfg: ExportConfig = ExportConfig()) -> str:
-    namespace = f'"${{1:-{cfg.namespace}}}"' if cfg.namespace else '"${1:?Namespace attendu}"'
-    domain = f'"${{2:-{cfg.domain}}}"' if cfg.domain else '"${2:?Domaine attendu, ex. apps.exemple.ch}"'
+    namespace = f'"${{1:-{cfg.namespace}}}"' if cfg.namespace else '"${1:?Namespace expected}"'
+    domain = f'"${{2:-{cfg.domain}}}"' if cfg.domain else '"${2:?Domain expected, e.g. apps.example.com}"'
     scheme = "https" if cfg.tls_certificate else "http"
     return f"""#!/usr/bin/env sh
-# Déploie {name} sur Kubernetes (kubectl configuré sur le bon cluster).
-# Usage : ./deploy-kube.sh [namespace] [domaine]     ex. ./deploy-kube.sh {cfg.namespace or "equipe-di"} {cfg.domain or "apps.exemple.ch"}
-# L'image est celle de docker/.env (APP_IMAGE) : poussez-la d'abord avec push.sh.
+# Deploys {name} to Kubernetes (kubectl configured for the right cluster).
+# Usage: ./deploy-kube.sh [namespace] [domain]     e.g. ./deploy-kube.sh {cfg.namespace or "team-di"} {cfg.domain or "apps.example.com"}
+# The image is the one in docker/.env (APP_IMAGE): push it first with push.sh.
 set -eu
 cd "$(dirname "$0")"
 NAMESPACE={namespace}
 DOMAIN={domain}
 IMAGE="$(sed -n 's/^APP_IMAGE=//p' docker/.env)"
 if grep -q '^APP_ADMIN_PASSWORD={PASSWORD_PLACEHOLDER}$' docker/.env; then
-  echo "Changez APP_ADMIN_PASSWORD dans docker/.env avant de déployer." >&2; exit 1
+  echo "Change APP_ADMIN_PASSWORD in docker/.env before deploying." >&2; exit 1
 fi
 kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 grep -E '^[A-Z_]+=' docker/.env | grep -v -E '^(APP_IMAGE|APP_PORT)=' > .kube.env
@@ -314,7 +314,7 @@ kubectl -n "$NAMESPACE" create secret generic {name}-env --from-env-file=.kube.e
 rm -f .kube.env
 sed -e "s#__IMAGE__#$IMAGE#g" -e "s#__NAMESPACE__#$NAMESPACE#g" -e "s#__DOMAIN__#$DOMAIN#g" kube/app.yaml | kubectl apply -f -
 kubectl -n "$NAMESPACE" rollout status deployment/{name} --timeout=180s
-echo "{name} déployée : {scheme}://{name}.$DOMAIN/"
+echo "{name} deployed: {scheme}://{name}.$DOMAIN/"
 """
 
 
@@ -322,9 +322,9 @@ def deploy_kube_ps1(name: str, cfg: ExportConfig = ExportConfig()) -> str:
     namespace = f'[string]$Namespace = "{cfg.namespace}"' if cfg.namespace else "[Parameter(Mandatory = $true)][string]$Namespace"
     domain = f'[string]$Domain = "{cfg.domain}"' if cfg.domain else "[Parameter(Mandatory = $true)][string]$Domain"
     scheme = "https" if cfg.tls_certificate else "http"
-    return f"""# Déploie {name} sur Kubernetes (kubectl configuré sur le bon cluster).
-# Usage : .\\deploy-kube.ps1 [-Namespace {cfg.namespace or "equipe-di"}] [-Domain {cfg.domain or "apps.exemple.ch"}]
-# L'image est celle de docker/.env (APP_IMAGE) : poussez-la d'abord avec push.ps1.
+    return f"""# Deploys {name} to Kubernetes (kubectl configured for the right cluster).
+# Usage: .\\deploy-kube.ps1 [-Namespace {cfg.namespace or "team-di"}] [-Domain {cfg.domain or "apps.example.com"}]
+# The image is the one in docker/.env (APP_IMAGE): push it first with push.ps1.
 param(
   {namespace},
   {domain}
@@ -333,7 +333,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $lines = @(Get-Content "docker/.env" | Where-Object {{ $_ -match '^[A-Z_]+=' }})
 $image = ($lines | Where-Object {{ $_ -like 'APP_IMAGE=*' }}) -replace '^APP_IMAGE=', ''
-if ($lines -contains "APP_ADMIN_PASSWORD={PASSWORD_PLACEHOLDER}") {{ throw "Changez APP_ADMIN_PASSWORD dans docker/.env avant de déployer." }}
+if ($lines -contains "APP_ADMIN_PASSWORD={PASSWORD_PLACEHOLDER}") {{ throw "Change APP_ADMIN_PASSWORD in docker/.env before deploying." }}
 kubectl create namespace $Namespace --dry-run=client -o yaml | kubectl apply -f -
 $secretEnv = Join-Path $PSScriptRoot ".kube.env"
 [IO.File]::WriteAllLines($secretEnv, @($lines | Where-Object {{ $_ -notmatch '^(APP_IMAGE|APP_PORT)=' }}))
@@ -341,62 +341,62 @@ try {{
   kubectl -n $Namespace create secret generic {name}-env --from-env-file=$secretEnv --dry-run=client -o yaml | kubectl apply -f -
 }} finally {{ Remove-Item $secretEnv -Force }}
 (Get-Content "kube/app.yaml" -Raw).Replace("__IMAGE__", $image).Replace("__NAMESPACE__", $Namespace).Replace("__DOMAIN__", $Domain) | kubectl apply -f -
-if ($LASTEXITCODE -ne 0) {{ throw "kubectl apply a échoué" }}
+if ($LASTEXITCODE -ne 0) {{ throw "kubectl apply failed" }}
 kubectl -n $Namespace rollout status deployment/{name} --timeout=180s
-Write-Host "{name} déployée : {scheme}://{name}.$Domain/"
+Write-Host "{name} deployed: {scheme}://{name}.$Domain/"
 """
 
 
 def readme(app_name: str, name: str, image: str, images: list[str], included: bool, version: str, cfg: ExportConfig = ExportConfig()) -> str:
     others = [i for i in images if i != image]
     extra = (
-        "\n## Autres images\n\nLe docker-compose.yml de l'application utilise aussi : "
+        "\n## Other images\n\nThe application's docker-compose.yml also uses: "
         + ", ".join(f"`{i}`" for i in others)
-        + ". Elles sont dans image/images.tar ; ajoutez leurs services à docker/docker-compose.yml "
-        "(modèle : docker/docker-compose.source.yml) et à kube/app.yaml.\n"
+        + ". They are in image/images.tar; add their services to docker/docker-compose.yml "
+        "(template: docker/docker-compose.source.yml) and to kube/app.yaml.\n"
         if others
         else ""
     )
     tar = (
-        "- `image/images.tar` : les images, chargées automatiquement par les scripts (`docker load`).\n"
+        "- `image/images.tar`: the images, loaded automatically by the scripts (`docker load`).\n"
         if included
-        else "- Image non incluse : elle doit être présente sur le poste ou dans un registre.\n"
+        else "- Image not included: it must be present on the computer or in a registry.\n"
     )
-    return f"""# {app_name} : export ({name} {version})
+    return f"""# {app_name}: export ({name} {version})
 
-Généré par MaranSoft Studio le {time.strftime("%d/%m/%Y à %H:%M")}. Image : `{image}`.
+Generated by MaranSoft Studio on {time.strftime("%Y-%m-%d at %H:%M")}. Image: `{image}`.
 
-{tar}- `docker/.env` : **changez `APP_ADMIN_PASSWORD`** (valeur `{PASSWORD_PLACEHOLDER}`) avant tout déploiement ; ne versionnez pas ce fichier.
+{tar}- `docker/.env`: **change `APP_ADMIN_PASSWORD`** (value `{PASSWORD_PLACEHOLDER}`) before any deployment; do not commit this file.
 
-## 1. Pousser l'image vers un registre
+## 1. Push the image to a registry
 
-Connectez-vous (`docker login <registre>`), puis :
+Sign in (`docker login <registry>`), then:
 
-- Windows : `.\\push.ps1 -Registry {cfg.registry or "registry.exemple.ch/equipe"} -Version {version}`
-- Linux : `./push.sh {cfg.registry or "registry.exemple.ch/equipe"} {version}`
-{"" if not cfg.registry else f"- Sans argument : registre configuré dans MaranSoft Studio (`{cfg.registry}`)."}
+- Windows: `.\\push.ps1 -Registry {cfg.registry or "registry.example.com/team"} -Version {version}`
+- Linux: `./push.sh {cfg.registry or "registry.example.com/team"} {version}`
+{"" if not cfg.registry else f"- Without arguments: registry configured in MaranSoft Studio (`{cfg.registry}`)."}
 
-Le script met à jour `APP_IMAGE` dans `docker/.env`.
+The script updates `APP_IMAGE` in `docker/.env`.
 
-## 2a. Déployer avec Docker Compose
+## 2a. Deploy with Docker Compose
 
-Réglez `docker/.env` (port, compte administrateur), puis :
+Set `docker/.env` (port, administrator account), then:
 
-- Windows : `.\\deploy-docker.ps1`
-- Linux : `./deploy-docker.sh`
+- Windows: `.\\deploy-docker.ps1`
+- Linux: `./deploy-docker.sh`
 
-## 2b. Déployer sur Kubernetes
+## 2b. Deploy to Kubernetes
 
-Avec `kubectl` configuré sur le cluster et l'image poussée (étape 1) :
+With `kubectl` configured for the cluster and the image pushed (step 1):
 
-- Windows : `.\\deploy-kube.ps1 -Namespace {cfg.namespace or "equipe-di"} -Domain {cfg.domain or "apps.exemple.ch"}`
-- Linux : `./deploy-kube.sh {cfg.namespace or "equipe-di"} {cfg.domain or "apps.exemple.ch"}`
-{"" if not (cfg.namespace and cfg.domain) else "- Sans argument : espace de noms et domaine configurés dans MaranSoft Studio."}
+- Windows: `.\\deploy-kube.ps1 -Namespace {cfg.namespace or "team-di"} -Domain {cfg.domain or "apps.example.com"}`
+- Linux: `./deploy-kube.sh {cfg.namespace or "team-di"} {cfg.domain or "apps.example.com"}`
+{"" if not (cfg.namespace and cfg.domain) else "- Without arguments: namespace and domain configured in MaranSoft Studio."}
 
-Réglages repris : {cfg.replicas} réplica(s), mémoire maximale {cfg.memory_limit}{f", classe d'ingress `{cfg.ingress_class}`" if cfg.ingress_class else ""}{f", TLS `{cfg.tls_certificate}`" if cfg.tls_certificate else ""}{f", secret d'images `{cfg.image_auth}`" if cfg.image_auth else ""}.
+Settings used: {cfg.replicas} replica(s), maximum memory {cfg.memory_limit}{f", ingress class `{cfg.ingress_class}`" if cfg.ingress_class else ""}{f", TLS `{cfg.tls_certificate}`" if cfg.tls_certificate else ""}{f", image pull secret `{cfg.image_auth}`" if cfg.image_auth else ""}.
 
-Le secret `{name}-env` est créé depuis `docker/.env` ; l'application répond sur `http://{name}.<domaine>/`.
-{"" if cfg.image_auth else "Registre privé : ajoutez `imagePullSecrets` dans `kube/app.yaml` (ou réglez le secret dans MaranSoft Studio)."}
+The secret `{name}-env` is created from `docker/.env`; the application answers at `http://{name}.<domain>/`.
+{"" if cfg.image_auth else "Private registry: add `imagePullSecrets` to `kube/app.yaml` (or set the secret in MaranSoft Studio)."}
 {extra}"""
 
 
@@ -414,12 +414,12 @@ def export_app(
     run: Runner = _run,
     config: ExportConfig | None = None,
 ) -> Export:
-    """Exporte l'application `app` (dossier app["path"], projet Compose `project`) dans out_root/<nom>-<date>/."""
+    """Exports the application `app` (folder app["path"], Compose project `project`) to out_root/<name>-<date>/."""
     root = Path(app["path"])
     if not root.is_dir():
-        raise RuntimeError("Dossier de l'application introuvable.")
+        raise RuntimeError("Application folder not found.")
     if run is _run and not shutil.which("docker"):
-        raise RuntimeError("Docker n'est pas installé : export impossible.")
+        raise RuntimeError("Docker is not installed: export impossible.")
     cfg = config or ExportConfig()
     include_image = cfg.include_image if include_image is None else include_image
     name = str(app.get("slug") or project).lower().replace("_", "-")
@@ -429,15 +429,15 @@ def export_app(
     notes: list[str] = []
 
     if run(["docker", "image", "inspect", image], root, 60).returncode != 0 and app.get("image"):
-        log(f"Image {image} absente du poste : téléchargement…")
+        log(f"Image {image} missing from the computer: downloading…")
         run(["docker", "pull", image], root, 900)
     if run(["docker", "image", "inspect", image], root, 60).returncode != 0:
         if app.get("image"):
-            raise RuntimeError(f"Image {image} introuvable (registre inaccessible ?).")
-        log(f"Image {image} absente : construction (docker compose build)…")
+            raise RuntimeError(f"Image {image} not found (registry unreachable?).")
+        log(f"Image {image} missing: building (docker compose build)…")
         built = run(["docker", "compose", "-p", project, "build"], root, 1800)
         if built.returncode != 0:
-            raise RuntimeError("Construction de l'image impossible : " + (built.stderr or built.stdout).strip()[-400:])
+            raise RuntimeError("Cannot build the image: " + (built.stderr or built.stdout).strip()[-400:])
 
     folder = out_root / f"{name}-{time.strftime('%Y%m%d-%H%M%S')}"
     (folder / "docker").mkdir(parents=True)
@@ -452,11 +452,11 @@ def export_app(
             if found:
                 present.append(extra)
             else:
-                notes.append(f"Image {extra} introuvable : non incluse.")
-        log("Export des images : " + ", ".join(present) + "…")
+                notes.append(f"Image {extra} not found: not included.")
+        log("Exporting the images: " + ", ".join(present) + "…")
         saved = run(["docker", "save", "-o", str(folder / "image" / "images.tar"), *present], root, 1800)
         if saved.returncode != 0:
-            raise RuntimeError("docker save a échoué : " + (saved.stderr or saved.stdout).strip()[-400:])
+            raise RuntimeError("docker save failed: " + (saved.stderr or saved.stdout).strip()[-400:])
 
     files = {
         "push.sh": push_sh(name, image, version, cfg),
@@ -474,7 +474,7 @@ def export_app(
         files["docker/docker-compose.source.yml"] = (root / "docker-compose.yml").read_text(encoding="utf-8")
     for rel, text in files.items():
         path = folder / rel
-        windows = rel.endswith(".ps1")  # UTF-8 avec BOM : accents lisibles par Windows PowerShell 5
+        windows = rel.endswith(".ps1")  # UTF-8 with BOM: accents readable by Windows PowerShell 5
         path.write_text(text, encoding="utf-8-sig" if windows else "utf-8", newline="\r\n" if windows else "\n")
         if rel.endswith(".sh") and sys.platform != "win32":
             path.chmod(0o755)
@@ -482,15 +482,15 @@ def export_app(
     archive = None
     if zip_it:
         archive = folder.with_suffix(".zip")
-        log(f"Archive : {archive.name}…")
+        log(f"Archive: {archive.name}…")
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
             for path in sorted(folder.rglob("*")):
                 if path.is_file():
                     info = zipfile.ZipInfo.from_file(path, f"{folder.name}/{path.relative_to(folder).as_posix()}")
                     info.compress_type = zipfile.ZIP_DEFLATED
                     if path.suffix == ".sh":
-                        info.external_attr = 0o100755 << 16  # exécutable une fois décompressé sous Linux
+                        info.external_attr = 0o100755 << 16  # executable once unzipped on Linux
                     with path.open("rb") as src, zf.open(info, "w") as dst:
                         shutil.copyfileobj(src, dst, 1 << 20)
-    log(f"Export terminé : {folder}")
+    log(f"Export finished: {folder}")
     return Export(folder, archive, images, image, include_image, notes)

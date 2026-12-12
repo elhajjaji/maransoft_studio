@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 840" width="1280" height="840" role="img" aria-labelledby="t d" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
-  <title id="t">Architecture de MaranSoft Studio</title>
-  <desc id="d">Les personnes utilisent l'interface web du Studio. Le serveur du Studio pilote les agents (Claude), le harnais (modèle, contrôles qualité, Docker) et ses données. Il crée les applications, les déploie avec Docker et, en option, Git, un registre d'images et Kubernetes. Chaque application peut être exportée (image et scripts) pour être déployée ailleurs.</desc>
+  <title id="t">MaranSoft Studio architecture</title>
+  <desc id="d">People use the Studio web interface. The Studio server drives the agents (Claude), the harness (template, quality checks, Docker) and its data. It creates the applications and deploys them with Docker and, optionally, Git, an image registry and Kubernetes. Each application can be exported (image and scripts) to be deployed elsewhere.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#57534e"/>
@@ -30,54 +30,54 @@
   </defs>
 
   <rect class="bg" width="1280" height="840"/>
-  <text class="h1" x="40" y="48">Architecture de MaranSoft Studio</text>
-  <text class="sub" x="40" y="72">Décrire une application, la faire construire par des agents, la contrôler, la déployer, puis l'exporter pour la déployer ailleurs.</text>
+  <text class="h1" x="40" y="48">MaranSoft Studio architecture</text>
+  <text class="sub" x="40" y="72">Describe an application, have agents build it, check it, deploy it, then export it to deploy it elsewhere.</text>
 
-  <!-- Personnes -->
+  <!-- People -->
   <rect class="box" x="40" y="110" width="210" height="100" rx="10"/>
-  <text class="t" x="56" y="138">Équipe métier</text>
-  <text class="x" x="56" y="160">Décrit le besoin, joint</text>
-  <text class="x" x="56" y="177">ses documents, suit la</text>
-  <text class="x" x="56" y="194">construction et l'utilise</text>
+  <text class="t" x="56" y="138">Business team</text>
+  <text class="x" x="56" y="160">Describes the need, attaches</text>
+  <text class="x" x="56" y="177">documents, follows the</text>
+  <text class="x" x="56" y="194">build and uses the app</text>
 
   <rect class="box" x="40" y="230" width="210" height="100" rx="10"/>
-  <text class="t" x="56" y="258">Administrateur</text>
-  <text class="x" x="56" y="280">Réglages, connexions,</text>
-  <text class="x" x="56" y="297">comptes, valeurs d'export</text>
-  <text class="x" x="56" y="314">et de déploiement</text>
+  <text class="t" x="56" y="258">Administrator</text>
+  <text class="x" x="56" y="280">Settings, connections,</text>
+  <text class="x" x="56" y="297">accounts, export and</text>
+  <text class="x" x="56" y="314">deployment values</text>
 
   <path class="ln" d="M250 160 H318" marker-end="url(#arrow)"/>
   <path class="ln" d="M250 280 H284 V186 H318" marker-end="url(#arrow)"/>
 
-  <!-- Légende -->
+  <!-- Legend -->
   <rect class="box" x="40" y="370" width="210" height="200" rx="10"/>
-  <text class="t" x="56" y="398">Légende</text>
+  <text class="t" x="56" y="398">Legend</text>
   <path class="ln" d="M56 424 H106" marker-end="url(#arrow)"/>
-  <text class="x" x="116" y="428">flux principal</text>
+  <text class="x" x="116" y="428">main flow</text>
   <rect class="opt" x="56" y="446" width="50" height="26" rx="6"/>
-  <text class="x" x="116" y="464">facultatif</text>
+  <text class="x" x="116" y="464">optional</text>
   <rect class="studio" x="56" y="488" width="50" height="26" rx="6"/>
   <text class="x" x="116" y="506">MaranSoft Studio</text>
   <rect class="accent" x="56" y="522" width="50" height="16" rx="5"/>
-  <text class="x" x="116" y="534">livrable</text>
+  <text class="x" x="116" y="534">deliverable</text>
   <rect class="forge" x="56" y="544" width="50" height="12" rx="4"/>
-  <text class="x" x="116" y="554">Forgejo embarqué</text>
+  <text class="x" x="116" y="554">Embedded Forgejo</text>
 
   <!-- MaranSoft Studio -->
   <rect class="studio" x="300" y="95" width="610" height="465" rx="16"/>
   <text class="tl" x="320" y="124">MaranSoft Studio</text>
 
   <rect class="soft" x="320" y="136" width="570" height="76" rx="10"/>
-  <text class="t" x="336" y="160">Interface web (navigateur)</text>
-  <text class="x" x="336" y="182">Nouvelle application (assistant) · Applications et fiches · Espace et usage</text>
-  <text class="x" x="336" y="200">Réglages · Connexions · Comptes · Aide et guide d'utilisateur</text>
+  <text class="t" x="336" y="160">Web interface (browser)</text>
+  <text class="x" x="336" y="182">New application (wizard) · Applications and details · Space and usage</text>
+  <text class="x" x="336" y="200">Settings · Connections · Accounts · Help and user guide</text>
 
   <path class="ln" d="M605 212 V230" marker-end="url(#arrow)"/>
 
   <rect class="box" x="320" y="232" width="570" height="80" rx="10"/>
-  <text class="t" x="336" y="256">Serveur du Studio (Python)</text>
-  <text class="x" x="336" y="278">Créations en parallèle, interruption · Registre des applications · Nom technique</text>
-  <text class="x" x="336" y="296">Suppression et espace disque · Export image et scripts · Diagnostic Claude</text>
+  <text class="t" x="336" y="256">Studio server (Python)</text>
+  <text class="x" x="336" y="278">Parallel builds, interruption · Application registry · Technical name</text>
+  <text class="x" x="336" y="296">Deletion and disk space · Image and script export · Claude diagnostics</text>
 
   <path class="ln" d="M410 312 V330" marker-end="url(#arrow)"/>
   <path class="ln" d="M605 312 V330" marker-end="url(#arrow)"/>
@@ -85,56 +85,56 @@
 
   <rect class="box" x="320" y="332" width="180" height="150" rx="10"/>
   <text class="t" x="336" y="356">Agents</text>
-  <text class="x" x="336" y="378">Rédacteur : description</text>
-  <text class="x" x="336" y="396">Développeur : code,</text>
-  <text class="x" x="336" y="412">tests et corrections</text>
-  <text class="x" x="336" y="432">Analyste, testeur,</text>
-  <text class="x" x="336" y="448">relecteur (plugin)</text>
+  <text class="x" x="336" y="378">Writer: description</text>
+  <text class="x" x="336" y="396">Developer: code,</text>
+  <text class="x" x="336" y="412">tests and fixes</text>
+  <text class="x" x="336" y="432">Analyst, tester,</text>
+  <text class="x" x="336" y="448">reviewer (plugin)</text>
 
   <rect class="box" x="515" y="332" width="180" height="150" rx="10"/>
-  <text class="t" x="531" y="356">Harnais</text>
-  <text class="x" x="531" y="378">Modèle python-api</text>
-  <text class="x" x="531" y="396">Contrôles qualité :</text>
+  <text class="t" x="531" y="356">Harness</text>
+  <text class="x" x="531" y="378">python-api template</text>
+  <text class="x" x="531" y="396">Quality checks:</text>
   <text class="x" x="531" y="412">pytest, ruff, mypy</text>
-  <text class="x" x="531" y="432">Docker Compose et</text>
-  <text class="x" x="531" y="448">test de fumée</text>
+  <text class="x" x="531" y="432">Docker Compose and</text>
+  <text class="x" x="531" y="448">smoke test</text>
 
   <rect class="box" x="710" y="332" width="180" height="150" rx="10"/>
-  <text class="t" x="726" y="356">Données du Studio</text>
+  <text class="t" x="726" y="356">Studio data</text>
   <text class="m" x="726" y="378">~/.app-harness</text>
-  <text class="x" x="726" y="398">applications, réglages,</text>
+  <text class="x" x="726" y="398">applications, settings,</text>
   <text class="x" x="726" y="414">exports, diagnostics,</text>
-  <text class="x" x="726" y="430">documents déposés</text>
-  <text class="x" x="726" y="450">Aucun mot de passe</text>
-  <text class="x" x="726" y="466">en clair</text>
+  <text class="x" x="726" y="430">uploaded documents</text>
+  <text class="x" x="726" y="450">No password stored</text>
+  <text class="x" x="726" y="466">in plain text</text>
 
-  <text class="x" x="320" y="512">Mode local : un poste (127.0.0.1), dossiers de l'utilisateur.</text>
-  <text class="x" x="320" y="532">Mode serveur : comptes Forgejo, chacun pilote ses applications, les administrateurs toutes.</text>
+  <text class="x" x="320" y="512">Local mode: one workstation (127.0.0.1), the user's folders.</text>
+  <text class="x" x="320" y="532">Server mode: Forgejo accounts, each person drives their own applications, administrators drive all.</text>
 
   <!-- Services -->
   <rect class="dark" x="960" y="110" width="280" height="62" rx="10"/>
   <text class="tw" x="976" y="135">Claude (Anthropic)</text>
-  <text class="xw" x="976" y="156">Claude Code sans interaction, agents</text>
+  <text class="xw" x="976" y="156">Non-interactive Claude Code, agents</text>
 
   <rect class="box" x="960" y="186" width="280" height="62" rx="10"/>
   <text class="t" x="976" y="211">Docker</text>
-  <text class="x" x="976" y="232">images, conteneurs, volumes</text>
+  <text class="x" x="976" y="232">images, containers, volumes</text>
 
   <rect class="forge" x="960" y="262" width="280" height="166" rx="12"/>
-  <text class="t" x="976" y="288">Forgejo embarqué</text>
-  <text class="lbl" x="1112" y="288">livré avec le Studio</text>
-  <text class="tg" x="976" y="312">Git embarqué</text>
-  <text class="x" x="976" y="330">un dépôt par application : code,</text>
-  <text class="x" x="976" y="346">description, une version par build</text>
-  <text class="tg" x="976" y="370">Registre d'images Docker</text>
+  <text class="t" x="976" y="288">Embedded Forgejo</text>
+  <text class="lbl" x="1112" y="288">shipped with the Studio</text>
+  <text class="tg" x="976" y="312">Embedded Git</text>
+  <text class="x" x="976" y="330">one repository per application: code,</text>
+  <text class="x" x="976" y="346">description, one version per build</text>
+  <text class="tg" x="976" y="370">Docker image registry</text>
   <text class="m" x="976" y="388">&lt;forge&gt;/&lt;org&gt;/&lt;app&gt;:&lt;version&gt;</text>
-  <text class="x" x="976" y="412">Comptes : connexion au Studio</text>
+  <text class="x" x="976" y="412">Accounts: Studio sign-in</text>
 
   <rect class="opt" x="960" y="442" width="280" height="98" rx="10"/>
-  <text class="t" x="976" y="466">Services externes (facultatif)</text>
-  <text class="x" x="976" y="486">Git : Azure DevOps (pipeline)</text>
-  <text class="x" x="976" y="504">Images : JFrog</text>
-  <text class="x" x="976" y="522">Déploiement : Kubernetes</text>
+  <text class="t" x="976" y="466">External services (optional)</text>
+  <text class="x" x="976" y="486">Git: Azure DevOps (pipeline)</text>
+  <text class="x" x="976" y="504">Images: JFrog</text>
+  <text class="x" x="976" y="522">Deployment: Kubernetes</text>
 
   <path class="ln" d="M910 141 H958" marker-end="url(#arrow)"/>
   <path class="ln" d="M910 217 H958" marker-end="url(#arrow)"/>
@@ -142,41 +142,41 @@
   <text class="lbl" x="914" y="322">push</text>
   <path class="lnd" d="M910 491 H958" marker-end="url(#arrow)"/>
 
-  <!-- Application générée -->
+  <!-- Generated application -->
   <path class="ln" d="M605 560 V606" marker-end="url(#arrow)"/>
-  <text class="lbl" x="615" y="588">crée et fait évoluer</text>
+  <text class="lbl" x="615" y="588">creates and evolves</text>
 
   <rect class="accent" x="300" y="610" width="610" height="190" rx="14"/>
-  <text class="t" x="320" y="640">Application générée</text>
-  <text class="m" x="474" y="640">ael_gestion_frais</text>
-  <text class="x" x="320" y="668">• API FastAPI et interface web</text>
-  <text class="x" x="320" y="690">• Connexion obligatoire (administrateur)</text>
-  <text class="x" x="320" y="712">• Tests et contrôles qualité</text>
-  <text class="x" x="320" y="734">• Description besoin.md et son historique</text>
-  <text class="x" x="620" y="668">• Dockerfile et docker-compose.yml</text>
-  <text class="x" x="620" y="690">• Dépôt Git et image dans Forgejo</text>
-  <text class="x" x="620" y="712">• Lancée en local ou en conteneur</text>
-  <text class="x" x="620" y="734">• Évolue par demandes successives</text>
-  <text class="lbl" x="320" y="776">Un dossier par application ; nom technique déduit du nom et du trigramme de la personne.</text>
+  <text class="t" x="320" y="640">Generated application</text>
+  <text class="m" x="474" y="640">ael_expense_management</text>
+  <text class="x" x="320" y="668">• FastAPI API and web interface</text>
+  <text class="x" x="320" y="690">• Sign-in required (administrator)</text>
+  <text class="x" x="320" y="712">• Tests and quality checks</text>
+  <text class="x" x="320" y="734">• besoin.md description and its history</text>
+  <text class="x" x="620" y="668">• Dockerfile and docker-compose.yml</text>
+  <text class="x" x="620" y="690">• Git repository and image in Forgejo</text>
+  <text class="x" x="620" y="712">• Runs locally or in a container</text>
+  <text class="x" x="620" y="734">• Evolves through successive requests</text>
+  <text class="lbl" x="320" y="776">One folder per application; technical name derived from the name and the person's initials.</text>
 
   <!-- Export -->
   <path class="ln" d="M910 705 H958" marker-end="url(#arrow)"/>
   <rect class="accent" x="960" y="610" width="280" height="190" rx="14"/>
-  <text class="t" x="976" y="640">Export pour déployer ailleurs</text>
+  <text class="t" x="976" y="640">Export to deploy elsewhere</text>
   <text class="m" x="976" y="668">image/images.tar</text>
-  <text class="x" x="976" y="690">push.ps1 / push.sh → registre</text>
+  <text class="x" x="976" y="690">push.ps1 / push.sh → registry</text>
   <text class="x" x="976" y="712">docker-compose.yml + .env</text>
   <text class="x" x="976" y="734">kube/app.yaml + deploy-kube</text>
-  <text class="lbl" x="976" y="776">Scripts Windows et Linux, un .zip</text>
+  <text class="lbl" x="976" y="776">Windows and Linux scripts, one .zip</text>
 
-  <!-- Mode serveur -->
+  <!-- Server mode -->
   <rect class="opt" x="40" y="610" width="210" height="190" rx="14"/>
-  <text class="t" x="56" y="640">Mode serveur</text>
-  <text class="x" x="56" y="668">Caddy : entrée HTTP</text>
-  <text class="x" x="56" y="690">Studio en conteneur</text>
-  <text class="x" x="56" y="712">Forgejo embarqué : Git,</text>
-  <text class="x" x="56" y="728">registre Docker, comptes</text>
-  <text class="x" x="56" y="750">Applications en</text>
-  <text class="x" x="56" y="766">conteneurs : &lt;nom&gt;.domaine</text>
+  <text class="t" x="56" y="640">Server mode</text>
+  <text class="x" x="56" y="668">Caddy: HTTP entry point</text>
+  <text class="x" x="56" y="690">Studio in a container</text>
+  <text class="x" x="56" y="712">Embedded Forgejo: Git,</text>
+  <text class="x" x="56" y="728">Docker registry, accounts</text>
+  <text class="x" x="56" y="750">Applications in</text>
+  <text class="x" x="56" y="766">containers: &lt;name&gt;.domain</text>
   <path class="lnd" d="M250 705 H298" marker-end="url(#arrow)"/>
 </svg>

@@ -1,16 +1,16 @@
-"""Réglages administrateur de MaranSoft Studio : accès protégé, Git, JFrog et valeurs par défaut.
+"""MaranSoft Studio administrator settings: protected access, Git, JFrog and default values.
 
-Fichier : `<APP_HARNESS_HOME>/studio-settings.json`, sans aucun secret.
-- Le mot de passe administrateur est conservé sous forme d'empreinte PBKDF2-SHA256 salée.
-- Les jetons ne sont jamais écrits dans ce fichier : le jeton Git est confié au gestionnaire d'identifiants Git
-  (`git credential approve`), le jeton JFrog au magasin d'identifiants Docker (`docker login --password-stdin`) ;
-  ils transitent uniquement par l'entrée standard de ces commandes. Le jeton Azure DevOps (mode serveur) est
-  vérifié puis rangé à part, dans un fichier protégé (voir azdo.py) ; de même pour le jeton et le certificat du
-  cluster Kubernetes (voir kube.py).
-- Une session administrateur dure 30 minutes (renouvelées à chaque appel) ; 5 échecs de connexion bloquent
-  l'accès 60 secondes.
+File: `<APP_HARNESS_HOME>/studio-settings.json`, without any secret.
+- The administrator password is kept as a salted PBKDF2-SHA256 hash.
+- Tokens are never written to this file: the Git token is handed to the Git credential manager
+  (`git credential approve`), the JFrog token to the Docker credential store (`docker login --password-stdin`);
+  they only travel through the standard input of these commands. The Azure DevOps token (server mode) is
+  checked then stored separately, in a protected file (see azdo.py); likewise for the token and certificate of the
+  Kubernetes cluster (see kube.py).
+- An administrator session lasts 30 minutes (renewed on each call); 5 failed sign-ins lock
+  access for 60 seconds.
 
-Pour réinitialiser un mot de passe oublié : supprimer la clé "admin" du fichier (accès au poste requis).
+To reset a forgotten password: delete the "admin" key from the file (requires access to the computer).
 """
 
 from __future__ import annotations
@@ -45,9 +45,9 @@ LOCKOUT_SECONDS = 60
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 DEFAULTS: dict[str, dict[str, Any]] = {
-    # docker_prefix None : valeur de APP_HARNESS_DOCKER_PREFIX, sinon « app ».
-    # trigram : préfixe des noms techniques (ael_gestion_frais) ; vide = déduit du nom de l'auteur Git.
-    # organization / team : signature affichée dans le Studio et dans les applications générées (vide : valeurs neutres).
+    # docker_prefix None: value of APP_HARNESS_DOCKER_PREFIX, otherwise "app".
+    # trigram: prefix of technical names (ael_expense_management); empty = derived from the Git author's name.
+    # organization / team: signature shown in the Studio and in generated applications (empty: neutral values).
     "general": {"docker_prefix": None, "default_parent": "", "trigram": "", "organization": "", "team": ""},
     "git": {
         "enabled": False,
@@ -72,8 +72,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "token_saved": None,
         "ca_saved": None,
     },
-    # Export d'une application (image + scripts) : valeurs reprises dans les scripts générés.
-    # Vides : registre JFrog et réglages Kubernetes ci-dessus, sinon à indiquer au lancement des scripts.
+    # Application export (image + scripts): values reused in the generated scripts.
+    # Empty: JFrog registry and Kubernetes settings above, otherwise to be given when running the scripts.
     "export": {
         "registry": "",
         "include_image": True,
@@ -92,7 +92,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
 
 REGISTRY_PATH = re.compile(r"^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{2,5})?(?:/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)*$")
 
-# Aucune valeur ne doit pouvoir injecter une ligne dans le protocole `git credential` ni une option de commande.
+# No value may inject a line into the `git credential` protocol nor a command option.
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 BRANCH = re.compile(r"^(?!-)(?!.*\.\.)[A-Za-z0-9._/-]{1,100}(?<![./])$")
@@ -105,17 +105,17 @@ Runner = Callable[[list[str], str | None, int], tuple[int, str]]
 
 
 class SettingsError(ValueError):
-    """Valeur refusée : le message est montré tel quel à l'administrateur."""
+    """Rejected value: the message is shown as is to the administrator."""
 
 
 class AdminError(PermissionError):
-    """Accès administrateur refusé (mot de passe, session expirée, verrouillage)."""
+    """Administrator access refused (password, expired session, lockout)."""
 
 
 def run_tool(cmd: list[str], stdin: str | None = None, timeout: int = 60) -> tuple[int, str]:
-    """Exécute un outil sans shell ; le secret éventuel passe par stdin, jamais par la ligne de commande."""
+    """Runs a tool without a shell; any secret goes through stdin, never through the command line."""
     try:
-        proc = subprocess.run(  # noqa: S603 - exécutable résolu, arguments validés
+        proc = subprocess.run(  # noqa: S603 - resolved executable, validated arguments
             cmd,
             input=stdin,
             capture_output=True,
@@ -138,18 +138,18 @@ def _text(value: Any, label: str, *, limit: int = 200, pattern: re.Pattern[str] 
     if value is None:
         return ""
     if not isinstance(value, str):
-        raise SettingsError(f"{label} : texte attendu.")
+        raise SettingsError(f"{label}: text expected.")
     value = value.strip()
     if len(value) > limit or CONTROL.search(value):
-        raise SettingsError(f"{label} : {limit} caractères au maximum, sur une seule ligne.")
+        raise SettingsError(f"{label}: {limit} characters at most, on a single line.")
     if value and pattern and not pattern.match(value):
-        raise SettingsError(f"{label} invalide{' : ' + hint if hint else '.'}")
+        raise SettingsError(f"Invalid {label}{': ' + hint if hint else '.'}")
     return value
 
 
 def _flag(value: Any, label: str) -> bool:
     if not isinstance(value, bool):
-        raise SettingsError(f"{label} : oui ou non attendu.")
+        raise SettingsError(f"{label}: yes or no expected.")
     return value
 
 
@@ -157,7 +157,7 @@ def _secret(value: Any, label: str) -> str:
     if value in (None, ""):
         return ""
     if not isinstance(value, str) or len(value) > 1000 or CONTROL.search(value) or value != value.strip():
-        raise SettingsError(f"{label} : jeton invalide (une seule ligne, sans espace autour).")
+        raise SettingsError(f"{label}: invalid token (a single line, no surrounding spaces).")
     return value
 
 
@@ -165,19 +165,19 @@ def _pem(value: Any) -> str:
     if value in (None, ""):
         return ""
     if not isinstance(value, str) or len(value) > 20000 or not kube.PEM.match(value.strip()):
-        raise SettingsError("Certificat de l'autorité : texte PEM attendu (-----BEGIN CERTIFICATE----- …).")
+        raise SettingsError("Certificate authority: PEM text expected (-----BEGIN CERTIFICATE----- …).")
     return value.strip()
 
 
 def _number(value: Any, label: str, low: int, high: int, default: str) -> str:
     text = str(value).strip() if value not in (None, "") else default
     if not text.isdigit() or not low <= int(text) <= high:
-        raise SettingsError(f"{label} : nombre entre {low} et {high}.")
+        raise SettingsError(f"{label}: number between {low} and {high}.")
     return str(int(text))
 
 
 def validate_export(exp: dict[str, Any]) -> dict[str, Any]:
-    """Réglages d'export ; une clé absente garde sa valeur par défaut."""
+    """Export settings; a missing key keeps its default value."""
     base = DEFAULTS["export"]
     registry = exp.get("registry")
     registry = registry.strip().lower().rstrip("/") if isinstance(registry, str) else registry
@@ -185,48 +185,48 @@ def validate_export(exp: dict[str, Any]) -> dict[str, Any]:
         if isinstance(registry, str) and registry.startswith(scheme):
             registry = registry[len(scheme):]
     return {
-        "registry": _text(registry, "Registre des images", limit=250, pattern=REGISTRY_PATH, hint="ex. registry.exemple.ch/equipe"),
-        "include_image": _flag(exp.get("include_image", base["include_image"]), "Inclure l'image"),
-        "host_port": _number(exp.get("host_port"), "Port sur le serveur Docker", 1, 65535, base["host_port"]),
-        "environment": _text(exp.get("environment") or base["environment"], "Environnement", limit=20, pattern=re.compile(r"^[a-z0-9_-]+$"), hint="ex. prod"),
-        "admin_login": _text(exp.get("admin_login") or base["admin_login"], "Login administrateur", limit=40, pattern=re.compile(r"^[A-Za-z0-9._@-]+$")),
-        "namespace": _text(exp.get("namespace"), "Espace de noms (export)", limit=63, pattern=kube.DNS_LABEL, hint="ex. di-apps"),
-        "domain": _text(exp.get("domain").strip().lower() if isinstance(exp.get("domain"), str) else exp.get("domain"), "Domaine (export)", limit=200, pattern=kube.DOMAIN, hint="ex. apps.exemple.ch"),
-        "ingress_class": _text(exp.get("ingress_class"), "Classe d'ingress (export)", limit=63, pattern=kube.NAME),
-        "tls_certificate": _text(exp.get("tls_certificate"), "Secret TLS (export)", limit=253, pattern=kube.NAME),
-        "image_auth": _text(exp.get("image_auth"), "Secret de téléchargement des images (export)", limit=253, pattern=kube.NAME),
-        "replicas": _number(exp.get("replicas"), "Nombre de réplicas", 1, 20, base["replicas"]),
-        "memory_limit": _text(exp.get("memory_limit") or base["memory_limit"], "Mémoire maximale", limit=10, pattern=re.compile(r"^[1-9]\d{0,5}(Mi|Gi)$"), hint="ex. 512Mi ou 1Gi"),
+        "registry": _text(registry, "Image registry", limit=250, pattern=REGISTRY_PATH, hint="e.g. registry.example.com/team"),
+        "include_image": _flag(exp.get("include_image", base["include_image"]), "Include the image"),
+        "host_port": _number(exp.get("host_port"), "Port on the Docker server", 1, 65535, base["host_port"]),
+        "environment": _text(exp.get("environment") or base["environment"], "Environment", limit=20, pattern=re.compile(r"^[a-z0-9_-]+$"), hint="e.g. prod"),
+        "admin_login": _text(exp.get("admin_login") or base["admin_login"], "Administrator login", limit=40, pattern=re.compile(r"^[A-Za-z0-9._@-]+$")),
+        "namespace": _text(exp.get("namespace"), "Namespace (export)", limit=63, pattern=kube.DNS_LABEL, hint="e.g. di-apps"),
+        "domain": _text(exp.get("domain").strip().lower() if isinstance(exp.get("domain"), str) else exp.get("domain"), "Domain (export)", limit=200, pattern=kube.DOMAIN, hint="e.g. apps.example.com"),
+        "ingress_class": _text(exp.get("ingress_class"), "Ingress class (export)", limit=63, pattern=kube.NAME),
+        "tls_certificate": _text(exp.get("tls_certificate"), "TLS secret (export)", limit=253, pattern=kube.NAME),
+        "image_auth": _text(exp.get("image_auth"), "Image pull secret (export)", limit=253, pattern=kube.NAME),
+        "replicas": _number(exp.get("replicas"), "Number of replicas", 1, 20, base["replicas"]),
+        "memory_limit": _text(exp.get("memory_limit") or base["memory_limit"], "Maximum memory", limit=10, pattern=re.compile(r"^[1-9]\d{0,5}(Mi|Gi)$"), hint="e.g. 512Mi or 1Gi"),
     }
 
 
 def validate(payload: Any, normalize_prefix: Callable[[str | None], str]) -> tuple[dict[str, Any], dict[str, str]]:
-    """Retourne (réglages, jetons). Les jetons ne sont pas conservés : ils seront confiés aux outils."""
+    """Returns (settings, tokens). Tokens are not kept: they will be handed to the tools."""
     if not isinstance(payload, dict):
-        raise SettingsError("Réglages invalides.")
+        raise SettingsError("Invalid settings.")
     general, git, jfrog, azure, cluster, exp = (
         payload.get(k) or {} for k in ("general", "git", "jfrog", "azure", "kube", "export")
     )
     if not all(isinstance(s, dict) for s in (general, git, jfrog, azure, cluster, exp)):
-        raise SettingsError("Réglages invalides.")
+        raise SettingsError("Invalid settings.")
 
     prefix = general.get("docker_prefix")
     if prefix is not None:
         if not isinstance(prefix, str):
-            raise SettingsError("Préfixe Docker : texte attendu.")
+            raise SettingsError("Docker prefix: text expected.")
         try:
             prefix = normalize_prefix(prefix)
         except ValueError as exc:
             raise SettingsError(
-                "Préfixe Docker invalide : lettres minuscules, chiffres et tirets, 20 caractères au maximum."
+                "Invalid Docker prefix: lowercase letters, digits and hyphens, 20 characters at most."
             ) from exc
-    parent = _text(general.get("default_parent"), "Dossier parent par défaut", limit=260)
+    parent = _text(general.get("default_parent"), "Default parent folder", limit=260)
     if parent and not Path(parent).expanduser().is_absolute():
-        raise SettingsError("Dossier parent par défaut : chemin complet attendu (ex. D:\\dev).")
+        raise SettingsError("Default parent folder: full path expected (e.g. D:\\dev).")
 
-    trigram = _text(general.get("trigram"), "Trigramme", limit=4).upper()
+    trigram = _text(general.get("trigram"), "Trigram", limit=4).upper()
     if trigram and not re.fullmatch(r"[A-Z]{2,4}", trigram):
-        raise SettingsError("Trigramme : 2 à 4 lettres (ex. AEL).")
+        raise SettingsError("Trigram: 2 to 4 letters (e.g. AEL).")
 
     out = {
         "general": {
@@ -234,95 +234,95 @@ def validate(payload: Any, normalize_prefix: Callable[[str | None], str]) -> tup
             "default_parent": parent,
             "trigram": trigram,
             "organization": _text(general.get("organization"), "Organisation", limit=60),
-            "team": _text(general.get("team"), "Équipe", limit=60),
+            "team": _text(general.get("team"), "Team", limit=60),
         },
         "git": {
             "enabled": _flag(git.get("enabled", False), "Git"),
-            "user_name": _text(git.get("user_name"), "Nom de l'auteur des commits", limit=100),
-            "user_email": _text(git.get("user_email"), "E-mail de l'auteur des commits", limit=200, pattern=EMAIL),
+            "user_name": _text(git.get("user_name"), "Commit author name", limit=100),
+            "user_email": _text(git.get("user_email"), "Commit author e-mail", limit=200, pattern=EMAIL),
             "remote_template": _text(
                 git.get("remote_template"),
-                "Modèle d'URL du dépôt distant",
+                "Remote repository URL template",
                 limit=300,
                 pattern=REMOTE,
-                hint="https://…, ssh://… ou git@…:…, contenant {slug} (ex. https://gitlab.exemple.ch/di/{slug}.git)",
+                hint="https://…, ssh://… or git@…:…, containing {slug} (e.g. https://gitlab.example.com/di/{slug}.git)",
             ),
-            "default_branch": _text(git.get("default_branch"), "Branche par défaut", limit=100, pattern=BRANCH) or "main",
-            "username": _text(git.get("username"), "Identifiant Git", limit=100, pattern=USERNAME),
-            "push": _flag(git.get("push", False), "Push automatique"),
+            "default_branch": _text(git.get("default_branch"), "Default branch", limit=100, pattern=BRANCH) or "main",
+            "username": _text(git.get("username"), "Git username", limit=100, pattern=USERNAME),
+            "push": _flag(git.get("push", False), "Automatic push"),
         },
         "jfrog": {
             "enabled": _flag(jfrog.get("enabled", False), "JFrog"),
             "registry": _text(
-                jfrog.get("registry"), "Registre JFrog", limit=253, pattern=REGISTRY, hint="nom d'hôte, ex. exemple.jfrog.io"
+                jfrog.get("registry"), "JFrog registry", limit=253, pattern=REGISTRY, hint="host name, e.g. example.jfrog.io"
             ).lower(),
             "repository": _text(
-                jfrog.get("repository"), "Dépôt Docker JFrog", limit=100, pattern=REPOSITORY, hint="ex. di-docker-local"
+                jfrog.get("repository"), "JFrog Docker repository", limit=100, pattern=REPOSITORY, hint="e.g. di-docker-local"
             ),
-            "username": _text(jfrog.get("username"), "Identifiant JFrog", limit=100, pattern=USERNAME),
+            "username": _text(jfrog.get("username"), "JFrog username", limit=100, pattern=USERNAME),
         },
         "azure": {
             "enabled": _flag(azure.get("enabled", False), "Azure DevOps"),
             "url": _text(
                 azure.get("url").strip().rstrip("/") if isinstance(azure.get("url"), str) else azure.get("url"),
-                "Adresse Azure DevOps",
+                "Azure DevOps address",
                 limit=300,
                 pattern=azdo.URL,
-                hint="https://dev.azure.com/<organisation> ou https://<serveur>/<collection>",
+                hint="https://dev.azure.com/<organisation> or https://<server>/<collection>",
             ),
-            "project": _text(azure.get("project"), "Projet Azure DevOps", limit=64, pattern=azdo.PROJECT),
-            "pipeline": _flag(azure.get("pipeline", True), "Pipeline Azure DevOps"),
+            "project": _text(azure.get("project"), "Azure DevOps project", limit=64, pattern=azdo.PROJECT),
+            "pipeline": _flag(azure.get("pipeline", True), "Azure DevOps pipeline"),
         },
         "kube": {
             "enabled": _flag(cluster.get("enabled", False), "Kubernetes"),
             "url": _text(
                 cluster.get("url").strip().rstrip("/") if isinstance(cluster.get("url"), str) else cluster.get("url"),
-                "Adresse de l'API Kubernetes",
+                "Kubernetes API address",
                 limit=300,
                 pattern=kube.URL,
                 hint="https://<cluster>:6443",
             ),
-            "namespace": _text(cluster.get("namespace"), "Espace de noms", limit=63, pattern=kube.DNS_LABEL, hint="ex. di-apps"),
+            "namespace": _text(cluster.get("namespace"), "Namespace", limit=63, pattern=kube.DNS_LABEL, hint="e.g. di-apps"),
             "domain": _text(
                 cluster.get("domain").strip().lower() if isinstance(cluster.get("domain"), str) else cluster.get("domain"),
-                "Domaine des applications",
+                "Application domain",
                 limit=200,
                 pattern=kube.DOMAIN,
-                hint="ex. apps.kube.exemple.ch",
+                hint="e.g. apps.kube.example.com",
             ),
-            "ingress_class": _text(cluster.get("ingress_class"), "Classe d'ingress", limit=63, pattern=kube.NAME),
-            "image_auth": _text(cluster.get("image_auth"), "Secret de téléchargement des images", limit=253, pattern=kube.NAME),
-            "tls_certificate": _text(cluster.get("tls_certificate"), "Secret TLS", limit=253, pattern=kube.NAME),
+            "ingress_class": _text(cluster.get("ingress_class"), "Ingress class", limit=63, pattern=kube.NAME),
+            "image_auth": _text(cluster.get("image_auth"), "Image pull secret", limit=253, pattern=kube.NAME),
+            "tls_certificate": _text(cluster.get("tls_certificate"), "TLS secret", limit=253, pattern=kube.NAME),
         },
     }
     out["export"] = validate_export(exp)
     if out["git"]["push"] and not out["git"]["remote_template"]:
-        raise SettingsError("Push automatique : renseignez le modèle d'URL du dépôt distant.")
+        raise SettingsError("Automatic push: enter the remote repository URL template.")
     if out["jfrog"]["enabled"] and not (out["jfrog"]["registry"] and out["jfrog"]["repository"]):
-        raise SettingsError("JFrog : renseignez le registre et le dépôt Docker.")
+        raise SettingsError("JFrog: enter the registry and the Docker repository.")
     if out["azure"]["enabled"] and not (out["azure"]["url"] and out["azure"]["project"]):
-        raise SettingsError("Azure DevOps : renseignez l'adresse et le projet.")
+        raise SettingsError("Azure DevOps: enter the address and the project.")
     tokens = {
-        "git": _secret(git.get("token"), "Jeton Git"),
-        "jfrog": _secret(jfrog.get("token"), "Jeton JFrog"),
-        "azure": _secret(azure.get("token"), "Jeton Azure DevOps"),
+        "git": _secret(git.get("token"), "Git token"),
+        "jfrog": _secret(jfrog.get("token"), "JFrog token"),
+        "azure": _secret(azure.get("token"), "Azure DevOps token"),
     }
     if tokens["azure"] and not (out["azure"]["url"] and out["azure"]["project"]):
-        raise SettingsError("Jeton Azure DevOps : renseignez l'adresse et le projet.")
+        raise SettingsError("Azure DevOps token: enter the address and the project.")
     if out["kube"]["enabled"] and not (out["kube"]["url"] and out["kube"]["namespace"] and out["kube"]["domain"]):
-        raise SettingsError("Kubernetes : renseignez l'adresse de l'API, l'espace de noms et le domaine des applications.")
-    tokens["kube"] = _secret(cluster.get("token"), "Jeton Kubernetes")
+        raise SettingsError("Kubernetes: enter the API address, the namespace and the application domain.")
+    tokens["kube"] = _secret(cluster.get("token"), "Kubernetes token")
     tokens["kube_ca"] = _pem(cluster.get("ca"))
     if (tokens["kube"] or tokens["kube_ca"]) and not (out["kube"]["url"] and out["kube"]["namespace"]):
-        raise SettingsError("Jeton Kubernetes : renseignez l'adresse de l'API et l'espace de noms.")
+        raise SettingsError("Kubernetes token: enter the API address and the namespace.")
     if tokens["git"] and not (out["git"]["username"] and out["git"]["remote_template"].startswith("https://")):
-        raise SettingsError("Jeton Git : renseignez l'identifiant et une URL https:// (les URL SSH utilisent votre clé SSH).")
+        raise SettingsError("Git token: enter the username and an https:// URL (SSH URLs use your SSH key).")
     if tokens["jfrog"] and not (out["jfrog"]["registry"] and out["jfrog"]["username"]):
-        raise SettingsError("Jeton JFrog : renseignez le registre et l'identifiant.")
+        raise SettingsError("JFrog token: enter the registry and the username.")
     return out, tokens
 
 
-# --------------------------------------------------------------------------- identifiants (confiés aux outils)
+# --------------------------------------------------------------------------- credentials (handed to the tools)
 
 
 def git_credential_helper(run: Runner | None = None) -> str:
@@ -333,29 +333,29 @@ def git_credential_helper(run: Runner | None = None) -> str:
 def store_git_token(remote_template: str, username: str, token: str, run: Runner | None = None) -> tuple[bool, str]:
     run = run or run_tool
     if not shutil.which("git"):
-        return False, "Git n'est pas installé : jeton non enregistré."
+        return False, "Git is not installed: token not saved."
     if not git_credential_helper(run):
-        return False, "Aucun gestionnaire d'identifiants Git (credential.helper) : jeton non enregistré."
+        return False, "No Git credential manager (credential.helper): token not saved."
     host = urlsplit(remote_template.replace("{slug}", "x")).netloc
     request = f"protocol=https\nhost={host}\nusername={username}\npassword={token}\n\n"
     code, out = run(["git", "credential", "approve"], request, 30)
     if code != 0:
-        return False, f"Le gestionnaire d'identifiants Git a refusé le jeton : {out[:200]}"
-    return True, f"Jeton Git confié au gestionnaire d'identifiants pour {host}."
+        return False, f"The Git credential manager refused the token: {out[:200]}"
+    return True, f"Git token handed to the credential manager for {host}."
 
 
 def docker_login(registry: str, username: str, token: str, run: Runner | None = None) -> tuple[bool, str]:
     run = run or run_tool
     if not shutil.which("docker"):
-        return False, "Docker n'est pas installé : connexion JFrog impossible."
+        return False, "Docker is not installed: cannot sign in to JFrog."
     code, out = run(["docker", "login", registry, "--username", username, "--password-stdin"], token, 60)
     if code != 0:
-        return False, f"Connexion à {registry} refusée : {(out.splitlines() or ['erreur inconnue'])[-1][:200]}"
-    return True, f"Connecté à {registry} : le jeton est conservé par Docker."
+        return False, f"Sign-in to {registry} refused: {(out.splitlines() or ['unknown error'])[-1][:200]}"
+    return True, f"Signed in to {registry}: the token is kept by Docker."
 
 
 def docker_logged_in(registry: str) -> bool:
-    """Vrai si Docker a des identifiants pour ce registre (le secret lui-même n'est pas lu)."""
+    """True if Docker has credentials for this registry (the secret itself is not read)."""
     if not registry:
         return False
     config = Path(os.environ.get("DOCKER_CONFIG") or Path.home() / ".docker") / "config.json"
@@ -382,7 +382,7 @@ def image_ref(jfrog: dict[str, Any], name: str, tag: str) -> str:
     return f"{jfrog['registry']}/{jfrog['repository']}/{name}:{tag}"
 
 
-# --------------------------------------------------------------------------- stockage et accès administrateur
+# --------------------------------------------------------------------------- storage and administrator access
 
 
 def _hash(password: str, salt: bytes, iterations: int) -> bytes:
@@ -397,7 +397,7 @@ class Settings:
         self.failures = 0
         self.locked_until = 0.0
 
-    # -- lecture / écriture
+    # -- read / write
     def _raw(self) -> dict[str, Any]:
         try:
             data = json.loads(self.file.read_text(encoding="utf-8"))
@@ -412,7 +412,7 @@ class Settings:
         tmp.replace(self.file)
 
     def load(self) -> dict[str, Any]:
-        """Réglages complets (sans la section admin), valeurs par défaut comprises."""
+        """Full settings (without the admin section), default values included."""
         raw = self._raw()
         out = copy.deepcopy(DEFAULTS)
         for section, defaults in out.items():
@@ -425,7 +425,7 @@ class Settings:
         admin = self._raw().get("admin")
         return isinstance(admin, dict) and bool(admin.get("hash"))
 
-    # -- accès administrateur
+    # -- administrator access
     def _new_session(self) -> str:
         token = secrets.token_urlsafe(32)
         now = time.monotonic()
@@ -436,7 +436,7 @@ class Settings:
     @staticmethod
     def _check_password(password: Any) -> str:
         if not isinstance(password, str) or not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
-            raise SettingsError(f"Mot de passe : {MIN_PASSWORD} à {MAX_PASSWORD} caractères.")
+            raise SettingsError(f"Password: {MIN_PASSWORD} to {MAX_PASSWORD} characters.")
         return password
 
     def _set_password(self, data: dict[str, Any], password: str) -> None:
@@ -450,11 +450,11 @@ class Settings:
         }
 
     def setup(self, password: Any) -> str:
-        """Premier lancement : définit le mot de passe administrateur et ouvre une session."""
+        """First launch: sets the administrator password and opens a session."""
         password = self._check_password(password)
         with self.lock:
             if self.admin_configured():
-                raise AdminError("Le mot de passe administrateur est déjà défini : connectez-vous.")
+                raise AdminError("The administrator password is already set: sign in.")
             data = self._raw()
             self._set_password(data, password)
             self._write(data)
@@ -474,14 +474,14 @@ class Settings:
         with self.lock:
             now = time.monotonic()
             if now < self.locked_until:
-                raise AdminError(f"Trop d'essais : réessayez dans {int(self.locked_until - now) + 1} s.")
+                raise AdminError(f"Too many attempts: try again in {int(self.locked_until - now) + 1} s.")
             if not self.admin_configured():
-                raise AdminError("Aucun mot de passe administrateur : définissez-le d'abord.")
+                raise AdminError("No administrator password: set it first.")
             if not isinstance(password, str) or not self._verify(password):
                 self.failures += 1
                 if self.failures >= MAX_FAILURES:
                     self.failures, self.locked_until = 0, now + LOCKOUT_SECONDS
-                raise AdminError("Mot de passe incorrect.")
+                raise AdminError("Incorrect password.")
             self.failures = 0
             return self._new_session()
 
@@ -507,17 +507,17 @@ class Settings:
         new = self._check_password(new)
         with self.lock:
             if not isinstance(current, str) or not self._verify(current):
-                raise AdminError("Mot de passe actuel incorrect.")
+                raise AdminError("Incorrect current password.")
             data = self._raw()
             self._set_password(data, new)
             self._write(data)
             self.sessions.clear()
 
-    # -- mise à jour des réglages
+    # -- settings update
     def update(
         self, payload: Any, normalize_prefix: Callable[[str | None], str], run: Runner | None = None
     ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-        """Valide et enregistre ; confie les jetons fournis aux outils. Retourne (réglages, comptes rendus)."""
+        """Validates and saves; hands the given tokens to the tools. Returns (settings, reports)."""
         values, tokens = validate(payload, normalize_prefix)
         notes: list[dict[str, Any]] = []
         current = self.load()
@@ -532,7 +532,7 @@ class Settings:
                 azdo.save_pat(home, tokens["azure"])
                 values["azure"]["token_saved"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         elif values["azure"]["enabled"] and not azdo.has_pat(home):
-            raise SettingsError("Azure DevOps : renseignez le jeton d'accès (PAT).")
+            raise SettingsError("Azure DevOps: enter the personal access token (PAT).")
         values["kube"]["token_saved"] = current["kube"]["token_saved"]
         values["kube"]["ca_saved"] = current["kube"]["ca_saved"]
         if tokens["kube"] or tokens["kube_ca"]:
@@ -540,7 +540,7 @@ class Settings:
             token = tokens["kube"] or kube.read_token(home)
             ca = tokens["kube_ca"] or kube.read_ca(home)
             ok, message = kube.Kubernetes(cluster["url"], cluster["namespace"], token, ca).check() if token else (
-                False, "Jeton Kubernetes manquant : certificat non vérifié."
+                False, "Kubernetes token missing: certificate not checked."
             )
             notes.append({"ok": ok, "message": message})
             if ok:
@@ -552,7 +552,7 @@ class Settings:
                     kube.save_ca(home, tokens["kube_ca"])
                     cluster["ca_saved"] = stamp
         elif values["kube"]["enabled"] and not kube.read_token(home):
-            raise SettingsError("Kubernetes : renseignez le jeton du compte de service.")
+            raise SettingsError("Kubernetes: enter the service account token.")
         if tokens["git"]:
             ok, message = store_git_token(values["git"]["remote_template"], values["git"]["username"], tokens["git"], run)
             notes.append({"ok": ok, "message": message})

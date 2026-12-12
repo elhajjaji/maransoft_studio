@@ -1,80 +1,81 @@
 /* MaranSoft Studio.
-   Accueil, applications, administration et aide dans une barre latérale ; création et fiche d'une application
-   dans un atelier plein écran (une seule application à l'écran) ; sablier et journaux des agents. */
+   Home, applications, administration and help in a sidebar; creating an application and its page
+   in a full-screen workspace (one application on screen); hourglass and agent logs. */
 import { ACCENTS, initThemePicker } from "/shared/theme.js";
+import { LOCALE, t, tMsg, tn, initLangPicker, translatePage } from "/static/i18n.js";
 
 const TOKEN = document.querySelector('meta[name="studio-token"]').content;
 const $ = (id) => document.getElementById(id);
 
 const STEPS = [
-  ["L'idée", "Nom et description"],
-  ["Le modèle", "Type d'application"],
-  ["L'apparence", "Couleur et options"],
-  ["Vérifier et créer", "Récapitulatif"],
+  [t("The idea"), t("Name and description")],
+  [t("The template"), t("Application type")],
+  [t("The look"), t("Colour and options")],
+  [t("Review and create"), t("Summary")],
 ];
 const OPTIONS = [
   {
     key: "git",
-    title: "Initialiser un dépôt Git",
+    title: t("Initialise a Git repository"),
     help: () => {
       const git = state.env?.git;
-      if (git?.push) return `git init (branche ${git.branch}), origin ${git.remote}, puis commit initial et push en fin de création.`;
-      if (git?.remote) return `git init (branche ${git.branch}) et dépôt distant ${git.remote}, sans commit.`;
-      return "git init sur la branche main, sans commit.";
+      if (git?.push) return t("git init (branch {0}), origin {1}, then initial commit and push at the end of creation.", git.branch, git.remote);
+      if (git?.remote) return t("git init (branch {0}) and remote repository {1}, without commit.", git.branch, git.remote);
+      return t("git init on the main branch, without commit.");
     },
   },
-  { key: "install", title: "Installer les dépendances", help: "uv sync : prépare l'environnement .venv (1 à 2 min la première fois)." },
+  { key: "install", title: t("Install dependencies"), help: t("uv sync: prepares the .venv environment (1 to 2 min the first time).") },
   {
     key: "develop",
-    title: "Construire l'application (agent Développeur)",
+    title: t("Build the application (Developer agent)"),
     help: () =>
-      "Claude Code lit la description et les documents, puis écrit l'application : données, stockage adapté " +
-      "(SQLite ou PostgreSQL, ses propres conteneurs), API, écrans et tests, jusqu'à ce que les contrôles soient verts. " +
-      `10 à 40 min ; ${state.env?.agent?.rounds ?? 3} tours au maximum.`,
+      t("Claude Code reads the description and the documents, then writes the application: data, suitable storage ") +
+      t("(SQLite or PostgreSQL, in its own containers), API, screens and tests, until the checks are green. ") +
+      t("10 to 40 min; {0} rounds at most.", state.env?.agent?.rounds ?? 3),
   },
   {
     key: "diagnostic",
-    title: "Diagnostic Claude : extraire les erreurs",
+    title: t("Claude diagnostic: extract errors"),
     help:
-      "Relève les erreurs liées à Claude pendant la construction : refus de la politique Claude Code de l'organisation, " +
-      "authentification, accès au modèle, quotas, réseau et proxy. Rapport téléchargeable, conservé même si l'application est supprimée.",
+      t("Records Claude-related errors during the build: refusals by the organisation's Claude Code policy, ") +
+      t("authentication, model access, quotas, network and proxy. Downloadable report, kept even if the application is deleted."),
   },
-  { key: "gates", title: "Lancer les contrôles qualité", help: "ruff, mypy et pytest : vérifie que tout est vert dès le départ." },
+  { key: "gates", title: t("Run the quality checks"), help: t("ruff, mypy and pytest: checks that everything is green from the start.") },
   {
     key: "deploy",
-    title: "Déployer et tester (Docker)",
-    help: "Construit l'image, démarre l'application dans Docker et vérifie qu'elle répond : santé, interface, API.",
+    title: t("Deploy and test (Docker)"),
+    help: t("Builds the image, starts the application in Docker and checks that it responds: health, interface, API."),
   },
   {
     key: "publish",
-    title: "Publier l'image (JFrog)",
-    help: () => `Pousse l'image versionnée et « latest » vers ${state.env?.jfrog?.target || "le registre JFrog"}.`,
+    title: t("Publish the image (JFrog)"),
+    help: () => t("Pushes the versioned and “latest” image to {0}.", state.env?.jfrog?.target || t("the JFrog registry")),
   },
   {
     key: "azure",
-    title: "Publier le code dans Azure DevOps",
+    title: t("Publish the code to Azure DevOps"),
     help: () =>
-      `Crée le dépôt dans ${state.env?.azure?.target || "le projet Azure DevOps"}` +
-      (state.env?.azure?.pipeline ? ", avec son pipeline (azure-pipelines.yml)." : "."),
+      t("Creates the repository in {0}", state.env?.azure?.target || t("the Azure DevOps project")) +
+      (state.env?.azure?.pipeline ? t(", with its pipeline (azure-pipelines.yml).") : "."),
   },
   {
     key: "kube",
-    title: "Déployer dans Kubernetes",
+    title: t("Deploy to Kubernetes"),
     help: () =>
-      `Déploie l'image JFrog dans l'espace de noms ${state.env?.kube?.namespace || "du cluster"} : ` +
-      `${state.env?.kube?.example_url || "https://<nom>.<domaine>"}`,
+      t("Deploys the JFrog image to the namespace {0}: ", state.env?.kube?.namespace || t("of the cluster")) +
+      `${state.env?.kube?.example_url || t("https://<name>.<domain>")}`,
   },
 ];
 const serverMode = () => state.env?.mode === "server";
 const SERVER_OPTION = {
   git: {
-    title: "Créer le dépôt dans Forgejo",
-    help: () => `Dépôt ${state.env.server.org}/<nom> sur ${state.env.server.forgejo}, premier commit poussé sur main.`,
+    title: t("Create the repository in Forgejo"),
+    help: () => t("Repository {0}/<name> on {1}, first commit pushed to main.", state.env.server.org, state.env.server.forgejo),
   },
   deploy: {
-    title: "Publier l'image et lancer l'application",
+    title: t("Publish the image and start the application"),
     help: () =>
-      `Image publiée dans ${state.env.server.registry}/${state.env.server.org}, application en ligne sur ${state.env.server.example_url}`,
+      t("Image published to {0}/{1}, application online at {2}", state.env.server.registry, state.env.server.org, state.env.server.example_url),
   },
 };
 const optionTitle = (opt) => (serverMode() && SERVER_OPTION[opt.key]?.title) || opt.title;
@@ -82,23 +83,23 @@ const optionHelp = (opt) => {
   const help = (serverMode() && SERVER_OPTION[opt.key]?.help) || opt.help;
   return typeof help === "function" ? help() : help;
 };
-const SERVER_ONLY = new Set(["azure", "kube"]); // connexions Azure DevOps et Kubernetes : mode serveur
+const SERVER_ONLY = new Set(["azure", "kube"]); // Azure DevOps and Kubernetes connections: server mode
 const visibleOptions = () => OPTIONS.filter((o) => serverMode() || !SERVER_ONLY.has(o.key));
 
-/* Chaque étape d'une création est confiée à un « agent » : son nom et sa couleur dans le journal. */
+/* Each step of a creation is entrusted to an “agent”: its name and its colour in the log. */
 const AGENTS = {
-  scaffold: ["Architecte", "#5ea2ff"],
-  sources: ["Analyste", "#c4a3ff"],
-  git: ["Gardien Git", "#ff8a70"],
-  forge: ["Gardien Git", "#ff8a70"],
-  push: ["Gardien Git", "#ff8a70"],
-  install: ["Installateur", "#a98bff"],
-  develop: ["Développeur", "#ff6fae"],
-  diagnostic: ["Diagnostiqueur Claude", "#e0a458"],  gates: ["Contrôleur qualité", "#ffc23d"],
-  azure: ["Passeur Azure DevOps", "#6cc3ff"],
-  deploy: ["Déployeur", "#3ccf8a"],
-  publish: ["Publieur JFrog", "#7fd1c7"],
-  kube: ["Pilote Kubernetes", "#b39dff"],
+  scaffold: [t("Architect"), "#5ea2ff"],
+  sources: [t("Analyst"), "#c4a3ff"],
+  git: [t("Git Keeper"), "#ff8a70"],
+  forge: [t("Git Keeper"), "#ff8a70"],
+  push: [t("Git Keeper"), "#ff8a70"],
+  install: [t("Installer"), "#a98bff"],
+  develop: [t("Developer"), "#ff6fae"],
+  diagnostic: [t("Claude Diagnostician"), "#e0a458"],  gates: [t("Quality Controller"), "#ffc23d"],
+  azure: [t("Azure DevOps Courier"), "#6cc3ff"],
+  deploy: [t("Deployer"), "#3ccf8a"],
+  publish: [t("JFrog Publisher"), "#7fd1c7"],
+  kube: [t("Kubernetes Pilot"), "#b39dff"],
 };
 const agentOf = (key) => AGENTS[key] ?? ["MaranSoft Studio", "#a8a29a"];
 
@@ -155,10 +156,10 @@ async function api(path, { method = "GET", body, admin = false } = {}) {
   const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await res.json().catch(() => null);
   if (res.status === 401 && data?.login) {
-    window.location.href = data.login; // serveur : session expirée, retour à la connexion Forgejo
+    window.location.href = data.login; // server: session expired, back to the Forgejo sign-in
     return new Promise(() => {});
   }
-  if (!res.ok) throw Object.assign(new Error(data?.detail || `Erreur ${res.status}`), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data?.detail ? tMsg(data.detail) : t("Error {0}", res.status)), { status: res.status });
   return data;
 }
 
@@ -188,7 +189,7 @@ const store = {
   },
 };
 
-/* replaceChildren() écrirait « null » : on ignore les enfants absents. */
+/* replaceChildren() would write “null”: missing children are skipped. */
 const setChildren = (el, ...children) => el.replaceChildren(...children.flat().filter((c) => c != null && c !== false));
 const accentInfo = (value) => ACCENTS.find(([v]) => v === value) ?? ACCENTS[0];
 const code = (text) => h("code", {}, text);
@@ -207,14 +208,14 @@ const initials = (name) =>
     .join("")
     .slice(0, 2)
     .toUpperCase();
-const dateFormat = new Intl.DateTimeFormat("fr-CH", { day: "numeric", month: "long", year: "numeric" });
-const dateTimeFormat = new Intl.DateTimeFormat("fr-CH", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const dateFormat = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", year: "numeric" });
+const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const formatDate = (iso, withTime = false) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : (withTime ? dateTimeFormat : dateFormat).format(d);
 };
 
-/* Sablier animé (SVG) : signale une tâche en cours. */
+/* Animated hourglass (SVG): signals a running task. */
 function hourglass() {
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
@@ -238,7 +239,7 @@ function pill(kind, text) {
   return h("span", { class: `fs-pill ${kind}` }, kind === "run" ? hourglass() : null, text);
 }
 
-/* ---------- Markdown (sous-ensemble sûr : construit le DOM, jamais de HTML brut) ---------- */
+/* ---------- Markdown (safe subset: builds the DOM, never raw HTML) ---------- */
 
 const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/;
 
@@ -315,7 +316,7 @@ function markdown(text) {
   return root;
 }
 
-/* Même règle que le serveur : première ligne utile, sans Markdown, 240 caractères au plus. */
+/* Same rule as the server: first useful line, without Markdown, 240 characters at most. */
 function taglineFrom(text) {
   for (const line of (text || "").split("\n")) {
     const clean = line.replace(/^\s*(#{1,6}\s+|[-*+]\s+|>\s*|\d+[.)]\s+)/, "").replace(/[*_`]+/g, "").replace(/\s+/g, " ").trim();
@@ -324,7 +325,7 @@ function taglineFrom(text) {
   return "";
 }
 
-/* Éditeur de description : bascule Écrire / Aperçu. */
+/* Description editor: Write / Preview toggle. */
 function mdToggle(textarea, previewBox, writeBtn, showBtn) {
   const show = (preview) => {
     writeBtn.setAttribute("aria-pressed", String(!preview));
@@ -333,7 +334,7 @@ function mdToggle(textarea, previewBox, writeBtn, showBtn) {
     previewBox.hidden = !preview;
     if (preview) {
       const text = textarea.value.trim();
-      previewBox.replaceChildren(text ? markdown(text) : h("p", { class: "muted" }, "Rien à afficher pour l'instant."));
+      previewBox.replaceChildren(text ? markdown(text) : h("p", { class: "muted" }, t("Nothing to show yet.")));
     } else textarea.focus();
   };
   writeBtn.addEventListener("click", () => show(false));
@@ -341,9 +342,9 @@ function mdToggle(textarea, previewBox, writeBtn, showBtn) {
   return show;
 }
 
-/* ---------- Agent Rédacteur (skill description-besoin) : propose, l'auteur décide ---------- */
+/* ---------- Writer agent (description-besoin skill): it proposes, the author decides ---------- */
 
-const KIND_LABELS = { origine: "Version d'origine", ajout: "Ajout", suppression: "Suppression", correction: "Correction", amelioration: "Amélioration", revision: "Révision complète" };
+const KIND_LABELS = { origine: t("Original version"), ajout: t("Addition"), suppression: t("Removal"), correction: t("Correction"), amelioration: t("Improvement"), revision: t("Full revision") };
 
 function assistBox({ task, label, getText, getContext = () => "", getDocuments = () => ({}), onUse }) {
   const panel = h("div", { class: "fs-assist", hidden: true, "aria-live": "polite" });
@@ -351,18 +352,18 @@ function assistBox({ task, label, getText, getContext = () => "", getDocuments =
   const agent = state.env.agent || {};
   if (!agent.ready) {
     button.disabled = true;
-    button.title = agent.why || "Agent Rédacteur indisponible.";
+    button.title = agent.why || t("Writer agent unavailable.");
   }
   button.addEventListener("click", async () => {
     const text = getText().trim();
     const refs = getDocuments();
     if (!text && !refs.documents?.length && !refs.app) {
-      toast("Écrivez quelques lignes ou joignez un document : l'agent Rédacteur part de là.", true);
+      toast(t("Write a few lines or attach a document: the Writer agent starts from there."), true);
       return;
     }
     button.disabled = true;
     panel.hidden = false;
-    panel.replaceChildren(h("p", { class: "fs-assist-wait" }, hourglass(), " L'agent Rédacteur relit votre texte avec le skill « description-besoin »… (30 s à 2 min)"));
+    panel.replaceChildren(h("p", { class: "fs-assist-wait" }, hourglass(), t(" The Writer agent is reviewing your text with the “description-besoin” skill… (30 s to 2 min)")));
     try {
       const current = typeof task === "function" ? task() : task;
       const result = await api("/api/brief-assist", { method: "POST", body: { task: current, text, context: getContext(), ...refs } });
@@ -371,24 +372,24 @@ function assistBox({ task, label, getText, getContext = () => "", getDocuments =
         h(
           "div",
           { class: "fs-assist-head" },
-          h("b", {}, "Proposition de l'agent Rédacteur"),
-          kind && current === "demande" ? h("span", { class: "fs-pill" }, `type suggéré : ${KIND_LABELS[kind]}`) : null,
+          h("b", {}, t("Writer agent's proposal")),
+          kind && current === "demande" ? h("span", { class: "fs-pill" }, t("suggested type: {0}", KIND_LABELS[kind])) : null,
         ),
         result.documents?.length || result.skipped?.length
           ? h(
               "p",
               { class: "hint" },
-              result.documents?.length ? `Documents lus : ${result.documents.join(", ")}.` : "",
-              result.skipped?.length ? ` Sans texte exploitable (image, PDF scanné) : ${result.skipped.join(", ")}.` : "",
+              result.documents?.length ? t("Documents read: {0}.", result.documents.join(", ")) : "",
+              result.skipped?.length ? t(" No usable text (image, scanned PDF): {0}.", result.skipped.join(", ")) : "",
             )
           : null,
         h("div", { class: "fs-md fs-assist-text" }, markdown(result.text)),
-        result.notes ? h("div", { class: "fs-assist-notes" }, h("b", {}, "Notes et questions"), h("div", { class: "fs-md fs-md-sm" }, markdown(result.notes))) : null,
+        result.notes ? h("div", { class: "fs-assist-notes" }, h("b", {}, t("Notes and questions")), h("div", { class: "fs-md fs-md-sm" }, markdown(result.notes))) : null,
         h(
           "div",
           { class: "btns" },
-          h("button", { class: "btn main", type: "button", onclick: () => { onUse(result.text, kind); panel.hidden = true; toast("Proposition reprise : relisez, ajustez puis enregistrez."); } }, "Utiliser cette proposition"),
-          h("button", { class: "btn", type: "button", onclick: () => { panel.hidden = true; } }, "Ignorer"),
+          h("button", { class: "btn main", type: "button", onclick: () => { onUse(result.text, kind); panel.hidden = true; toast(t("Proposal applied: review, adjust, then save.")); } }, t("Use this proposal")),
+          h("button", { class: "btn", type: "button", onclick: () => { panel.hidden = true; } }, t("Dismiss")),
         ),
       );
     } catch (err) {
@@ -400,7 +401,7 @@ function assistBox({ task, label, getText, getContext = () => "", getDocuments =
   return { button, panel };
 }
 
-/* ---------- Journal des agents : vue réutilisée (création, fiche, tiroir) ---------- */
+/* ---------- Agent log: reusable view (creation, application page, drawer) ---------- */
 
 class RunView {
   constructor({ compact = false } = {}) {
@@ -413,9 +414,9 @@ class RunView {
     this.headSub = h("small", { class: "muted" });
     this.pct = h("span", { class: "fs-pct" });
     this.bar = h("i");
-    this.agents = h("div", { class: "fs-agents", role: "group", "aria-label": "Agents : cliquez pour filtrer le journal" });
-    this.viewLabel = h("span", {}, "tous les agents");
-    this.allBtn = h("button", { class: "fs-linkbtn", type: "button", hidden: true, onclick: () => this.setView("all") }, "tout afficher");
+    this.agents = h("div", { class: "fs-agents", role: "group", "aria-label": t("Agents: click to filter the log") });
+    this.viewLabel = h("span", {}, t("all agents"));
+    this.allBtn = h("button", { class: "fs-linkbtn", type: "button", hidden: true, onclick: () => this.setView("all") }, t("show all"));
     this.followBox = h("input", {
       type: "checkbox",
       checked: true,
@@ -424,7 +425,7 @@ class RunView {
         if (this.follow) this.pre.scrollTop = this.pre.scrollHeight;
       },
     });
-    this.pre = h("pre", { class: "fs-log", tabindex: "0", "aria-label": "Journal" });
+    this.pre = h("pre", { class: "fs-log", tabindex: "0", "aria-label": t("Log") });
     this.el = h(
       "div",
       { class: compact ? "fs-run compact" : "fs-run" },
@@ -434,7 +435,7 @@ class RunView {
       h(
         "div",
         { class: "fs-console" },
-        h("div", { class: "fs-console-head" }, h("b", {}, "Journal"), " · ", this.viewLabel, this.allBtn, h("label", {}, this.followBox, " suivre")),
+        h("div", { class: "fs-console-head" }, h("b", {}, t("Log")), " · ", this.viewLabel, this.allBtn, h("label", {}, this.followBox, t(" follow"))),
         this.pre,
       ),
     );
@@ -455,11 +456,11 @@ class RunView {
     this.pct.textContent = `${job.percent ?? 0} %`;
     if (running) {
       this.headIco.replaceChildren(hourglass());
-      this.headText.textContent = current ? `${agentOf(current.key)[0]} : ${current.label.toLowerCase()}…` : "Préparation…";
-      this.headSub.textContent = "Vous pouvez quitter cette page : la tâche continue et le sablier reste visible.";
+      this.headText.textContent = current ? `${agentOf(current.key)[0]}: ${tMsg(current.label).toLowerCase()}…` : t("Preparing…");
+      this.headSub.textContent = t("You can leave this page: the task continues and the hourglass stays visible.");
     } else {
       this.headIco.replaceChildren(h("span", { class: `fs-endico ${job.status}` }, STATUS_ICON[job.status] ?? "✓"));
-      this.headText.textContent = { ok: "Terminé", warn: "Terminé, avec des points à vérifier", fail: "Échec" }[job.status] ?? "Terminé";
+      this.headText.textContent = { ok: t("Done"), warn: t("Done, with points to check"), fail: t("Failed") }[job.status] ?? t("Done");
       this.headSub.textContent = job.error || "";
     }
     this.agents.replaceChildren(
@@ -472,17 +473,17 @@ class RunView {
             type: "button",
             class: `fs-agent ${cls}`,
             "aria-pressed": String(this.view === step.key),
-            title: step.detail || step.label,
+            title: tMsg(step.detail || step.label),
             onclick: () => this.setView(this.view === step.key ? "all" : step.key),
           },
           h("b", {}, step.status === "running" ? hourglass() : h("i", { class: "fs-agent-dot", style: { background: color } }), name,
             STATUS_ICON[step.status] ? h("span", { class: "fs-agent-st" }, STATUS_ICON[step.status]) : null),
-          h("span", {}, step.detail || step.label),
+          h("span", {}, tMsg(step.detail || step.label)),
         );
       }),
     );
     const step = this.view === "all" ? null : job.steps.find((s) => s.key === this.view);
-    this.viewLabel.textContent = step ? `${agentOf(step.key)[0]} (${step.label})` : "tous les agents";
+    this.viewLabel.textContent = step ? `${agentOf(step.key)[0]} (${tMsg(step.label)})` : t("all agents");
     this.allBtn.hidden = !step;
     const entries = (job.entries ?? []).filter((e) => this.view === "all" || e.step === this.view);
     if (entries.length !== this.rendered || !running) {
@@ -490,7 +491,7 @@ class RunView {
       this.pre.replaceChildren(
         ...entries.map((e, n) => {
           const [name, color] = agentOf(e.step);
-          const kind = /^(Erreur|FAIL|✕)|\bFAIL\b/.test(e.text) ? "err" : /^\s*(OK\b|✓)/.test(e.text) ? "ok" : /^\$ /.test(e.text) ? "cmd" : "";
+          const kind = /^(Error|Erreur|FAIL|✕)|\bFAIL\b/.test(e.text) ? "err" : /^\s*(OK\b|✓)/.test(e.text) ? "ok" : /^\$ /.test(e.text) ? "cmd" : "";
           return h(
             "span",
             { class: n === entries.length - 1 && running ? "fs-line cur" : "fs-line" },
@@ -501,13 +502,13 @@ class RunView {
           );
         }),
       );
-      if (!entries.length) this.pre.append(h("span", { class: "t" }, running ? "En attente des premières lignes…" : "Aucune ligne pour cet agent."));
+      if (!entries.length) this.pre.append(h("span", { class: "t" }, running ? t("Waiting for the first lines…") : t("No lines for this agent.")));
       if (this.follow) this.pre.scrollTop = this.pre.scrollHeight;
     }
   }
 }
 
-/* ---------- étapes de la création ---------- */
+/* ---------- creation steps ---------- */
 
 function renderSteps() {
   $("steps").replaceChildren(
@@ -526,7 +527,7 @@ function renderSteps() {
             onclick: () => goTo(index),
           },
           h("span", { class: "n", "aria-hidden": "true" }, done ? "✓" : index + 1),
-          h("span", { class: "sr-only" }, `Étape ${index + 1} : `),
+          h("span", { class: "sr-only" }, t("Step {0}: ", index + 1)),
           h("span", { class: "t" }, label, h("small", {}, sub)),
         ),
       );
@@ -539,7 +540,7 @@ function goTo(index, focus = true) {
   state.maxStep = Math.max(state.maxStep, index);
   for (const panel of document.querySelectorAll(".panel")) panel.hidden = Number(panel.dataset.step) !== index;
   showError("");
-  if (index === 2) renderOptions(); // l'agent Développeur dépend de la description saisie à l'étape 1
+  if (index === 2) renderOptions(); // the Developer agent depends on the description entered in step 1
   if (index === 3) renderRecap();
   renderSteps();
   renderFooter();
@@ -555,39 +556,39 @@ function renderStageTitle() {
   const job = state.job;
   if (job && state.step === 3) {
     $("wiz-title").textContent =
-      job.status === "running" ? "Création en cours" : { ok: "Application créée", warn: "Application créée", fail: "La création a échoué", cancelled: "Génération interrompue" }[job.status];
+      job.status === "running" ? t("Creating") : { ok: t("Application created"), warn: t("Application created"), fail: t("Creation failed"), cancelled: t("Generation stopped") }[job.status];
     $("wiz-lead").textContent =
       job.status === "running"
-        ? "Les agents travaillent l'un après l'autre ; cliquez sur un agent pour lire son journal. Vous pouvez lancer une autre application en parallèle."
+        ? t("The agents work one after the other; click an agent to read its log. You can start another application in parallel.")
         : "";
     return;
   }
   $("wiz-title").textContent = STEPS[state.step][0];
-  $("wiz-lead").textContent = `Étape ${state.step + 1} sur ${STEPS.length} · ${STEPS[state.step][1]}`;
+  $("wiz-lead").textContent = t("Step {0} of {1} · {2}", state.step + 1, STEPS.length, STEPS[state.step][1]);
 }
 
 function renderFooter() {
   const done = Boolean(state.job) && state.job.status !== "running";
-  const running = state.job?.status === "running"; // la tâche continue côté serveur : on peut en lancer une autre
+  const running = state.job?.status === "running"; // the task continues on the server: another one can be started
   $("back").disabled = state.step === 0 || state.creating;
   $("back").hidden = done || state.creating;
   const next = $("next");
   next.disabled = state.creating && !running;
-  if (state.step < 3) next.textContent = "Continuer →";
-  else if (done) next.textContent = "＋ Créer une autre application";
-  else if (running) next.textContent = "＋ Lancer une autre application en parallèle";
-  else next.textContent = state.creating ? "Création en cours…" : "Créer l'application";
+  if (state.step < 3) next.textContent = t("Continue →");
+  else if (done) next.textContent = t("＋ Create another application");
+  else if (running) next.textContent = t("＋ Start another application in parallel");
+  else next.textContent = state.creating ? t("Creating…") : t("Create the application");
   $("foot-hint").hidden = state.step === 3;
   let stop = $("job-cancel");
   if (!stop) {
-    stop = h("button", { class: "btn danger", type: "button", id: "job-cancel", onclick: () => cancelJob(state.job) }, "Interrompre et tout supprimer");
+    stop = h("button", { class: "btn danger", type: "button", id: "job-cancel", onclick: () => cancelJob(state.job) }, t("Stop and delete everything"));
     next.before(stop);
   }
   stop.hidden = !(running && state.step === 3);
   stop.disabled = Boolean(state.job?.cancelling);
 }
 
-/* Rapport du diagnostic Claude (option de génération) : téléchargé en Markdown. */
+/* Claude diagnostic report (generation option): downloaded as Markdown. */
 async function downloadDiagnostic(job) {
   try {
     const resp = await fetch(`/api/jobs/${job.id}/diagnostic`, { headers: { "X-Studio-Token": TOKEN } });
@@ -599,7 +600,7 @@ async function downloadDiagnostic(job) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   } catch (err) {
-    toast(`Rapport indisponible : ${err.message}`, true);
+    toast(t("Report unavailable: {0}", err.message), true);
   }
 }
 
@@ -608,33 +609,33 @@ function diagnosticBlock(job) {
   if (!diag) return null;
   const total = Object.values(diag.counts || {}).reduce((a, b) => a + b, 0);
   const text = !total
-    ? "Diagnostic Claude : aucune erreur liée à Claude."
+    ? t("Claude diagnostic: no Claude-related errors.")
     : diag.blocking
-      ? `Diagnostic Claude : ${diag.blocking} erreur(s) indiquent un blocage probable au niveau de l'institution.`
-      : `Diagnostic Claude : ${total} erreur(s) relevée(s), sans blocage de l'institution.`;
+      ? t("Claude diagnostic: {0} error(s) point to a probable block at the organisation level.", diag.blocking)
+      : t("Claude diagnostic: {0} error(s) found, with no block at the organisation level.", total);
   return h(
     "div",
     { class: "btns" },
     h("span", { class: diag.blocking ? "fs-purge-warn" : "muted" }, text),
-    h("button", { class: "btn", type: "button", onclick: () => downloadDiagnostic(job) }, "Télécharger le rapport"),
+    h("button", { class: "btn", type: "button", onclick: () => downloadDiagnostic(job) }, t("Download the report")),
   );
 }
 
-/* Interrompre une génération : le serveur arrête l'étape en cours puis supprime tout ce qui a été construit. */
+/* Stopping a generation: the server stops the current step, then deletes everything that was built. */
 async function cancelJob(job) {
   if (!job || job.status !== "running") return;
   const ok = window.confirm(
-    `Interrompre la génération de « ${job.name} » ?\n\nTout ce qui a déjà été construit sera supprimé : code, dépôt git, conteneurs, image Docker et données.`,
+    t("Stop generating “{0}”?\n\nEverything already built will be deleted: code, git repository, containers, Docker image and data.", job.name),
   );
   if (!ok) return;
   job.cancelling = true;
   if (job === state.job) renderFooter();
   try {
     await api(`/api/jobs/${job.id}/cancel`, { method: "POST", body: {} });
-    toast(`Interruption de « ${job.name} » : arrêt puis suppression en cours…`);
+    toast(t("Stopping “{0}”: stopping, then deleting…", job.name));
   } catch (err) {
     job.cancelling = false;
-    toast(`Interruption impossible : ${err.message}`, true);
+    toast(t("Cannot stop: {0}", err.message), true);
   }
   if (job === state.job) renderFooter();
   pollTasks();
@@ -645,13 +646,13 @@ function showError(message) {
   $("wizard-error").hidden = !message;
 }
 
-/* ---------- étape 1 : nom, description et dossier ---------- */
+/* ---------- step 1: name, description and folder ---------- */
 
 const runCheck = debounce(checkName, 220);
 
-/* Dossier de l'application = <dossier de base>\<nom technique>. Le nom technique est recalculé à chaque
-   changement du nom (ex. « Application de gestion des frais » → ael_gestion_frais) ; un chemin retouché à la
-   main est vérifié tel quel, et son dossier de base devient la base des prochains calculs. */
+/* Application folder = <base folder>\<technical name>. The technical name is recomputed on every
+   name change (e.g. “Expense management application” → ael_expense_management); a path edited by
+   hand is checked as is, and its base folder becomes the base for later computations. */
 const splitFolder = (path) => {
   const clean = path.trim().replace(/[\\/]+$/, "");
   const cut = Math.max(clean.lastIndexOf("\\"), clean.lastIndexOf("/"));
@@ -695,33 +696,33 @@ function renderCheck() {
   $("parent").removeAttribute("aria-invalid");
   if (!check) {
     box.className = "check";
-    box.replaceChildren(h("span", { class: "muted" }, "Le dossier et le package Python sont déduits du nom."));
+    box.replaceChildren(h("span", { class: "muted" }, t("The folder and the Python package are derived from the name.")));
     return;
   }
   if (check.ok) {
     box.className = "check ok";
-    box.replaceChildren("✓ Nom technique ", code(check.tech), " · dossier ", code(check.dest),
-      ...(check.message.includes("sera créé") ? [h("span", { class: "muted" }, ` · ${check.message.replace("Nom disponible. ", "")}`)] : []));
+    box.replaceChildren(t("✓ Technical name "), code(check.tech), t(" · folder "), code(check.dest),
+      ...(check.message.includes("will be created") ? [h("span", { class: "muted" }, ` · ${tMsg(check.message.replace("Name available. ", ""))}`)] : []));
   } else {
     box.className = "check err";
     $(check.field === "parent" ? "parent" : "name").setAttribute("aria-invalid", "true");
-    box.replaceChildren(`✕ ${check.message}`);
+    box.replaceChildren(`✕ ${tMsg(check.message)}`);
   }
 }
 
-/* ---------- documents de cadrage ---------- */
+/* ---------- reference documents ---------- */
 
-const STATUS_LABEL = { ok: "lu", partiel: "lu en partie", "a-lire": "pour l'agent", wait: "lecture…" };
-const sizeFormat = new Intl.NumberFormat("fr-CH", { maximumFractionDigits: 1 });
-const formatSize = (bytes) => (bytes < 1024 * 1024 ? `${sizeFormat.format(bytes / 1024)} Ko` : `${sizeFormat.format(bytes / 1048576)} Mo`);
+const STATUS_LABEL = { ok: t("read"), partiel: t("partly read"), "a-lire": t("for the agent"), wait: t("reading…") };
+const sizeFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
+const formatSize = (bytes) => (bytes < 1024 * 1024 ? t("{0} KB", sizeFormat.format(bytes / 1024)) : t("{0} MB", sizeFormat.format(bytes / 1048576)));
 
 function renderDocs() {
   $("docs").replaceChildren(
     ...state.docs.map((doc) => {
       const ext = doc.source.includes(".") ? doc.source.split(".").pop().slice(0, 4) : "?";
       const meta = doc.pending
-        ? `${formatSize(doc.size)} · analyse du contenu…`
-        : [formatSize(doc.size), doc.words ? `${doc.words.toLocaleString("fr-CH")} mots` : null, doc.note || doc.title]
+        ? t("{0} · analysing the content…", formatSize(doc.size))
+        : [formatSize(doc.size), doc.words ? t("{0} words", doc.words.toLocaleString(LOCALE)) : null, doc.note || doc.title]
             .filter(Boolean)
             .join(" · ");
       return h(
@@ -732,7 +733,7 @@ function renderDocs() {
         h("small", {}, h("span", { class: `badge ${doc.pending ? "wait" : doc.status}` }, STATUS_LABEL[doc.pending ? "wait" : doc.status]), meta),
         doc.pending
           ? null
-          : h("button", { class: "round", type: "button", "aria-label": `Retirer ${doc.source}`, title: "Retirer", onclick: () => removeDoc(doc) }, "✕"),
+          : h("button", { class: "round", type: "button", "aria-label": t("Remove {0}", doc.source), title: t("Remove"), onclick: () => removeDoc(doc) }, "✕"),
       );
     }),
   );
@@ -746,7 +747,7 @@ async function postUpload(file) {
     body: file,
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.detail || `Erreur ${res.status}`);
+  if (!res.ok) throw new Error(data?.detail ? tMsg(data.detail) : t("Error {0}", res.status));
   return data;
 }
 
@@ -761,7 +762,7 @@ async function uploadFiles(files) {
       applySuggestion(data);
     } catch (err) {
       state.docs = state.docs.filter((d) => d !== local);
-      toast(`« ${file.name} » : ${err.message}`, true);
+      toast(t("“{0}”: {1}", file.name, err.message), true);
     }
     renderDocs();
   }
@@ -771,16 +772,16 @@ function applySuggestion(doc) {
   const filled = [];
   if (!$("name").value.trim() && doc.suggest?.name) {
     $("name").value = doc.suggest.name;
-    filled.push("le nom");
+    filled.push(t("the name"));
     runCheck();
   }
   if (!$("desc").value.trim() && doc.suggest?.description) {
     $("desc").value = doc.suggest.description.slice(0, 240);
-    $("desc").dataset.auto = "1"; // provisoire : la description, dès qu'elle est saisie, donne l'accroche
+    $("desc").dataset.auto = "1"; // provisional: once the description is entered, it provides the tagline
     $("desc-count").textContent = String($("desc").value.length);
-    filled.push("l'accroche");
+    filled.push(t("the tagline"));
   }
-  if (filled.length) toast(`${filled.join(" et ")} proposé${filled.length > 1 ? "s" : ""} à partir de « ${doc.source} » : modifiable.`);
+  if (filled.length) toast(tn(filled.length, "{0} suggested from “{1}”: editable.", "{0} suggested from “{1}”: editable.", filled.join(t(" and ")), doc.source));
   renderWsTitle();
 }
 
@@ -790,7 +791,7 @@ async function removeDoc(doc) {
   try {
     await api(`/api/uploads/${doc.id}/remove`, { method: "POST", body: {} });
   } catch {
-    /* sans conséquence : le dépôt temporaire est supprimé à l'arrêt du Studio */
+    /* harmless: the temporary upload is deleted when the Studio stops */
   }
 }
 
@@ -810,7 +811,7 @@ $("drop").addEventListener("drop", (event) => {
   uploadFiles([...event.dataTransfer.files]);
 });
 
-/* ---------- étape 2 : modèle ---------- */
+/* ---------- step 2: template ---------- */
 
 function renderTemplates() {
   const cards = state.templates.map((tpl) =>
@@ -828,7 +829,7 @@ function renderTemplates() {
         },
       }),
       h("span", { class: "tick", "aria-hidden": "true" }, "✓"),
-      tpl.recommended ? h("span", { class: "badge" }, "Recommandé") : null,
+      tpl.recommended ? h("span", { class: "badge" }, t("Recommended")) : null,
       h("strong", {}, tpl.title),
       h("p", {}, tpl.summary),
       tpl.features.length ? h("ul", {}, tpl.features.map((f) => h("li", {}, f))) : null,
@@ -837,19 +838,19 @@ function renderTemplates() {
   const other = h(
     "div",
     { class: "tpl info" },
-    h("strong", {}, "Autre stack ?"),
+    h("strong", {}, t("Another stack?")),
     h(
       "p",
       {},
-      "Node, Go, .NET, outil en ligne de commande… Dans Claude Code, lancez ",
+      t("Node, Go, .NET, command-line tool… In Claude Code, run "),
       code("/app-harness:new-app"),
-      " en décrivant la stack voulue : hooks qualité, agents et cycle de développement s'adaptent.",
+      t(" describing the stack you want: quality hooks, agents and the development cycle adapt."),
     ),
   );
   $("templates").replaceChildren(...cards, other);
 }
 
-/* ---------- étape 3 : couleur et options ---------- */
+/* ---------- step 3: colour and options ---------- */
 
 function renderAccents() {
   $("accents").replaceChildren(
@@ -867,7 +868,7 @@ function renderAccents() {
           onclick: () => selectAccent(value, true),
         },
         h("i", { "aria-hidden": "true" }),
-        label,
+        t(label),
       ),
     ),
   );
@@ -892,41 +893,41 @@ $("accents").addEventListener("keydown", (event) => {
 function optionAvailability(key) {
   const tools = state.env?.tools;
   if (!tools) return { ok: true };
-  if (key === "git" && !tools.git.ok) return { ok: false, why: "Git n'est pas installé sur ce poste." };
-  if ((key === "install" || key === "gates") && !tools.uv.ok) return { ok: false, why: "uv n'est pas installé sur ce poste." };
-  if (key === "gates" && !state.options.install) return { ok: false, why: "Nécessite l'installation des dépendances." };
+  if (key === "git" && !tools.git.ok) return { ok: false, why: t("Git is not installed on this computer.") };
+  if ((key === "install" || key === "gates") && !tools.uv.ok) return { ok: false, why: t("uv is not installed on this computer.") };
+  if (key === "gates" && !state.options.install) return { ok: false, why: t("Requires installing the dependencies.") };
   if (key === "develop") {
-    if (!state.env.agent?.ready) return { ok: false, why: state.env.agent?.why || "Agent Développeur indisponible." };
+    if (!state.env.agent?.ready) return { ok: false, why: state.env.agent?.why || t("Developer agent unavailable.") };
     if (!$("brief").value.trim() && !state.docs.length) {
-      return { ok: false, why: "Décrivez l'application à l'étape 1 (ou joignez un document) : c'est ce que l'agent construit." };
+      return { ok: false, why: t("Describe the application in step 1 (or attach a document): that is what the agent builds.") };
     }
   }
   if (key === "diagnostic" && !(optionAvailability("develop").ok && state.options.develop)) {
-    return { ok: false, why: "Nécessite l'option « Construire l'application (agent Développeur) » : le diagnostic porte sur ses échanges avec Claude." };
+    return { ok: false, why: t("Requires the “Build the application (Developer agent)” option: the diagnostic covers its exchanges with Claude.") };
   }
-  if (key === "deploy" && !tools.docker.ok) return { ok: false, why: "Docker n'est pas installé sur ce poste." };
-  if (key === "deploy" && !tools.docker.running) return { ok: false, why: "Docker Desktop est arrêté : démarrez-le puis « Actualiser »." };
-  if (key === "deploy" && (!tools.uv.ok || !state.options.install)) return { ok: false, why: "Nécessite l'installation des dépendances." };
+  if (key === "deploy" && !tools.docker.ok) return { ok: false, why: t("Docker is not installed on this computer.") };
+  if (key === "deploy" && !tools.docker.running) return { ok: false, why: t("Docker Desktop is stopped: start it, then “Refresh”.") };
+  if (key === "deploy" && (!tools.uv.ok || !state.options.install)) return { ok: false, why: t("Requires installing the dependencies.") };
   if (key === "azure") {
     const azure = state.env.azure;
-    if (!azure?.enabled) return { ok: false, why: "Azure DevOps n'est pas configuré : voir « Connexions »." };
-    if (!azure.ready) return { ok: false, why: "Jeton Azure DevOps manquant : enregistrez-le dans « Connexions »." };
+    if (!azure?.enabled) return { ok: false, why: t("Azure DevOps is not configured: see “Connections”.") };
+    if (!azure.ready) return { ok: false, why: t("Azure DevOps token missing: save it in “Connections”.") };
   }
   if (key === "kube") {
     const cluster = state.env.kube;
-    if (!cluster?.enabled) return { ok: false, why: "Kubernetes n'est pas configuré : voir « Connexions »." };
-    if (!cluster.ready) return { ok: false, why: "Jeton Kubernetes manquant : enregistrez-le dans « Connexions »." };
+    if (!cluster?.enabled) return { ok: false, why: t("Kubernetes is not configured: see “Connections”.") };
+    if (!cluster.ready) return { ok: false, why: t("Kubernetes token missing: save it in “Connections”.") };
     if (!optionAvailability("publish").ok || !state.options.publish) {
-      return { ok: false, why: "Nécessite l'option « Publier l'image (JFrog) » : le cluster télécharge l'image depuis JFrog." };
+      return { ok: false, why: t("Requires the “Publish the image (JFrog)” option: the cluster pulls the image from JFrog.") };
     }
   }
   if (key === "publish") {
     const jfrog = state.env.jfrog;
-    if (!jfrog?.enabled) return { ok: false, why: "JFrog n'est pas configuré : voir « Connexions »." };
-    if (!tools.docker.running) return { ok: false, why: "Docker Desktop est arrêté : démarrez-le puis « Actualiser »." };
-    if (!tools.uv.ok || !state.options.install) return { ok: false, why: "Nécessite l'installation des dépendances." };
+    if (!jfrog?.enabled) return { ok: false, why: t("JFrog is not configured: see “Connections”.") };
+    if (!tools.docker.running) return { ok: false, why: t("Docker Desktop is stopped: start it, then “Refresh”.") };
+    if (!tools.uv.ok || !state.options.install) return { ok: false, why: t("Requires installing the dependencies.") };
     if (!jfrog.ready) {
-      return { ok: false, why: `Docker n'est pas connecté à ${jfrog.target.split("/")[0]} : enregistrez le jeton dans « Connexions ».` };
+      return { ok: false, why: t("Docker is not signed in to {0}: save the token in “Connections”.", jfrog.target.split("/")[0]) };
     }
   }
   return { ok: true };
@@ -965,13 +966,13 @@ function effectiveOptions() {
   return Object.fromEntries(OPTIONS.map(({ key }) => [key, optionAvailability(key).ok && state.options[key]]));
 }
 
-/* ---------- préfixe Docker ---------- */
+/* ---------- Docker prefix ---------- */
 
 const DOCKER_PREFIX = /^[a-z0-9](?:[a-z0-9-]{0,18}[a-z0-9])?$/;
 const dockerPrefix = () => $("docker-prefix").value.trim().toLowerCase().replace(/^-+|-+$/g, "");
 
 function dockerName() {
-  const slug = state.check?.slug ?? "<nom>";
+  const slug = state.check?.slug ?? t("<name>");
   const prefix = dockerPrefix();
   return !prefix || slug === prefix || slug.startsWith(`${prefix}-`) ? slug : `${prefix}-${slug}`;
 }
@@ -980,51 +981,51 @@ function renderDocker() {
   const input = $("docker-prefix");
   const prefix = dockerPrefix();
   const valid = !prefix || DOCKER_PREFIX.test(prefix);
-  input.setCustomValidity(valid ? "" : "invalide");
+  input.setCustomValidity(valid ? "" : t("invalid"));
   input.setAttribute("aria-invalid", String(!valid));
   $("docker-hint").replaceChildren(
     valid
-      ? h("span", {}, "Projet Compose, conteneurs et image : ", code(dockerName()), prefix ? "" : " (sans préfixe)")
-      : "Lettres minuscules, chiffres et tirets uniquement, 20 caractères au maximum.",
+      ? h("span", {}, t("Compose project, containers and image: "), code(dockerName()), prefix ? "" : t(" (no prefix)"))
+      : t("Lowercase letters, digits and hyphens only, 20 characters at most."),
   );
   return valid;
 }
 
-/* ---------- aperçu (atelier) ---------- */
+/* ---------- preview (workspace) ---------- */
 
-/* Accroche saisie ; sinon celle de la description. Une accroche tirée d'un document cède la place à la description. */
+/* Tagline entered; otherwise the description's. A tagline taken from a document gives way to the description. */
 const typedTagline = () => ($("desc").dataset.auto && $("brief").value.trim() ? "" : $("desc").value.trim());
 const tagline = () => typedTagline() || taglineFrom($("brief").value);
 
 function renderPreview() {
-  if (state.route.name === "app") return; // l'aperçu montre alors l'application ouverte
+  if (state.route.name === "app") return; // the preview then shows the open application
   const name = $("name").value.trim();
-  $("pv-name").textContent = name || "Mon application";
+  $("pv-name").textContent = name || t("My application");
   $("pv-desc").textContent = tagline() || state.env?.default_description || "";
   $("preview").dataset.accent = state.accent;
-  const tpl = state.templates.find((t) => t.id === state.template);
-  const pending = () => h("span", { class: "muted" }, "à définir");
+  const tpl = state.templates.find((x) => x.id === state.template);
+  const pending = () => h("span", { class: "muted" }, t("to be defined"));
   const lines = $("brief").value.trim() ? $("brief").value.trim().split("\n").length : 0;
   const facts = [
-    [serverMode() ? "Dépôt" : "Dossier", state.check?.dest ? code(serverMode() ? `${state.env.server.org}/${state.check.slug}` : state.check.dest) : pending()],
-    ["Modèle", tpl ? tpl.title : state.template],
-    ["Bandeau", accentInfo(state.accent)[1]],
+    [serverMode() ? t("Repository") : t("Folder"), state.check?.dest ? code(serverMode() ? `${state.env.server.org}/${state.check.slug}` : state.check.dest) : pending()],
+    [t("Template"), tpl ? tpl.title : state.template],
+    [t("Banner"), t(accentInfo(state.accent)[1])],
     ["Docker", state.check?.slug ? code(dockerName()) : pending()],
-    ["Description", lines ? `${lines} ligne${lines > 1 ? "s" : ""}` : h("span", { class: "muted" }, "à écrire")],
-    ["Documents", state.docs.length ? `${state.docs.length} (lus par l'agent)` : h("span", { class: "muted" }, "aucun")],
+    [t("Description"), lines ? tn(lines, "{0} line", "{0} lines", lines) : h("span", { class: "muted" }, t("to be written"))],
+    [t("Documents"), state.docs.length ? t("{0} (read by the agent)", state.docs.length) : h("span", { class: "muted" }, t("none"))],
   ];
   $("pv-facts").replaceChildren(...facts.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
   renderDocker();
 }
 
 function renderWsTitle() {
-  if (state.route.name !== "nouvelle") return;
-  $("ws-title").textContent = $("name").value.trim() || "Nouvelle application";
+  if (state.route.name !== "new") return;
+  $("ws-title").textContent = $("name").value.trim() || t("New application");
   $("ws-dot").dataset.accent = state.accent;
   $("ws-dot").textContent = initials($("name").value.trim() || "N A");
 }
 
-/* ---------- étape 4 : récapitulatif et création ---------- */
+/* ---------- step 4: summary and creation ---------- */
 
 function renderRecap() {
   if (state.job) return;
@@ -1033,15 +1034,15 @@ function renderRecap() {
   const [, label, color] = accentInfo(state.accent);
   const brief = $("brief").value.trim();
   const rows = [
-    ["Nom", $("name").value.trim()],
-    [serverMode() ? "Dépôt" : "Dossier", code(serverMode() ? `${state.env?.server?.org}/${state.check?.slug ?? ""}` : state.check?.dest ?? "")],
-    ["Modèle", state.templates.find((t) => t.id === state.template)?.title ?? state.template],
-    ["Accroche", tagline() || h("span", { class: "muted" }, "texte par défaut")],
-    ["Description", brief ? h("div", { class: "fs-md fs-md-sm" }, markdown(brief)) : h("span", { class: "muted" }, "aucune (documents seuls)")],
-    ["Documents", state.docs.length ? state.docs.map((d) => d.source).join(", ") : h("span", { class: "muted" }, "aucun")],
-    ["Bandeau", h("span", {}, h("span", { class: "sw", style: { "--sw": color } }), label)],
+    [t("Name"), $("name").value.trim()],
+    [serverMode() ? t("Repository") : t("Folder"), code(serverMode() ? `${state.env?.server?.org}/${state.check?.slug ?? ""}` : state.check?.dest ?? "")],
+    [t("Template"), state.templates.find((x) => x.id === state.template)?.title ?? state.template],
+    [t("Tagline"), tagline() || h("span", { class: "muted" }, t("default text"))],
+    [t("Description"), brief ? h("div", { class: "fs-md fs-md-sm" }, markdown(brief)) : h("span", { class: "muted" }, t("none (documents only)"))],
+    [t("Documents"), state.docs.length ? state.docs.map((d) => d.source).join(", ") : h("span", { class: "muted" }, t("none"))],
+    [t("Banner"), h("span", {}, h("span", { class: "sw", style: { "--sw": color } }), label)],
     ["Docker", code(dockerName())],
-    ["Ensuite", chosen.length ? chosen.join(", ") : h("span", { class: "muted" }, "génération des fichiers seulement")],
+    [t("Then"), chosen.length ? chosen.join(", ") : h("span", { class: "muted" }, t("file generation only"))],
   ];
   $("recap").replaceChildren(...rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
 }
@@ -1092,13 +1093,13 @@ async function create() {
 }
 
 async function pollJob(id = state.job?.id) {
-  if (!id || state.job?.id !== id) return; // l'assistant est passé à une autre application : le sablier suit celle-ci
+  if (!id || state.job?.id !== id) return; // the wizard has moved on to another application: the hourglass follows that one
   try {
     const job = await api(`/api/jobs/${id}`);
     if (state.job?.id !== id) return;
     state.job = { ...job, cancelling: state.job.cancelling };
   } catch (err) {
-    toast(`Suivi momentanément interrompu : ${err.message}`, true);
+    toast(t("Tracking temporarily interrupted: {0}", err.message), true);
   }
   renderJob();
   if (state.job.status === "running") {
@@ -1112,10 +1113,10 @@ async function pollJob(id = state.job?.id) {
   await refreshApps();
   renderResult();
   const message = {
-    ok: "Application créée.",
-    warn: "Application créée, avec des points à vérifier.",
-    fail: "La création a échoué.",
-    cancelled: "Génération interrompue : ce qui avait été construit est supprimé.",
+    ok: t("Application created."),
+    warn: t("Application created, with points to check."),
+    fail: t("Creation failed."),
+    cancelled: t("Generation stopped: what had been built is deleted."),
   };
   toast(message[state.job.status], state.job.status === "fail");
 }
@@ -1133,19 +1134,19 @@ function renderResult() {
   box.className = `result ${job.status}`;
   if (job.status === "cancelled") {
     box.replaceChildren(
-      h("h3", {}, "Génération interrompue"),
-      h("p", {}, job.error || "Ce qui avait été construit est supprimé."),
+      h("h3", {}, t("Generation stopped")),
+      h("p", {}, job.error || t("What had been built is deleted.")),
       diagnosticBlock(job),
-      h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: retry }, "← Reprendre la saisie et relancer")),
+      h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: retry }, t("← Resume editing and restart"))),
     );
     return;
   }
   if (job.status === "fail" || !job.app) {
     box.replaceChildren(
-      h("h3", {}, "La création a échoué"),
-      h("p", {}, job.error || "Voir le journal ci-dessus."),
+      h("h3", {}, t("Creation failed")),
+      h("p", {}, job.error || t("See the log above.")),
       diagnosticBlock(job),
-      h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: retry }, "← Corriger et réessayer")),
+      h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: retry }, t("← Fix and try again"))),
     );
     return;
   }
@@ -1153,14 +1154,14 @@ function renderResult() {
   const issues = job.steps.filter((s) => s.status === "warn" || s.status === "fail");
   setChildren(
     box,
-    h("h3", {}, job.status === "ok" ? `« ${app.name} » est prête` : `« ${app.name} » est créée, avec des points à vérifier`),
-    serverMode() ? null : h("p", {}, "Dossier : ", code(app.path)),
-    issues.length ? h("ul", {}, issues.map((s) => h("li", {}, `${s.label} : ${s.detail}`))) : null,
+    h("h3", {}, job.status === "ok" ? t("“{0}” is ready", app.name) : t("“{0}” is created, with points to check", app.name)),
+    serverMode() ? null : h("p", {}, t("Folder: "), code(app.path)),
+    issues.length ? h("ul", {}, issues.map((s) => h("li", {}, `${tMsg(s.label)}: ${tMsg(s.detail)}`))) : null,
     diagnosticBlock(job),
     job.deployed
-      ? h("p", {}, h("span", { class: "deployed" }, "En ligne : "), " ", h("a", { href: job.deployed, target: "_blank", rel: "noopener" }, job.deployed))
+      ? h("p", {}, h("span", { class: "deployed" }, t("Online: ")), " ", h("a", { href: job.deployed, target: "_blank", rel: "noopener" }, job.deployed))
       : null,
-    h("div", { class: "btns" }, h("a", { class: "btn main", href: `#/app/${app.id}` }, "Ouvrir la fiche de l'application →")),
+    h("div", { class: "btns" }, h("a", { class: "btn main", href: `#/app/${app.id}` }, t("Open the application page →"))),
     appActions(app),
     nextStepHint(
       job.steps.some((s) => s.key === "sources") || Boolean($("brief").value.trim()),
@@ -1174,19 +1175,19 @@ function nextStepHint(analyze, built = false) {
     return h(
       "p",
       { class: "muted" },
-      "L'agent Développeur a construit l'application. Pour la faire évoluer, ajoutez une demande (ajout, correction, amélioration…) dans l'onglet Description de sa fiche.",
+      t("The Developer agent built the application. To evolve it, add a request (addition, correction, improvement…) in the Description tab of its page."),
     );
   return analyze
     ? h(
         "p",
         { class: "muted" },
-        "Étape suivante : ouvrez le dossier dans Claude Code et lancez ",
+        t("Next step: open the folder in Claude Code and run "),
         code("/app-harness:analyze"),
-        " ; l'agent lit la description (",
+        t("; the agent reads the description ("),
         code(".harness/specs/besoin.md"),
-        ", avec son historique) et les documents, puis propose exigences, questions et découpage.",
+        t(", with its history) and the documents, then proposes requirements, questions and a breakdown."),
       )
-    : h("p", { class: "muted" }, "Étape suivante : ouvrez le dossier dans Claude Code et lancez ", code("/app-harness:spec"), " pour décrire votre première fonctionnalité.");
+    : h("p", { class: "muted" }, t("Next step: open the folder in Claude Code and run "), code("/app-harness:spec"), t(" to describe your first feature."));
 }
 
 function retry() {
@@ -1226,7 +1227,7 @@ $("wizard").addEventListener("submit", async (event) => {
   if (state.creating && state.job?.status !== "running") return;
   if (state.step === 3) {
     if (state.job?.status === "running") {
-      toast(`« ${state.job.name} » continue en arrière-plan : suivez-la dans le sablier.`);
+      toast(t("“{0}” continues in the background: follow it in the hourglass.", state.job.name));
       state.creating = false;
       reset();
       renderSteps();
@@ -1240,18 +1241,18 @@ $("wizard").addEventListener("submit", async (event) => {
   }
   if (state.step === 0) {
     if (state.docs.some((d) => d.pending)) {
-      showError("Lecture des documents en cours : patientez un instant.");
+      showError(t("Documents are being read: please wait a moment."));
       return;
     }
     const check = await checkName();
     if (!check?.ok) {
-      showError(check?.message ?? "Donnez un nom à l'application.");
+      showError(check?.message ? tMsg(check.message) : t("Give the application a name."));
       $(check?.field === "parent" ? "parent" : "name").focus();
       return;
     }
   }
   if (state.step === 2 && !renderDocker()) {
-    showError("Préfixe Docker invalide : lettres minuscules, chiffres et tirets, 20 caractères au maximum.");
+    showError(t("Invalid Docker prefix: lowercase letters, digits and hyphens, 20 characters at most."));
     $("docker-prefix").focus();
     return;
   }
@@ -1267,7 +1268,7 @@ $("wizard").addEventListener("keydown", (event) => {
 $("back").addEventListener("click", () => goTo(Math.max(0, state.step - 1)));
 $("name").addEventListener("input", () => {
   state.maxStep = 0;
-  // nouveau nom : le nom technique et le dossier sont recalculés (dans le dossier de base choisi)
+  // new name: the technical name and the folder are recomputed (in the chosen base folder)
   if (state.folderManual) state.folderBase = splitFolder($("parent").value) || state.folderBase;
   state.folderManual = false;
   renderSteps();
@@ -1282,17 +1283,17 @@ $("parent").addEventListener("input", () => {
   runCheck();
 });
 $("desc").addEventListener("input", () => {
-  delete $("desc").dataset.auto; // retouchée à la main : c'est l'accroche voulue
+  delete $("desc").dataset.auto; // edited by hand: this is the intended tagline
   $("desc-count").textContent = String($("desc").value.length);
   renderPreview();
 });
 $("brief").addEventListener("input", () => {
-  $("brief-count").textContent = $("brief").value.length.toLocaleString("fr-CH");
+  $("brief-count").textContent = $("brief").value.length.toLocaleString(LOCALE);
   renderPreview();
 });
 mdToggle($("brief"), $("brief-preview"), $("brief-write"), $("brief-show"));
 
-/* ---------- accueil : l'idée s'écrit directement, puis l'assistant s'ouvre avec la description remplie ---------- */
+/* ---------- home: the idea is typed directly, then the wizard opens with the description filled in ---------- */
 
 function startFromIdea(text, name = "") {
   if (text.trim() && !state.job) {
@@ -1303,7 +1304,7 @@ function startFromIdea(text, name = "") {
       $("name").dispatchEvent(new Event("input"));
     }
   }
-  location.hash = "#/nouvelle";
+  location.hash = "#/new";
 }
 $("ask").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -1328,8 +1329,8 @@ function renderGreeting() {
   const now = new Date();
   const hour = now.getHours();
   const first = (state.env?.user?.name ?? "").trim().split(/\s+/)[0];
-  $("home-title").textContent = `${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"}${first ? ` ${first}` : ""}`;
-  const day = now.toLocaleDateString("fr-CH", { weekday: "long", day: "numeric", month: "long" });
+  $("home-title").textContent = `${hour >= 18 || hour < 5 ? t("Good evening") : t("Hello")}${first ? ` ${first}` : ""}`;
+  const day = now.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" });
   $("home-date").textContent = day.charAt(0).toUpperCase() + day.slice(1);
 }
 
@@ -1366,26 +1367,26 @@ function appActions(app) {
   const command = `cd "${app.path}"\nuv run uvicorn ${app.package}.main:app --reload`;
   const launch = app.url
     ? [
-        h("a", { class: "btn main", href: app.url, target: "_blank", rel: "noopener" }, "Ouvrir l'application ↗"),
-        actionButton("■ Arrêter", "Arrêt…", async () => {
+        h("a", { class: "btn main", href: app.url, target: "_blank", rel: "noopener" }, t("Open the application ↗")),
+        actionButton(t("■ Stop"), t("Stopping…"), async () => {
           await post("stop");
-          toast(`« ${app.name} » est arrêtée.`);
+          toast(t("“{0}” is stopped.", app.name));
           await refreshApps();
         }),
       ]
     : actionButton(
-        "▶ Lancer",
-        "Démarrage…",
+        t("▶ Start"),
+        t("Starting…"),
         async () => {
           const { url } = await post("run");
-          toast(`« ${app.name} » tourne sur ${url}`);
+          toast(t("“{0}” is running at {1}", app.name, url));
           window.open(url, "_blank", "noopener");
           await refreshApps();
         },
         { class: "btn main", disabled: missing },
       );
   if (serverMode() && app.can_manage === false) {
-    const open = app.url ? h("a", { class: "btn main", href: app.url, target: "_blank", rel: "noopener" }, "Ouvrir l'application ↗") : null;
+    const open = app.url ? h("a", { class: "btn main", href: app.url, target: "_blank", rel: "noopener" }, t("Open the application ↗")) : null;
     return h("div", { class: "btns" }, open, ...serverLinks(app));
   }
   if (serverMode()) return h("div", { class: "btns" }, launch, ...serverLinks(app));
@@ -1393,9 +1394,9 @@ function appActions(app) {
     "div",
     { class: "btns" },
     launch,
-    actionButton("Dossier", "Ouverture…", () => post("open", { target: "folder" }), { disabled: missing }),
-    state.env?.tools.vscode.ok ? actionButton("VS Code", "Ouverture…", () => post("open", { target: "code" }), { disabled: missing }) : null,
-    copyButton("Copier la commande", command, "Commande de lancement copiée."),
+    actionButton(t("Folder"), t("Opening…"), () => post("open", { target: "folder" }), { disabled: missing }),
+    state.env?.tools.vscode.ok ? actionButton("VS Code", t("Opening…"), () => post("open", { target: "code" }), { disabled: missing }) : null,
+    copyButton(t("Copy the command"), command, t("Start command copied.")),
   );
 }
 
@@ -1411,7 +1412,7 @@ function copyButton(label, text, done) {
           await navigator.clipboard.writeText(text);
           toast(done);
         } catch {
-          toast("Copie impossible : le texte est affiché dans l'infobulle du bouton.", true);
+          toast(t("Cannot copy: the text is shown in the button's tooltip."), true);
         }
       },
     },
@@ -1422,11 +1423,11 @@ function copyButton(label, text, done) {
 function serverLinks(app) {
   if (!app.repo) return [];
   return [
-    h("a", { class: "btn", href: app.repo, target: "_blank", rel: "noopener" }, "Dépôt ↗"),
-    copyButton("Copier git clone", `git clone ${app.clone}`, "Commande git clone copiée."),
-    app.azure_repo ? h("a", { class: "btn", href: app.azure_repo, target: "_blank", rel: "noopener" }, "Azure DevOps ↗") : null,
-    app.azure_pipeline ? h("a", { class: "btn", href: app.azure_pipeline, target: "_blank", rel: "noopener" }, "Pipeline ↗") : null,
-    app.kube_url ? h("a", { class: "btn", href: app.kube_url, target: "_blank", rel: "noopener", title: `Espace de noms ${app.kube_namespace}` }, "Kubernetes ↗") : null,
+    h("a", { class: "btn", href: app.repo, target: "_blank", rel: "noopener" }, t("Repository ↗")),
+    copyButton(t("Copy git clone"), `git clone ${app.clone}`, t("git clone command copied.")),
+    app.azure_repo ? h("a", { class: "btn", href: app.azure_repo, target: "_blank", rel: "noopener" }, t("Azure DevOps ↗")) : null,
+    app.azure_pipeline ? h("a", { class: "btn", href: app.azure_pipeline, target: "_blank", rel: "noopener" }, t("Pipeline ↗")) : null,
+    app.kube_url ? h("a", { class: "btn", href: app.kube_url, target: "_blank", rel: "noopener", title: t("Namespace {0}", app.kube_namespace) }, t("Kubernetes ↗")) : null,
   ];
 }
 
@@ -1436,21 +1437,21 @@ function forgetButton(app) {
     {
       class: "btn danger",
       type: "button",
-      title: "Retire l'application de la liste (le dossier et le dépôt sont conservés)",
+      title: t("Removes the application from the list (the folder and the repository are kept)"),
       onclick: async (event) => {
         const button = event.currentTarget;
         if (!button.hasAttribute("data-armed")) {
           button.setAttribute("data-armed", "");
-          button.textContent = "Confirmer le retrait ?";
+          button.textContent = t("Confirm removal?");
           setTimeout(() => {
             button.removeAttribute("data-armed");
-            button.textContent = "Retirer de la liste";
+            button.textContent = t("Remove from the list");
           }, 3500);
           return;
         }
         try {
           await api(`/api/apps/${app.id}/forget`, { method: "POST", body: {} });
-          toast(`« ${app.name} » retirée de la liste (dossier conservé).`);
+          toast(t("“{0}” removed from the list (folder kept).", app.name));
           location.hash = "#/apps";
           await refreshApps();
         } catch (err) {
@@ -1458,7 +1459,7 @@ function forgetButton(app) {
         }
       },
     },
-    "Retirer de la liste",
+    t("Remove from the list"),
   );
 }
 
@@ -1466,10 +1467,10 @@ const PURGE_MARKS = { todo: "•", ok: "✓", fail: "✗", skip: "–", manual: 
 
 function purgeList(items) {
   return h("ul", { class: "fs-purge" }, items.map((i) =>
-    h("li", { class: `fs-purge-${i.status}` }, h("span", { "aria-hidden": "true" }, PURGE_MARKS[i.status] || "•"), " ", i.label, i.detail ? h("small", {}, ` : ${i.detail}`) : null)));
+    h("li", { class: `fs-purge-${i.status}` }, h("span", { "aria-hidden": "true" }, PURGE_MARKS[i.status] || "•"), " ", tMsg(i.label), i.detail ? h("small", {}, `: ${tMsg(i.detail)}`) : null)));
 }
 
-/* Suppression définitive : liste de ce qui part, nom à retaper, puis bilan étape par étape. */
+/* Permanent deletion: list of what goes, name to retype, then a step-by-step report. */
 async function openDeleteDialog(app, { after } = {}) {
   let plan;
   try {
@@ -1479,23 +1480,23 @@ async function openDeleteDialog(app, { after } = {}) {
     return;
   }
   const input = h("input", { id: "purge-name", type: "text", autocomplete: "off", spellcheck: "false" });
-  const go = h("button", { class: "btn danger", type: "submit", disabled: true }, "Supprimer définitivement");
+  const go = h("button", { class: "btn danger", type: "submit", disabled: true }, t("Delete permanently"));
   const body = h("div", { class: "fs-purge-body" },
-    h("p", {}, "Sont supprimés :"),
+    h("p", {}, t("Deleted:")),
     purgeList(plan.filter((i) => i.status === "todo")),
     plan.some((i) => i.status === "skip")
-      ? [h("p", {}, "Conservés :"), purgeList(plan.filter((i) => i.status === "skip"))]
+      ? [h("p", {}, t("Kept:")), purgeList(plan.filter((i) => i.status === "skip"))]
       : null,
     plan.some((i) => i.status === "manual")
-      ? [h("p", {}, "Restent à supprimer à la main (services externes) :"), purgeList(plan.filter((i) => i.status === "manual"))]
+      ? [h("p", {}, t("Still to delete by hand (external services):")), purgeList(plan.filter((i) => i.status === "manual"))]
       : null,
-    h("p", { class: "fs-purge-warn" }, "Irréversible : le code, l'historique git et les données de l'application sont perdus."),
-    h("label", { for: "purge-name" }, "Pour confirmer, tapez le nom de l'application : ", h("strong", {}, app.name)),
+    h("p", { class: "fs-purge-warn" }, t("Irreversible: the application's code, git history and data are lost.")),
+    h("label", { for: "purge-name" }, t("To confirm, type the application's name: "), h("strong", {}, app.name)),
     input,
   );
-  const cancel = h("button", { class: "btn", type: "button", onclick: () => dialog.close() }, "Annuler");
+  const cancel = h("button", { class: "btn", type: "button", onclick: () => dialog.close() }, t("Cancel"));
   const form = h("form", { method: "dialog", class: "fs-purge-form" },
-    h("h2", { class: "h3", id: "purge-title" }, `Supprimer « ${app.name} »`), body, h("div", { class: "btns" }, cancel, go));
+    h("h2", { class: "h3", id: "purge-title" }, t("Delete “{0}”", app.name)), body, h("div", { class: "btns" }, cancel, go));
   const dialog = h("dialog", { class: "fs-purge-dialog", "aria-labelledby": "purge-title" }, form);
   input.addEventListener("input", () => { go.disabled = input.value.trim() !== app.name; });
   form.addEventListener("submit", async (event) => {
@@ -1503,20 +1504,20 @@ async function openDeleteDialog(app, { after } = {}) {
     if (go.disabled) return;
     go.disabled = true;
     input.disabled = true;
-    go.textContent = "Suppression…";
+    go.textContent = t("Deleting…");
     try {
       const res = await api(`/api/apps/${app.id}/delete`, { method: "POST", body: { confirm: input.value.trim() } });
-      body.replaceChildren(h("p", {}, res.ok ? "Application supprimée :" : "Suppression incomplète :"), purgeList(res.items));
+      body.replaceChildren(h("p", {}, res.ok ? t("Application deleted:") : t("Deletion incomplete:")), purgeList(res.items));
       go.remove();
-      cancel.textContent = "Fermer";
-      toast(res.ok ? `« ${app.name} » supprimée.` : `« ${app.name} » : suppression incomplète, voir le détail.`, !res.ok);
+      cancel.textContent = t("Close");
+      toast(res.ok ? t("“{0}” deleted.", app.name) : t("“{0}”: deletion incomplete, see the details.", app.name), !res.ok);
       if (res.ok) dialog.addEventListener("close", () => (after ? after() : (location.hash = "#/apps")));
       await refreshApps();
     } catch (err) {
       toast(err.message, true);
       go.disabled = false;
       input.disabled = false;
-      go.textContent = "Supprimer définitivement";
+      go.textContent = t("Delete permanently");
     }
   });
   dialog.addEventListener("close", () => dialog.remove());
@@ -1526,20 +1527,20 @@ async function openDeleteDialog(app, { after } = {}) {
 }
 
 function deleteButton(app) {
-  return h("button", { class: "btn danger", type: "button", onclick: () => openDeleteDialog(app) }, "Supprimer l'application…");
+  return h("button", { class: "btn danger", type: "button", onclick: () => openDeleteDialog(app) }, t("Delete the application…"));
 }
 
-/* ---------- applications : cartes et liste ---------- */
+/* ---------- applications: cards and list ---------- */
 
-const taskFor = (app) => state.tasks.find((t) => t.status === "running" && t.app?.id === app.id);
+const taskFor = (app) => state.tasks.find((x) => x.status === "running" && x.app?.id === app.id);
 const isMine = (app) => serverMode() && app.owner && app.owner === state.env?.user?.login;
 const appStatus = (app) => (taskFor(app) ? "run" : app.url ? "on" : "off");
-const STATUS_TEXT = { run: "En cours", on: "En ligne", off: "Arrêtée" };
+const STATUS_TEXT = { run: t("Running"), on: t("Online"), off: t("Stopped") };
 
 function appCard(app) {
   const task = taskFor(app);
   const status = appStatus(app);
-  const owner = isMine(app) ? "vous" : app.owner_name;
+  const owner = isMine(app) ? t("you") : app.owner_name;
   return h(
     "article",
     { class: app.exists === false ? "fs-app missing" : "fs-app", "data-accent": app.accent },
@@ -1552,30 +1553,30 @@ function appCard(app) {
       h(
         "p",
         { class: "fs-app-meta" },
-        `Créée le ${formatDate(app.created)}${owner ? ` par ${owner}` : ""}`,
-        app.brief_versions ? ` · description v${app.brief_versions}` : "",
+        t("Created on {0}{1}", formatDate(app.created), owner ? t(" by {0}", owner) : ""),
+        app.brief_versions ? t(" · description v{0}", app.brief_versions) : "",
       ),
-      app.exists === false ? h("p", { class: "form-error" }, "Dossier introuvable (déplacé ou supprimé).") : null,
+      app.exists === false ? h("p", { class: "form-error" }, t("Folder not found (moved or deleted).")) : null,
     ),
     h(
       "div",
       { class: "fs-app-foot" },
       task
-        ? h("button", { class: "btn", type: "button", onclick: () => openTasks(task.id) }, "Voir le journal des agents")
+        ? h("button", { class: "btn", type: "button", onclick: () => openTasks(task.id) }, t("See the agent log"))
         : app.url
-          ? h("a", { class: "btn main", href: app.url, target: "_blank", rel: "noopener" }, "Ouvrir ↗")
+          ? h("a", { class: "btn main", href: app.url, target: "_blank", rel: "noopener" }, t("Open ↗"))
           : null,
-      h("a", { class: "btn", href: `#/app/${app.id}` }, "Fiche →"),
+      h("a", { class: "btn", href: `#/app/${app.id}` }, t("Details →")),
     ),
   );
 }
 
 const FILTERS = [
-  ["all", "Toutes", () => true],
-  ["mine", "Les miennes", (a) => isMine(a)],
-  ["on", "En ligne", (a) => appStatus(a) === "on"],
-  ["off", "Arrêtées", (a) => appStatus(a) === "off"],
-  ["run", "En cours", (a) => appStatus(a) === "run"],
+  ["all", t("All"), () => true],
+  ["mine", t("Mine"), (a) => isMine(a)],
+  ["on", t("Online"), (a) => appStatus(a) === "on"],
+  ["off", t("Stopped"), (a) => appStatus(a) === "off"],
+  ["run", t("Running"), (a) => appStatus(a) === "run"],
 ];
 
 function renderApps() {
@@ -1601,9 +1602,9 @@ function renderApps() {
   const test = (filters.find(([key]) => key === state.filter) ?? filters[0])[2];
   const q = state.search.trim().toLowerCase();
   const list = state.apps.filter((a) => test(a) && (!q || `${a.name} ${a.description}`.toLowerCase().includes(q)));
-  const empty = (text) => h("div", { class: "fs-empty" }, text, " ", h("a", { href: "#/nouvelle" }, "Créer une application"));
-  $("apps").replaceChildren(...(list.length ? list.map(appCard) : [empty(state.apps.length ? "Aucune application ne correspond." : "Aucune application pour l'instant.")]));
-  $("recent").replaceChildren(...(state.apps.length ? state.apps.slice(0, 3).map(appCard) : [empty("Aucune application pour l'instant : la première se crée en quelques minutes.")]));
+  const empty = (text) => h("div", { class: "fs-empty" }, text, " ", h("a", { href: "#/new" }, t("Create an application")));
+  $("apps").replaceChildren(...(list.length ? list.map(appCard) : [empty(state.apps.length ? t("No application matches.") : t("No applications yet."))]));
+  $("recent").replaceChildren(...(state.apps.length ? state.apps.slice(0, 3).map(appCard) : [empty(t("No applications yet: the first one takes a few minutes to create."))]));
   state.appsKey = runningKey();
 }
 
@@ -1612,7 +1613,7 @@ async function refreshApps() {
     state.apps = await api("/api/apps");
     state.appsLoaded = true;
   } catch (err) {
-    toast(`Liste des applications indisponible : ${err.message}`, true);
+    toast(t("Application list unavailable: {0}", err.message), true);
   }
   renderApps();
   renderFigs();
@@ -1621,21 +1622,21 @@ async function refreshApps() {
 }
 
 $("refresh").addEventListener("click", async () => {
-  await loadEnv(); // le mode (poste ou serveur) décide des boutons des cartes
+  await loadEnv(); // the mode (computer or server) decides the card buttons
   await refreshApps();
-  toast("Informations actualisées.");
+  toast(t("Information refreshed."));
 });
 $("apps-search").addEventListener("input", (e) => {
   state.search = e.target.value;
   renderApps();
 });
 
-/* ---------- fiche d'une application (atelier) ---------- */
+/* ---------- application page (workspace) ---------- */
 
 const APP_TABS = [
-  ["apercu", "Vue d'ensemble", "◎"],
-  ["description", "Description", "✎"],
-  ["journal", "Journal des agents", "≡"],
+  ["apercu", t("Overview"), "◎"],
+  ["description", t("Description"), "✎"],
+  ["journal", t("Agent log"), "≡"],
 ];
 
 function renderAppView() {
@@ -1644,12 +1645,12 @@ function renderAppView() {
   const app = state.apps.find((a) => a.id === id);
   const body = $("app-body");
   if (!app) {
-    $("ws-title").textContent = state.appsLoaded ? "Application introuvable" : "Chargement…";
-    $("app-title").textContent = state.appsLoaded ? "Application introuvable" : "Chargement…";
+    $("ws-title").textContent = state.appsLoaded ? t("Application not found") : t("Loading…");
+    $("app-title").textContent = state.appsLoaded ? t("Application not found") : t("Loading…");
     $("app-lead").textContent = "";
     $("app-tabs").replaceChildren();
     $("ws-tools").replaceChildren();
-    body.replaceChildren(state.appsLoaded ? h("p", {}, "Elle a peut-être été retirée de la liste. ", h("a", { href: "#/apps" }, "Voir les applications")) : "");
+    body.replaceChildren(state.appsLoaded ? h("p", {}, t("It may have been removed from the list. "), h("a", { href: "#/apps" }, t("See the applications"))) : "");
     return;
   }
   const task = taskFor(app);
@@ -1657,7 +1658,7 @@ function renderAppView() {
   $("ws-title").textContent = app.name;
   $("ws-dot").dataset.accent = app.accent;
   $("ws-dot").textContent = initials(app.name);
-  $("ws-tools").replaceChildren(pill(status, STATUS_TEXT[status]), app.url ? h("a", { class: "btn", href: app.url, target: "_blank", rel: "noopener" }, "Ouvrir ↗") : "");
+  $("ws-tools").replaceChildren(pill(status, STATUS_TEXT[status]), app.url ? h("a", { class: "btn", href: app.url, target: "_blank", rel: "noopener" }, t("Open ↗")) : "");
   $("app-rail-title").textContent = app.name;
   $("app-tabs").replaceChildren(
     ...APP_TABS.map(([key, label, ico]) =>
@@ -1675,13 +1676,13 @@ function renderAppView() {
             },
           },
           h("span", { class: "n", "aria-hidden": "true" }, key === "journal" && task ? hourglass() : ico),
-          h("span", { class: "t" }, label, key === "description" && app.brief_versions ? h("small", {}, `${app.brief_versions} version${app.brief_versions > 1 ? "s" : ""}`) : null),
+          h("span", { class: "t" }, label, key === "description" && app.brief_versions ? h("small", {}, tn(app.brief_versions, "{0} version", "{0} versions", app.brief_versions)) : null),
         ),
       ),
     ),
   );
   $("app-title").textContent = APP_TABS.find(([k]) => k === state.appTab)[1];
-  $("app-lead").textContent = `Créée le ${formatDate(app.created)}${app.owner_name ? ` par ${isMine(app) ? "vous" : app.owner_name}` : ""} · modèle ${state.templates.find((t) => t.id === app.template)?.title ?? app.template}`;
+  $("app-lead").textContent = t("Created on {0}{1} · template {2}", formatDate(app.created), app.owner_name ? t(" by {0}", isMine(app) ? t("you") : app.owner_name) : "", state.templates.find((x) => x.id === app.template)?.title ?? app.template);
   renderAppPreview(app);
   if (state.appTab === "description") renderAppBrief(app, body);
   else if (state.appTab === "journal") renderAppJournal(app, body);
@@ -1693,16 +1694,16 @@ function renderAppPreview(app) {
   $("pv-desc").textContent = app.description || "";
   $("preview").dataset.accent = app.accent;
   const facts = [
-    [serverMode() ? "Dépôt" : "Dossier", serverMode() ? (app.repo ? h("a", { href: app.repo, target: "_blank", rel: "noopener" }, `${state.env.server.org}/${app.slug}`) : "—") : code(app.path)],
+    [serverMode() ? t("Repository") : t("Folder"), serverMode() ? (app.repo ? h("a", { href: app.repo, target: "_blank", rel: "noopener" }, `${state.env.server.org}/${app.slug}`) : "—") : code(app.path)],
     ["Package", code(app.package)],
-    ["Bandeau", accentInfo(app.accent)[1]],
-    ["Description", app.brief_versions ? `version ${app.brief_versions}` : h("span", { class: "muted" }, "aucune")],
-    ["En ligne", app.url ? h("a", { href: app.url, target: "_blank", rel: "noopener" }, app.url.replace(/^https?:\/\//, "")) : h("span", { class: "muted" }, "non")],
+    [t("Banner"), t(accentInfo(app.accent)[1])],
+    [t("Description"), app.brief_versions ? t("version {0}", app.brief_versions) : h("span", { class: "muted" }, t("none"))],
+    [t("Online"), app.url ? h("a", { href: app.url, target: "_blank", rel: "noopener" }, app.url.replace(/^https?:\/\//, "")) : h("span", { class: "muted" }, t("no"))],
   ];
   $("pv-facts").replaceChildren(...facts.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
 }
 
-/* Export : image(s) Docker + scripts Windows/Linux (push vers un registre, Docker Compose + .env, Kubernetes). */
+/* Export: Docker image(s) + Windows/Linux scripts (push to a registry, Docker Compose + .env, Kubernetes). */
 async function downloadExport(href, filename) {
   const resp = await fetch(href, { headers: { "X-Studio-Token": TOKEN } });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -1717,41 +1718,41 @@ async function downloadExport(href, filename) {
 function exportCard(app) {
   const done = state.exports?.[app.id];
   const withImage = h("input", { type: "checkbox", id: `export-image-${app.id}` });
-  withImage.checked = state.env?.export?.include_image !== false; // Réglages > Export et déploiement
+  withImage.checked = state.env?.export?.include_image !== false; // Settings > Export and deployment
   const result = done
     ? h(
         "div",
         { class: "fs-export-done" },
-        h("p", {}, "✓ Export prêt", done.size ? ` (${bytesText(done.size)})` : "", " : ", code(done.folder)),
+        h("p", {}, t("✓ Export ready"), done.size ? ` (${bytesText(done.size)})` : "", " : ", code(done.folder)),
         done.notes?.length ? h("p", { class: "muted" }, done.notes.join(" ")) : null,
         h(
           "div",
           { class: "btns" },
           done.download
-            ? actionButton("Télécharger le .zip", "Téléchargement…", () => downloadExport(done.download, done.archive.split(/[\\/]/).pop()))
+            ? actionButton(t("Download the .zip"), t("Downloading…"), () => downloadExport(done.download, done.archive.split(/[\\/]/).pop()))
             : null,
-          serverMode() ? null : actionButton("Ouvrir le dossier", "Ouverture…", () => api(`/api/apps/${app.id}/open`, { method: "POST", body: { target: "export", folder: done.folder } })),
-          copyButton("Copier le chemin", done.folder, "Chemin de l'export copié."),
+          serverMode() ? null : actionButton(t("Open the folder"), t("Opening…"), () => api(`/api/apps/${app.id}/open`, { method: "POST", body: { target: "export", folder: done.folder } })),
+          copyButton(t("Copy the path"), done.folder, t("Export path copied.")),
         ),
       )
     : null;
   return h(
     "div",
     { class: "fs-card fs-stack" },
-    h("h2", { class: "h3" }, "Exporter pour déployer ailleurs"),
+    h("h2", { class: "h3" }, t("Export to deploy elsewhere")),
     h(
       "p",
       { class: "muted" },
-      "Image Docker et scripts Windows (.ps1) et Linux (.sh) : pousser l'image vers un registre, déployer avec Docker Compose (docker-compose.yml + .env) ou sur Kubernetes (kubectl). Le mot de passe administrateur est à choisir dans .env.",
+      t("Docker image and Windows (.ps1) and Linux (.sh) scripts: push the image to a registry, deploy with Docker Compose (docker-compose.yml + .env) or to Kubernetes (kubectl). The administrator password is set in .env."),
     ),
-    h("label", { class: "fs-check", for: withImage.id }, withImage, " Inclure l'image (fichier .tar, plusieurs centaines de Mo)"),
+    h("label", { class: "fs-check", for: withImage.id }, withImage, t(" Include the image (.tar file, several hundred MB)")),
     h(
       "div",
       { class: "btns" },
-      actionButton("⇪ Exporter l'image et les scripts", "Export en cours…", async () => {
+      actionButton(t("⇪ Export the image and the scripts"), t("Exporting…"), async () => {
         const data = await api(`/api/apps/${app.id}/export`, { method: "POST", body: { include_image: withImage.checked } });
         state.exports = { ...(state.exports ?? {}), [app.id]: data };
-        toast("Export prêt.");
+        toast(t("Export ready."));
         renderAppView();
       }),
     ),
@@ -1768,8 +1769,8 @@ function renderAppOverview(app, body, task) {
           "div",
           { class: "fs-banner" },
           hourglass(),
-          h("div", {}, h("b", {}, "Création en cours"), h("span", { class: "muted" }, ` · ${task.percent} %`)),
-          h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "journal"; renderAppView(); } }, "Voir le journal des agents"),
+          h("div", {}, h("b", {}, t("Creating")), h("span", { class: "muted" }, ` · ${task.percent} %`)),
+          h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "journal"; renderAppView(); } }, t("See the agent log")),
         )
       : null,
     h(
@@ -1777,35 +1778,35 @@ function renderAppOverview(app, body, task) {
       { class: "fs-card fs-stack" },
       app.description ? h("p", { class: "fs-tagline" }, app.description) : null,
       appActions(app),
-      app.deployed && app.deployed !== app.url ? h("p", {}, h("span", { class: "deployed" }, "Déployée : "), h("a", { href: app.deployed, target: "_blank", rel: "noopener" }, app.deployed)) : null,
-      app.published ? h("p", { class: "published" }, "Publiée dans JFrog : ", code(app.published)) : null,
-      app.exists === false ? h("p", { class: "form-error" }, "Dossier introuvable (déplacé ou supprimé).") : null,
+      app.deployed && app.deployed !== app.url ? h("p", {}, h("span", { class: "deployed" }, t("Deployed: ")), h("a", { href: app.deployed, target: "_blank", rel: "noopener" }, app.deployed)) : null,
+      app.published ? h("p", { class: "published" }, t("Published to JFrog: "), code(app.published)) : null,
+      app.exists === false ? h("p", { class: "form-error" }, t("Folder not found (moved or deleted).")) : null,
     ),
     h(
       "div",
       { class: "fs-card fs-stack" },
-      h("h2", { class: "h3" }, "Description"),
+      h("h2", { class: "h3" }, t("Description")),
       app.brief
         ? h("div", { class: "fs-md fs-md-clip" }, markdown(app.brief))
-        : h("p", { class: "muted" }, "Pas encore de description : décrivez ce que l'application doit faire."),
-      h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "description"; renderAppView(); } }, app.brief ? "Lire, compléter et voir l'historique" : "Écrire la description")),
+        : h("p", { class: "muted" }, t("No description yet: describe what the application must do.")),
+      h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "description"; renderAppView(); } }, app.brief ? t("Read, complete and see the history") : t("Write the description"))),
     ),
     serverMode() ? null : h("div", { class: "fs-card" }, nextStepHint(Boolean(app.brief), Boolean(app.agent?.ok))),
     manage && app.exists !== false && !task ? exportCard(app) : null,
     manage
       ? h("div", { class: "fs-danger" },
-          h("p", {}, "« Retirer de la liste » garde le dossier et le dépôt. « Supprimer » efface aussi le code, git, les conteneurs et les données."),
+          h("p", {}, t("“Remove from the list” keeps the folder and the repository. “Delete” also erases the code, git, the containers and the data.")),
           h("div", { class: "btns" }, forgetButton(app), deleteButton(app)))
       : null,
   );
 }
 
 const KIND_HINTS = {
-  ajout: "Ajouter … (fonction, donnée, rôle, écran) et les règles associées.",
-  suppression: "Retirer … et ce qui devient inutile.",
-  correction: "Corriger : … au lieu de …",
-  amelioration: "Améliorer … : plus simple, plus rapide, plus clair…",
-  revision: "Texte complet qui remplace la base et intègre les demandes précédentes.",
+  ajout: t("Add … (feature, data, role, screen) and the related rules."),
+  suppression: t("Remove … and what becomes unnecessary."),
+  correction: t("Fix: … instead of …"),
+  amelioration: t("Improve …: simpler, faster, clearer…"),
+  revision: t("Full text that replaces the base and includes the previous requests."),
 };
 
 async function renderAppBrief(app, body) {
@@ -1813,40 +1814,40 @@ async function renderAppBrief(app, body) {
   const first = !app.brief_versions;
   const kinds = first ? ["revision"] : ["ajout", "suppression", "correction", "amelioration", "revision"];
   let kind = kinds[0];
-  const textarea = h("textarea", { id: "app-brief", rows: 8, maxlength: 12000, spellcheck: "true", "aria-label": "Texte de la demande (Markdown)" });
+  const textarea = h("textarea", { id: "app-brief", rows: 8, maxlength: 12000, spellcheck: "true", "aria-label": t("Request text (Markdown)") });
   const preview = h("div", { class: "fs-md", hidden: true });
-  const writeBtn = h("button", { type: "button", "aria-pressed": "true" }, "Écrire");
-  const showBtn = h("button", { type: "button", "aria-pressed": "false" }, "Aperçu");
+  const writeBtn = h("button", { type: "button", "aria-pressed": "true" }, t("Write"));
+  const showBtn = h("button", { type: "button", "aria-pressed": "false" }, t("Preview"));
   const count = h("span", {}, "0");
   const hint = h("span", {});
-  const save = h("button", { class: "btn main", type: "button", disabled: true }, "Enregistrer");
+  const save = h("button", { class: "btn main", type: "button", disabled: true }, t("Save"));
   const kindButtons = kinds.map((k) =>
-    h("button", { type: "button", "aria-pressed": String(k === kind), onclick: () => setKind(k) }, first ? "Version d'origine" : KIND_LABELS[k]),
+    h("button", { type: "button", "aria-pressed": String(k === kind), onclick: () => setKind(k) }, first ? t("Original version") : KIND_LABELS[k]),
   );
   const refresh = () => {
-    count.textContent = textarea.value.length.toLocaleString("fr-CH");
+    count.textContent = textarea.value.length.toLocaleString(LOCALE);
     save.disabled = !textarea.value.trim() || (kind === "revision" && textarea.value.trim() === (app.brief || "").trim());
   };
   const setKind = (k, text) => {
     const wasRevision = kind === "revision";
     kind = k;
     kindButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(kinds[i] === k)));
-    hint.textContent = first ? "La première description de l'application." : KIND_HINTS[k];
+    hint.textContent = first ? t("The application's first description.") : KIND_HINTS[k];
     if (text !== undefined) textarea.value = text;
     else if (k === "revision" && !textarea.value.trim()) textarea.value = app.brief || "";
     else if (wasRevision && k !== "revision" && textarea.value.trim() === (app.brief || "").trim()) textarea.value = "";
-    textarea.placeholder = first ? "Je veux une application qui permet de…" : KIND_HINTS[k];
-    save.textContent = k === "revision" && !first ? "Enregistrer la révision" : first ? "Enregistrer la description" : "Ajouter la demande";
+    textarea.placeholder = first ? t("I want an application that lets…") : KIND_HINTS[k];
+    save.textContent = k === "revision" && !first ? t("Save the revision") : first ? t("Save the description") : t("Add the request");
     refresh();
   };
   textarea.addEventListener("input", refresh);
   const showMode = mdToggle(textarea, preview, writeBtn, showBtn);
-  // Documents de référence du Rédacteur : sources de l'application et documents joints pour l'occasion.
+  // Writer's reference documents: the application's sources and documents attached for the occasion.
   const refs = [];
   const useSources = h("input", { type: "checkbox", id: "brief-use-sources", checked: true });
   const sourcesLabel = h("label", { class: "fs-ref-app", for: "brief-use-sources", hidden: true }, useSources, h("span", {}, ""));
   const refList = h("span", { class: "fs-ref-list" });
-  const fileInput = h("input", { type: "file", multiple: true, hidden: true, "aria-label": "Joindre un document de référence" });
+  const fileInput = h("input", { type: "file", multiple: true, hidden: true, "aria-label": t("Attach a reference document") });
   const drawRefs = () =>
     refList.replaceChildren(
       ...refs.map((r) =>
@@ -1857,7 +1858,7 @@ async function renderAppBrief(app, body) {
           r.source,
           r.pending
             ? null
-            : h("button", { type: "button", class: "round", "aria-label": `Retirer ${r.source}`, onclick: () => { refs.splice(refs.indexOf(r), 1); drawRefs(); api(`/api/uploads/${r.id}/remove`, { method: "POST", body: {} }).catch(() => {}); } }, "✕"),
+            : h("button", { type: "button", class: "round", "aria-label": t("Remove {0}", r.source), onclick: () => { refs.splice(refs.indexOf(r), 1); drawRefs(); api(`/api/uploads/${r.id}/remove`, { method: "POST", body: {} }).catch(() => {}); } }, "✕"),
         ),
       ),
     );
@@ -1870,7 +1871,7 @@ async function renderAppBrief(app, body) {
         Object.assign(r, await postUpload(file), { pending: false });
       } catch (err) {
         refs.splice(refs.indexOf(r), 1);
-        toast(`« ${file.name} » : ${err.message}`, true);
+        toast(t("“{0}”: {1}", file.name, err.message), true);
       }
       drawRefs();
     }
@@ -1879,15 +1880,15 @@ async function renderAppBrief(app, body) {
   const refsBox = h(
     "div",
     { class: "fs-refs" },
-    h("span", { class: "muted" }, "Contexte du Rédacteur :"),
+    h("span", { class: "muted" }, t("Writer's context:")),
     sourcesLabel,
     refList,
     fileInput,
-    h("button", { class: "btn fs-btn-sm", type: "button", onclick: () => fileInput.click(), title: "Spécification, cahier des charges, compte rendu… (PDF, Word, Excel, PowerPoint, texte)" }, "＋ Joindre un document"),
+    h("button", { class: "btn fs-btn-sm", type: "button", onclick: () => fileInput.click(), title: t("Specification, requirements, meeting notes… (PDF, Word, Excel, PowerPoint, text)") }, t("＋ Attach a document")),
   );
   const assist = assistBox({
-    task: () => (kind === "revision" ? "rediger" : "demande"), // texte complet ou demande seule
-    label: "Reformuler avec l'agent Rédacteur",
+    task: () => (kind === "revision" ? "rediger" : "demande"), // full text or the request alone
+    label: t("Rephrase with the Writer agent"),
     getText: () => textarea.value,
     getContext: () => (kind === "revision" ? "" : app.brief || ""),
     getDocuments: () => ({
@@ -1900,19 +1901,19 @@ async function renderAppBrief(app, body) {
     save.disabled = true;
     try {
       const result = await api(`/api/apps/${app.id}/brief`, { method: "POST", body: { kind, text: textarea.value } });
-      toast(result.changed ? `Version ${result.version} enregistrée${result.pushed ? " et poussée dans le dépôt" : ""}.` : "Aucun changement.");
+      toast(result.changed ? t("Version {0} saved{1}.", result.version, result.pushed ? t(" and pushed to the repository") : "") : t("No changes."));
       await refreshApps();
     } catch (err) {
       toast(err.message, true);
       refresh();
     }
   });
-  const historyBox = h("div", { class: "fs-history" }, h("p", { class: "muted" }, "Chargement de l'historique…"));
-  const currentBox = h("div", { class: "fs-card fs-md" }, app.brief ? markdown(app.brief) : h("p", { class: "muted" }, "Pas de description."));
+  const historyBox = h("div", { class: "fs-history" }, h("p", { class: "muted" }, t("Loading the history…")));
+  const currentBox = h("div", { class: "fs-card fs-md" }, app.brief ? markdown(app.brief) : h("p", { class: "muted" }, t("No description.")));
   setChildren(
     body,
-    h("h2", { class: "fs-h2" }, "Description adaptée"),
-    h("p", { class: "hint" }, "Texte de base puis demandes d'évolution, dans l'ordre : c'est ce que lisent les agents (", code(".harness/specs/besoin.md"), ")."),
+    h("h2", { class: "fs-h2" }, t("Adapted description")),
+    h("p", { class: "hint" }, t("Base text, then change requests, in order: this is what the agents read ("), code(".harness/specs/besoin.md"), ")."),
     currentBox,
     manage
       ? h(
@@ -1921,19 +1922,19 @@ async function renderAppBrief(app, body) {
           h(
             "div",
             { class: "fs-md-head" },
-            h("label", { for: "app-brief" }, first ? "Décrire l'application" : "Nouvelle demande"),
-            h("div", { class: "fs-seg fs-seg-sm", role: "group", "aria-label": "Mode d'édition" }, writeBtn, showBtn),
+            h("label", { for: "app-brief" }, first ? t("Describe the application") : t("New request")),
+            h("div", { class: "fs-seg fs-seg-sm", role: "group", "aria-label": t("Editing mode") }, writeBtn, showBtn),
           ),
-          h("div", { class: "fs-seg fs-seg-sm fs-kinds", role: "group", "aria-label": "Type de demande" }, ...kindButtons),
+          h("div", { class: "fs-seg fs-seg-sm fs-kinds", role: "group", "aria-label": t("Request type") }, ...kindButtons),
           textarea,
           preview,
           refsBox,
           assist.panel,
-          h("p", { class: "hint" }, hint, " Markdown accepté. ", count, " / 12 000"),
+          h("p", { class: "hint" }, hint, t(" Markdown accepted. "), count, " / 12 000"),
           h("div", { class: "btns" }, save, assist.button),
         )
       : null,
-    h("h2", { class: "fs-h2" }, "Historique"),
+    h("h2", { class: "fs-h2" }, t("History")),
     historyBox,
   );
   setKind(kind);
@@ -1943,7 +1944,7 @@ async function renderAppBrief(app, body) {
     const { history } = data;
     if (data.sources?.length) {
       sourcesLabel.hidden = false;
-      sourcesLabel.lastChild.textContent = ` documents de l'application (${data.sources.length})`;
+      sourcesLabel.lastChild.textContent = t(" application documents ({0})", data.sources.length);
       sourcesLabel.title = data.sources.join(", ");
     }
     historyBox.replaceChildren(
@@ -1956,9 +1957,9 @@ async function renderAppBrief(app, body) {
               h(
                 "summary",
                 {},
-                h("b", {}, `Version ${entry.version}`),
+                h("b", {}, t("Version {0}", entry.version)),
                 h("span", { class: `fs-pill fs-kind-${entry.kind}` }, KIND_LABELS[entry.kind] || entry.kind),
-                data.built ? h("span", { class: `fs-pill${entry.built ? " on" : ""}` }, entry.built ? "intégrée" : "à intégrer") : null,
+                data.built ? h("span", { class: `fs-pill${entry.built ? " on" : ""}` }, entry.built ? t("integrated") : t("to integrate")) : null,
                 h("span", { class: "muted" }, ` ${formatDate(entry.at, true)}${entry.author ? ` · ${entry.author}` : ""}`),
               ),
               h("div", { class: "fs-md" }, markdown(entry.text)),
@@ -1975,16 +1976,16 @@ async function renderAppBrief(app, body) {
                           setKind("revision", entry.text);
                           showMode(false);
                           textarea.scrollIntoView({ behavior: "smooth", block: "center" });
-                          toast(`Texte de la version ${entry.version} repris en révision complète : relisez puis enregistrez.`);
+                          toast(t("Text of version {0} taken as a full revision: review, then save.", entry.version));
                         },
                       },
-                      "Repartir de ce texte",
+                      t("Start again from this text"),
                     ),
                   )
                 : null,
             );
           })
-        : [h("p", { class: "muted" }, "Aucune version enregistrée pour l'instant.")]),
+        : [h("p", { class: "muted" }, t("No version saved yet."))]),
     );
   } catch (err) {
     historyBox.replaceChildren(h("p", { class: "form-error" }, err.message));
@@ -1993,7 +1994,7 @@ async function renderAppBrief(app, body) {
 
 async function renderAppJournal(app, body) {
   if (!app.job) {
-    body.replaceChildren(h("div", { class: "fs-card" }, h("p", { class: "muted" }, "Pas de journal : cette application a été créée avant le suivi des agents.")));
+    body.replaceChildren(h("div", { class: "fs-card" }, h("p", { class: "muted" }, t("No log: this application was created before agent tracking."))));
     return;
   }
   const view = new RunView();
@@ -2004,7 +2005,7 @@ async function renderAppJournal(app, body) {
       job = await api(`/api/jobs/${app.job}`);
     } catch (err) {
       body.replaceChildren(
-        h("div", { class: "fs-card" }, h("p", { class: "muted" }, err.status === 404 ? "Le journal de création n'est plus disponible : le Studio a redémarré depuis la création (les journaux restent une heure en mémoire)." : err.message)),
+        h("div", { class: "fs-card" }, h("p", { class: "muted" }, err.status === 404 ? t("The creation log is no longer available: the Studio has restarted since the creation (logs stay in memory for one hour).") : err.message)),
       );
       return;
     }
@@ -2015,10 +2016,10 @@ async function renderAppJournal(app, body) {
   tick();
 }
 
-/* ---------- tâches en cours : sablier et tiroir des journaux ---------- */
+/* ---------- running tasks: hourglass and log drawer ---------- */
 
-const runningTasks = () => state.tasks.filter((t) => t.status === "running");
-const runningKey = () => runningTasks().map((t) => t.app?.id ?? t.id).join(",");
+const runningTasks = () => state.tasks.filter((x) => x.status === "running");
+const runningKey = () => runningTasks().map((x) => x.app?.id ?? x.id).join(",");
 
 function renderChips() {
   const running = runningTasks();
@@ -2026,30 +2027,30 @@ function renderChips() {
     const chip = $(id);
     chip.hidden = !running.length;
     if (!running.length) continue;
-    const percent = Math.round(running.reduce((s, t) => s + t.percent, 0) / running.length);
+    const percent = Math.round(running.reduce((s, x) => s + x.percent, 0) / running.length);
     const first = running[0];
-    const label = running.length === 1 ? `${first.name} · ${agentOf(first.current)[0]}` : `${running.length} tâches en cours`;
-    chip.title = "Voir les journaux des agents";
-    chip.setAttribute("aria-label", `${label}, ${percent} % : voir les journaux des agents`);
+    const label = running.length === 1 ? `${first.name} · ${agentOf(first.current)[0]}` : t("{0} running tasks", running.length);
+    chip.title = t("See the agent logs");
+    chip.setAttribute("aria-label", t("{0}, {1} %: see the agent logs", label, percent));
     chip.replaceChildren(hourglass(), h("span", { class: "fs-chip-t" }, label), h("span", { class: "fs-chip-bar" }, h("i", { style: { width: `${percent}%` } })), h("span", {}, `${percent} %`));
   }
 }
 
 async function pollTasks() {
   clearTimeout(state.taskTimer);
-  const before = new Map(state.tasks.map((t) => [t.id, t.status]));
+  const before = new Map(state.tasks.map((x) => [x.id, x.status]));
   try {
     state.tasks = await api("/api/jobs");
   } catch {
-    /* réessai au prochain passage */
+    /* retry on the next pass */
   }
   let finished = false;
   for (const task of state.tasks) {
     if (before.get(task.id) === "running" && task.status !== "running") {
       finished = true;
       if (task.id !== state.job?.id) {
-        const text = { fail: "la création a échoué.", cancelled: "génération interrompue, tout est supprimé." }[task.status];
-        toast(text ? `« ${task.name} » : ${text}` : `« ${task.name} » est prête.`, task.status === "fail");
+        const text = { fail: t("creation failed."), cancelled: t("generation stopped, everything is deleted.") }[task.status];
+        toast(text ? t("“{0}”: {1}", task.name, text) : t("“{0}” is ready.", task.name), task.status === "fail");
       }
     }
   }
@@ -2071,11 +2072,11 @@ async function drawTasks(focus) {
   const list = state.tasks;
   const running = runningTasks();
   $("tasks-ico").replaceChildren(running.length ? hourglass() : "✓");
-  $("tasks-title").textContent = running.length ? `Tâches en cours (${running.length})` : list.length ? "Tâches récentes" : "Aucune tâche";
+  $("tasks-title").textContent = running.length ? t("Running tasks ({0})", running.length) : list.length ? t("Recent tasks") : t("No tasks");
   const body = $("tasks-body");
   if (!list.length) {
     drawer.views.clear();
-    body.replaceChildren(h("p", { class: "muted" }, "Aucune tâche en cours ni récente. Les journaux de création restent aussi dans la fiche de chaque application."));
+    body.replaceChildren(h("p", { class: "muted" }, t("No running or recent tasks. Creation logs also stay on each application's page.")));
     return;
   }
   const cards = [];
@@ -2090,15 +2091,15 @@ async function drawTasks(focus) {
     entry.head.replaceChildren(
       pill(
         task.status === "running" ? "run" : task.status === "fail" || task.status === "cancelled" ? "fail" : "on",
-        { running: "En cours", fail: "Échec", cancelled: "Interrompue" }[task.status] ?? "Terminée",
+        { running: t("Running"), fail: t("Failed"), cancelled: t("Interrupted") }[task.status] ?? t("Finished"),
       ),
       h("span", {}, task.name),
-      task.app ? h("a", { href: `#/app/${task.app.id}`, onclick: () => $("tasks").close() }, "Fiche →") : null,
+      task.app ? h("a", { href: `#/app/${task.app.id}`, onclick: () => $("tasks").close() }, t("Details →")) : null,
       task.status === "running"
-        ? h("button", { class: "btn danger sm", type: "button", onclick: () => cancelJob(task) }, "Interrompre")
+        ? h("button", { class: "btn danger sm", type: "button", onclick: () => cancelJob(task) }, t("Stop"))
         : null,
       task.has_diagnostic && task.status !== "running"
-        ? h("button", { class: "btn sm", type: "button", onclick: () => downloadDiagnostic(task) }, "Diagnostic Claude")
+        ? h("button", { class: "btn sm", type: "button", onclick: () => downloadDiagnostic(task) }, t("Claude diagnostic"))
         : null,
     );
     cards.push(entry.card);
@@ -2107,13 +2108,13 @@ async function drawTasks(focus) {
         entry.view.update(await api(`/api/jobs/${task.id}`));
         entry.loaded = true;
       } catch {
-        /* tâche oubliée par le serveur */
+        /* task forgotten by the server */
       }
     }
   }
-  for (const id of [...drawer.views.keys()]) if (!list.some((t) => t.id === id)) drawer.views.delete(id);
+  for (const id of [...drawer.views.keys()]) if (!list.some((x) => x.id === id)) drawer.views.delete(id);
   body.replaceChildren(...cards);
-  for (const { view } of drawer.views.values()) if (view.follow) view.pre.scrollTop = view.pre.scrollHeight; // rendu hors page : défilement après insertion
+  for (const { view } of drawer.views.values()) if (view.follow) view.pre.scrollTop = view.pre.scrollHeight; // rendered off-page: scroll after insertion
   if (focus) body.querySelector(`[data-job="${focus}"]`)?.scrollIntoView({ block: "start" });
   if ($("tasks").open && running.length) drawer.timer = setTimeout(() => drawTasks(), 1200);
 }
@@ -2128,26 +2129,26 @@ $("tasks-chip").addEventListener("click", () => openTasks());
 $("ws-chip").addEventListener("click", () => openTasks());
 $("tasks-close").addEventListener("click", () => $("tasks").close());
 $("tasks").addEventListener("click", (e) => {
-  if (e.target === $("tasks")) $("tasks").close(); // clic sur le fond
+  if (e.target === $("tasks")) $("tasks").close(); // click on the backdrop
 });
 $("tasks").addEventListener("close", () => {
   clearTimeout(drawer.timer);
   drawer.views.clear();
 });
 
-/* ---------- poste de travail, chiffres, personne connectée ---------- */
+/* ---------- workstation, figures, signed-in person ---------- */
 
 function renderEnv() {
-  const t = state.env.tools;
-  const docker = !t.docker.ok ? "Facultatif : pas de déploiement Docker" : t.docker.running ? t.docker.version : "Docker Desktop arrêté";
+  const tools = state.env.tools;
+  const docker = !tools.docker.ok ? t("Optional: no Docker deployment") : tools.docker.running ? tools.docker.version : t("Docker Desktop stopped");
   const rows = [
-    ["Python", "ok", t.python.version],
-    ["uv", t.uv.ok ? "ok" : "ko", t.uv.ok ? t.uv.version : "À installer (docs.astral.sh/uv) : indispensable"],
-    ["Git", t.git.ok ? "ok" : "warn", t.git.ok ? t.git.version : "Facultatif : dépôt non initialisé"],
-    ["Docker", t.docker.ok && t.docker.running ? "ok" : "warn", docker],
-    ["VS Code", t.vscode.ok ? "ok" : "warn", t.vscode.ok ? "Commande « code » disponible" : "Facultatif"],
+    ["Python", "ok", tools.python.version],
+    ["uv", tools.uv.ok ? "ok" : "ko", tools.uv.ok ? tools.uv.version : t("To install (docs.astral.sh/uv): required")],
+    ["Git", tools.git.ok ? "ok" : "warn", tools.git.ok ? tools.git.version : t("Optional: repository not initialised")],
+    ["Docker", tools.docker.ok && tools.docker.running ? "ok" : "warn", docker],
+    ["VS Code", tools.vscode.ok ? "ok" : "warn", tools.vscode.ok ? t("“code” command available") : t("Optional")],
   ].filter(([name]) => !(serverMode() && name === "VS Code"));
-  if (serverMode()) rows.push(["Forgejo", "ok", `${state.env.server.forgejo} · organisation ${state.env.server.org}`]);
+  if (serverMode()) rows.push(["Forgejo", "ok", t("{0} · organisation {1}", state.env.server.forgejo, state.env.server.org)]);
   const icon = { ok: "✓", warn: "!", ko: "✕" };
   $("env").replaceChildren(
     ...rows.map(([name, level, detail]) =>
@@ -2157,16 +2158,16 @@ function renderEnv() {
 }
 
 function renderFigs() {
-  const t = state.env?.tools;
-  const ready = t ? [true, t.uv.ok, t.git.ok, t.docker.ok && t.docker.running].filter(Boolean).length : "…";
+  const tools = state.env?.tools;
+  const ready = tools ? [true, tools.uv.ok, tools.git.ok, tools.docker.ok && tools.docker.running].filter(Boolean).length : "…";
   renderGreeting();
   const online = state.apps.filter((a) => a.url).length;
   const tasks = runningTasks().length;
   const figs = [
-    [state.apps.length, state.apps.length > 1 ? "applications" : "application", "c-blue", ICONS.apps, "#/apps"],
-    [online, "en ligne", online ? "c-green ok" : "c-green", ICONS.online, "#/apps"],
-    serverMode() ? [state.apps.filter(isMine).length, "créées par vous", "c-violet", ICONS.user, "#/apps"] : [`${ready}/4`, "outils prêts", "c-violet", ICONS.tools, "#/espace"],
-    [tasks, "tâches en cours", tasks ? "c-amber run" : "c-amber", ICONS.tasks, null],
+    [state.apps.length, state.apps.length > 1 ? t("applications") : t("application"), "c-blue", ICONS.apps, "#/apps"],
+    [online, t("online"), online ? "c-green ok" : "c-green", ICONS.online, "#/apps"],
+    serverMode() ? [state.apps.filter(isMine).length, t("created by you"), "c-violet", ICONS.user, "#/apps"] : [`${ready}/4`, t("tools ready"), "c-violet", ICONS.tools, "#/space"],
+    [tasks, t("running tasks"), tasks ? "c-amber run" : "c-amber", ICONS.tasks, null],
   ];
   $("figs").replaceChildren(
     ...figs.map(([value, label, kind, paths, href]) =>
@@ -2183,7 +2184,7 @@ const ICONS = {
   tasks: '<path d="M12 3v3M12 18v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M3 12h3M18 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
 };
 
-/** Icône au trait (chemins SVG fixes, écrits dans ce fichier). */
+/** Line icon (fixed SVG paths, written in this file). */
 function icon(paths) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "fs-ico");
@@ -2193,20 +2194,20 @@ function icon(paths) {
   return svg;
 }
 
-/* Serveur : personne connectée (compte Forgejo), déconnexion, administration réservée au rôle « admin ». */
+/* Server: signed-in person (Forgejo account), sign-out, administration reserved for the “admin” role. */
 function renderUser() {
   const user = serverMode() ? state.env.user : null;
   $("who").hidden = !user;
   $("logout").hidden = !user;
   document.body.dataset.admin = String(!serverMode() || user?.role === "admin");
   const first = user?.name?.split(/\s+/)[0];
-  $("home-title").textContent = first ? `Bonjour ${first}` : "Bonjour";
+  $("home-title").textContent = first ? t("Hello {0}", first) : t("Hello");
   if (!user) return;
   $("who").replaceChildren(
     h("span", { class: "fs-avatar", "aria-hidden": "true" }, initials(user.name || user.login)),
-    h("span", {}, h("strong", {}, user.name), h("small", {}, user.role === "admin" ? "Administrateur" : "Utilisateur")),
+    h("span", {}, h("strong", {}, user.name), h("small", {}, user.role === "admin" ? t("Administrator") : t("User"))),
   );
-  $("who").title = `Compte Forgejo : ${user.login}`;
+  $("who").title = t("Forgejo account: {0}", user.login);
 }
 
 async function logout() {
@@ -2214,7 +2215,7 @@ async function logout() {
     const { next } = await api("/auth/logout", { method: "POST", body: {} });
     window.location.href = next;
   } catch (err) {
-    toast(`Déconnexion impossible : ${err.message}`, true);
+    toast(t("Cannot sign out: {0}", err.message), true);
   }
 }
 
@@ -2222,23 +2223,23 @@ async function loadEnv() {
   try {
     state.env = await api("/api/env");
   } catch (err) {
-    toast(`État du poste indisponible : ${err.message}`, true);
+    toast(t("Workstation status unavailable: {0}", err.message), true);
     return;
   }
   document.body.dataset.mode = state.env.mode;
-  // signature réglable (Réglages > Général) : organisation et équipe
-  for (const el of document.querySelectorAll(".org-name")) el.textContent = state.env.organization || "Mon organisation";
-  for (const el of document.querySelectorAll(".team-name")) el.textContent = state.env.team || "Mon équipe";
+  // adjustable signature (Settings > General): organisation and team
+  for (const el of document.querySelectorAll(".org-name")) el.textContent = state.env.organization || t("My organisation");
+  for (const el of document.querySelectorAll(".team-name")) el.textContent = state.env.team || t("My team");
   renderUser();
-  $("where").textContent = serverMode() ? "service partagé de l'équipe" : "fonctionne uniquement sur ce poste (127.0.0.1)";
+  $("where").textContent = serverMode() ? t("the team's shared service") : t("runs only on this computer (127.0.0.1)");
   $("apps-lead").textContent = serverMode()
-    ? "Toutes les applications de l'équipe. Vous pilotez les vôtres ; les administrateurs pilotent toutes les applications."
-    : "Les applications créées sur ce poste.";
+    ? t("All the team's applications. You manage yours; administrators manage all applications.")
+    : t("The applications created on this computer.");
   $("parent-field").hidden = serverMode();
-  // le champ montre le chemin complet : <dossier de base>\<nom technique>, calculé dès que le nom est saisi
+  // the field shows the full path: <base folder>\<technical name>, computed as soon as the name is entered
   const sep = folderBase().includes("/") && !folderBase().includes("\\") ? "/" : "\\";
-  $("parent").placeholder = `${folderBase().replace(/[\\/]+$/, "")}${sep}${state.env.trigram ? `${state.env.trigram.toLowerCase()}_` : ""}nom_technique`;
-  $("parent-hint").textContent = `Calculé à partir du nom${state.env.trigram ? `, préfixé par votre trigramme ${state.env.trigram}` : ""} (ex. « Application de gestion des frais » → ${state.env.trigram ? `${state.env.trigram.toLowerCase()}_` : ""}gestion_frais). Modifiable : le dernier dossier est le nom technique (package Python, Docker, adresse).`;
+  $("parent").placeholder = t("{0}{1}{2}technical_name", folderBase().replace(/[\\/]+$/, ""), sep, state.env.trigram ? `${state.env.trigram.toLowerCase()}_` : "");
+  $("parent-hint").textContent = t("Computed from the name{0} (e.g. “Expense management application” → {1}expense_management). Editable: the last folder is the technical name (Python package, Docker, address).", state.env.trigram ? t(", prefixed with your trigram {0}", state.env.trigram) : "", state.env.trigram ? `${state.env.trigram.toLowerCase()}_` : "");
   if ($("name").value.trim()) runCheck();
   if (!$("docker-prefix").dataset.touched) $("docker-prefix").value = state.env.docker_prefix ?? "";
   renderEnv();
@@ -2248,7 +2249,7 @@ async function loadEnv() {
   setupBriefTools();
 }
 
-/* Formulaire de création : modèles de description et agent Rédacteur. */
+/* Creation form: description templates and Writer agent. */
 async function setupBriefTools() {
   const brief = $("brief");
   const setBrief = (text) => {
@@ -2257,9 +2258,9 @@ async function setupBriefTools() {
   };
   const { button, panel } = assistBox({
     task: "rediger",
-    label: "Améliorer avec l'agent Rédacteur",
+    label: t("Improve with the Writer agent"),
     getText: () => brief.value,
-    getDocuments: () => ({ documents: state.docs.filter((d) => !d.pending).map((d) => d.id) }), // documents déposés plus bas
+    getDocuments: () => ({ documents: state.docs.filter((d) => !d.pending).map((d) => d.id) }), // documents dropped further down
     onUse: (text) => setBrief(text),
   });
   $("brief-assist-slot").replaceChildren(button);
@@ -2269,15 +2270,15 @@ async function setupBriefTools() {
   select.dataset.ready = "1";
   try {
     const templates = await api("/api/brief-templates");
-    for (const t of templates) select.append(h("option", { value: t.id }, t.title));
+    for (const tpl of templates) select.append(h("option", { value: tpl.id }, tpl.title));
     select.addEventListener("change", () => {
-      const t = templates.find((x) => x.id === select.value);
+      const tpl = templates.find((x) => x.id === select.value);
       select.value = "";
-      if (!t) return;
-      if (brief.value.trim() && !window.confirm(`Remplacer la description en cours par le modèle « ${t.title} » ?`)) return;
-      setBrief(t.text);
+      if (!tpl) return;
+      if (brief.value.trim() && !window.confirm(t("Replace the current description with the “{0}” template?", tpl.title))) return;
+      setBrief(tpl.text);
       brief.focus();
-      toast(`Modèle « ${t.title} » repris : adaptez-le à votre application.`);
+      toast(t("“{0}” template applied: adapt it to your application.", tpl.title));
     });
   } catch (err) {
     select.disabled = true;
@@ -2285,12 +2286,12 @@ async function setupBriefTools() {
   }
 }
 
-/* ---------- aide : chapitres de la démo ---------- */
+/* ---------- help: demo chapters ---------- */
 
 function initHelp() {
   const video = $("demo");
   if (!video) return;
-  const buttons = [...document.querySelectorAll(".aide [data-t]")];
+  const buttons = [...document.querySelectorAll(".help [data-t]")];
   const marks = [...$("chapters").querySelectorAll("button")];
   for (const button of buttons) {
     button.addEventListener("click", () => {
@@ -2311,7 +2312,7 @@ function initHelp() {
   });
 }
 
-/* ---------- administration : réglages, connexions, comptes ---------- */
+/* ---------- administration: settings, connections, accounts ---------- */
 
 const ADMIN_FIELDS = {
   general: { docker_prefix: "adm-prefix", default_parent: "adm-parent", trigram: "adm-trigram", organization: "adm-org", team: "adm-team" },
@@ -2365,12 +2366,12 @@ const ADMIN_FIELDS = {
     ca: "adm-kube-ca",
   },
 };
-const WRITE_ONLY = new Set(["token", "ca"]); // jamais réaffichés : vide = conserver la valeur enregistrée
+const WRITE_ONLY = new Set(["token", "ca"]); // never shown again: empty = keep the saved value
 const savedOn = (iso) => (iso ? dateFormat.format(new Date(iso)) : null);
 const ADMIN_PAGES = {
-  reglages: ["Réglages", "Valeurs proposées aux nouvelles applications."],
-  connexions: ["Connexions", "Outils externes, tous facultatifs : désactivés, MaranSoft Studio fonctionne seul."],
-  comptes: ["Comptes", "Les personnes qui peuvent se connecter à MaranSoft Studio, et leur rôle."],
+  settings: [t("Settings"), t("Values offered to new applications.")],
+  connections: [t("Connections"), t("External tools, all optional: when disabled, MaranSoft Studio works on its own.")],
+  accounts: [t("Accounts"), t("The people who can sign in to MaranSoft Studio, and their role.")],
 };
 
 function adminError(id, message) {
@@ -2387,9 +2388,9 @@ function showAdminAuth(message = "") {
   $("admin-password").value = "";
   $("admin-confirm").value = "";
   $("admin-auth-text").textContent = setup
-    ? "Premier accès : définissez le mot de passe administrateur de ce poste. Il protège les réglages Git et JFrog."
-    : "Réservé à l'administrateur du poste.";
-  $("admin-auth-submit").textContent = setup ? "Définir et ouvrir" : "Se connecter";
+    ? t("First access: set this computer's administrator password. It protects the Git and JFrog settings.")
+    : t("Reserved for this computer's administrator.");
+  $("admin-auth-submit").textContent = setup ? t("Set and open") : t("Sign in");
   adminError("admin-auth-error", message);
   $("admin-password").focus();
 }
@@ -2402,8 +2403,8 @@ function syncAdminSections() {
     for (const el of grid.querySelectorAll("input, textarea")) el.disabled = !on;
   }
   const prefix = $("adm-prefix").value.trim().toLowerCase();
-  const target = [$("adm-jfrog-registry").value.trim() || "registre", $("adm-jfrog-repo").value.trim() || "dépôt"].join("/");
-  $("adm-jfrog-example").textContent = `${target}/${prefix ? `${prefix}-` : ""}mon-application:0.1.0`;
+  const target = [$("adm-jfrog-registry").value.trim() || t("registry"), $("adm-jfrog-repo").value.trim() || t("repository")].join("/");
+  $("adm-jfrog-example").textContent = t("{0}/{1}my-application:0.1.0", target, prefix ? `${prefix}-` : "");
 }
 
 function fillAdmin(data) {
@@ -2417,26 +2418,26 @@ function fillAdmin(data) {
   if (data.general.docker_prefix === null) $("adm-prefix").value = data.effective_prefix;
   const { git, jfrog, status } = data;
   $("adm-git-status").replaceChildren(
-    git.token_saved ? h("span", { class: "ok" }, `Jeton confié le ${savedOn(git.token_saved)}. `) : "Aucun jeton confié par le Studio. ",
+    git.token_saved ? h("span", { class: "ok" }, t("Token entrusted on {0}. ", savedOn(git.token_saved))) : t("No token entrusted by the Studio. "),
     status.git_helper
-      ? `Gestionnaire d'identifiants Git : ${status.git_helper}.`
-      : h("span", { class: "ko" }, "Aucun gestionnaire d'identifiants Git détecté (credential.helper)."),
+      ? t("Git credential manager: {0}.", status.git_helper)
+      : h("span", { class: "ko" }, t("No Git credential manager detected (credential.helper).")),
   );
-  let jfrogStatus = "Aucun registre renseigné.";
+  let jfrogStatus = t("No registry entered.");
   if (jfrog.registry) {
     jfrogStatus = status.jfrog_logged_in
-      ? h("span", { class: "ok" }, `Docker est connecté à ${jfrog.registry}.`)
-      : h("span", { class: "ko" }, `Docker n'est pas connecté à ${jfrog.registry} : renseignez le jeton.`);
+      ? h("span", { class: "ok" }, t("Docker is signed in to {0}.", jfrog.registry))
+      : h("span", { class: "ko" }, t("Docker is not signed in to {0}: enter the token.", jfrog.registry));
   }
   $("adm-jfrog-status").replaceChildren(jfrogStatus);
   const { azure } = data;
   $("adm-azure-status").replaceChildren(
-    azure.token_saved ? h("span", { class: "ok" }, `Jeton vérifié et enregistré le ${savedOn(azure.token_saved)}.`) : "Aucun jeton enregistré.",
+    azure.token_saved ? h("span", { class: "ok" }, t("Token checked and saved on {0}.", savedOn(azure.token_saved))) : t("No token saved."),
   );
   const cluster = data.kube;
   $("adm-kube-status").replaceChildren(
-    cluster.token_saved ? h("span", { class: "ok" }, `Jeton vérifié et enregistré le ${savedOn(cluster.token_saved)}.`) : "Aucun jeton enregistré.",
-    cluster.ca_saved ? ` Certificat de l'autorité enregistré le ${savedOn(cluster.ca_saved)}.` : "",
+    cluster.token_saved ? h("span", { class: "ok" }, t("Token checked and saved on {0}.", savedOn(cluster.token_saved))) : t("No token saved."),
+    cluster.ca_saved ? t(" Certificate authority saved on {0}.", savedOn(cluster.ca_saved)) : "",
   );
   syncAdminSections();
 }
@@ -2457,7 +2458,7 @@ async function loadAdmin() {
   try {
     const data = await api("/api/admin/settings", { admin: true });
     $("admin-auth").hidden = true;
-    $("admin-form").hidden = state.route.name === "comptes";
+    $("admin-form").hidden = state.route.name === "accounts";
     $("adm-notes").replaceChildren();
     adminError("admin-error", "");
     fillAdmin(data);
@@ -2465,10 +2466,10 @@ async function loadAdmin() {
     state.adminToken = null;
     if (serverMode()) {
       toast(err.message, true);
-      location.hash = "#/accueil";
+      location.hash = "#/home";
       return;
     }
-    showAdminAuth(err.status === 401 ? "Session expirée : reconnectez-vous." : err.message);
+    showAdminAuth(err.status === 401 ? t("Session expired: sign in again.") : err.message);
   }
 }
 
@@ -2476,15 +2477,15 @@ function openAdmin(page) {
   const [title, lead] = ADMIN_PAGES[page];
   $("admin-title").textContent = title;
   $("admin-lead").textContent = lead;
-  // seulement les blocs de la page Administration : <body data-admin> est un autre indicateur (droits)
+  // only the Administration page blocks: <body data-admin> is another flag (rights)
   for (const part of document.querySelectorAll(".fs-page [data-admin]")) part.hidden = part.dataset.admin !== page;
   $("admin-form").hidden = true;
   $("admin-auth").hidden = true;
-  if (page === "comptes") {
+  if (page === "accounts") {
     loadAccounts();
     return;
   }
-  if (serverMode() || state.adminToken) loadAdmin(); // serveur : le rôle Forgejo remplace le mot de passe
+  if (serverMode() || state.adminToken) loadAdmin(); // server: the Forgejo role replaces the password
   else showAdminAuth();
 }
 
@@ -2492,8 +2493,8 @@ async function submitAdminAuth(event) {
   event.preventDefault();
   const setup = !state.env?.admin_configured;
   const password = $("admin-password").value;
-  if (password.length < 10) return adminError("admin-auth-error", "10 caractères au minimum.");
-  if (setup && password !== $("admin-confirm").value) return adminError("admin-auth-error", "Les deux mots de passe diffèrent.");
+  if (password.length < 10) return adminError("admin-auth-error", t("10 characters minimum."));
+  if (setup && password !== $("admin-confirm").value) return adminError("admin-auth-error", t("The two passwords differ."));
   $("admin-auth-submit").disabled = true;
   try {
     const path = setup ? "/api/admin/setup" : "/api/admin/login";
@@ -2517,13 +2518,13 @@ async function saveAdmin(event) {
     const data = await api("/api/admin/settings", { method: "POST", body: adminPayload(), admin: true });
     fillAdmin(data);
     $("adm-notes").replaceChildren(...data.notes.map((n) => h("li", { class: n.ok ? null : "ko" }, n.message)));
-    toast("Réglages enregistrés.");
+    toast(t("Settings saved."));
     await loadEnv();
     renderRecap();
   } catch (err) {
     if (err.status === 401) {
       state.adminToken = null;
-      showAdminAuth("Session expirée : reconnectez-vous.");
+      showAdminAuth(t("Session expired: sign in again."));
     } else adminError("admin-error", err.message);
   } finally {
     $("admin-save").disabled = false;
@@ -2533,13 +2534,13 @@ async function saveAdmin(event) {
 async function changeAdminPassword() {
   const current = $("adm-pw-current").value;
   const next = $("adm-pw-new").value;
-  if (next.length < 10) return adminError("admin-error", "Nouveau mot de passe : 10 caractères au minimum.");
+  if (next.length < 10) return adminError("admin-error", t("New password: 10 characters minimum."));
   try {
     await api("/api/admin/password", { method: "POST", body: { current, new: next }, admin: true });
     state.adminToken = null;
     $("adm-pw-current").value = "";
     $("adm-pw-new").value = "";
-    toast("Mot de passe changé : reconnectez-vous.");
+    toast(t("Password changed: sign in again."));
     showAdminAuth();
   } catch (err) {
     adminError("admin-error", err.message);
@@ -2552,8 +2553,8 @@ async function logoutAdmin() {
   showAdminAuth();
 }
 
-/* ---------- comptes Forgejo (serveur, administrateurs) ---------- */
-const ROLE_LABEL = { admin: "Administrateur", user: "Utilisateur", none: "Aucun accès" };
+/* ---------- Forgejo accounts (server, administrators) ---------- */
+const ROLE_LABEL = { admin: t("Administrator"), user: t("User"), none: t("No access") };
 
 function showSecret(login, password) {
   $("acc-secret-login").textContent = login;
@@ -2565,7 +2566,7 @@ async function accountAction(user, action, body, done) {
   try {
     const result = await api(`/api/admin/users/${encodeURIComponent(user.login)}/${action}`, { method: "POST", body });
     if (result.password) showSecret(user.login, result.password);
-    toast(done + (result.sessions_closed ? " Sa session a été fermée." : ""));
+    toast(done + (result.sessions_closed ? t(" Their session has been closed.") : ""));
   } catch (err) {
     toast(err.message, true);
   }
@@ -2576,20 +2577,20 @@ function accountRow(user) {
   const me = user.login.toLowerCase() === state.env?.user?.login?.toLowerCase();
   const role = h(
     "select",
-    { "aria-label": `Rôle de ${user.name || user.login}`, disabled: me || user.site_admin },
+    { "aria-label": t("Role of {0}", user.name || user.login), disabled: me || user.site_admin },
     Object.entries(ROLE_LABEL).map(([value, label]) => h("option", { value, selected: value === user.role }, label)),
   );
-  role.addEventListener("change", () => accountAction(user, "role", { role: role.value }, `Rôle de ${user.login} : ${ROLE_LABEL[role.value]}.`));
-  const reset = h("button", { class: "btn", type: "button", disabled: me }, "Nouveau mot de passe");
+  role.addEventListener("change", () => accountAction(user, "role", { role: role.value }, t("Role of {0}: {1}.", user.login, ROLE_LABEL[role.value])));
+  const reset = h("button", { class: "btn", type: "button", disabled: me }, t("New password"));
   reset.addEventListener("click", () => {
-    if (confirm(`Générer un nouveau mot de passe provisoire pour ${user.login} ?`)) {
-      accountAction(user, "password", {}, `Nouveau mot de passe pour ${user.login}.`);
+    if (confirm(t("Generate a new temporary password for {0}?", user.login))) {
+      accountAction(user, "password", {}, t("New password for {0}.", user.login));
     }
   });
-  const toggle = h("button", { class: user.active ? "btn danger" : "btn", type: "button", disabled: me }, user.active ? "Désactiver" : "Réactiver");
+  const toggle = h("button", { class: user.active ? "btn danger" : "btn", type: "button", disabled: me }, user.active ? t("Deactivate") : t("Reactivate"));
   toggle.addEventListener("click", () => {
-    if (!user.active || confirm(`Désactiver le compte ${user.login} ? La personne ne pourra plus se connecter.`)) {
-      accountAction(user, "active", { active: !user.active }, `${user.login} : compte ${user.active ? "désactivé" : "réactivé"}.`);
+    if (!user.active || confirm(t("Deactivate the account {0}? The person will no longer be able to sign in.", user.login))) {
+      accountAction(user, "active", { active: !user.active }, t("{0}: account {1}.", user.login, user.active ? t("deactivated") : t("reactivated")));
     }
   });
   return h(
@@ -2599,10 +2600,10 @@ function accountRow(user) {
       "td",
       {},
       h("div", { class: "fs-person" }, h("span", { class: "fs-avatar", "aria-hidden": "true" }, initials(user.name || user.login)),
-        h("span", {}, h("strong", {}, user.name || user.login), h("small", {}, `${user.login} · ${user.email}${me ? " · vous" : ""}`))),
+        h("span", {}, h("strong", {}, user.name || user.login), h("small", {}, `${user.login} · ${user.email}${me ? t(" · you") : ""}`))),
     ),
-    h("td", {}, user.site_admin ? h("span", { title: "Administrateur Forgejo" }, "Administrateur") : role),
-    h("td", {}, h("span", { class: `acc-state ${user.active ? "on" : "off"}` }, user.active ? "Actif" : "Désactivé")),
+    h("td", {}, user.site_admin ? h("span", { title: t("Forgejo administrator") }, t("Administrator")) : role),
+    h("td", {}, h("span", { class: `acc-state ${user.active ? "on" : "off"}` }, user.active ? t("Active") : t("Deactivated"))),
     h("td", { class: "acc-actions" }, reset, toggle),
   );
 }
@@ -2611,7 +2612,7 @@ async function loadAccounts() {
   if (!serverMode()) return;
   try {
     const users = await api("/api/admin/users");
-    $("acc-rows").replaceChildren(...(users.length ? users.map(accountRow) : [h("tr", {}, h("td", { colspan: "4" }, "Aucun compte."))]));
+    $("acc-rows").replaceChildren(...(users.length ? users.map(accountRow) : [h("tr", {}, h("td", { colspan: "4" }, t("No accounts.")))]));
   } catch (err) {
     $("acc-rows").replaceChildren(h("tr", {}, h("td", { colspan: "4", class: "form-error" }, err.message)));
   }
@@ -2624,13 +2625,13 @@ async function createAccount() {
     email: $("acc-email").value.trim(),
     role: $("acc-role").value,
   };
-  if (!body.login || !body.email) return toast("Identifiant et e-mail sont obligatoires.", true);
+  if (!body.login || !body.email) return toast(t("Username and e-mail are required."), true);
   $("acc-create").disabled = true;
   try {
     const { password } = await api("/api/admin/users", { method: "POST", body });
     showSecret(body.login, password);
     for (const id of ["acc-login", "acc-name", "acc-email"]) $(id).value = "";
-    toast(`Compte ${body.login} créé (${ROLE_LABEL[body.role]}).`);
+    toast(t("Account {0} created ({1}).", body.login, ROLE_LABEL[body.role]));
     await loadAccounts();
   } catch (err) {
     toast(err.message, true);
@@ -2650,12 +2651,12 @@ function initAccounts() {
   $("acc-secret-copy").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText($("acc-secret-value").textContent);
-      toast("Mot de passe copié.");
+      toast(t("Password copied."));
     } catch {
-      toast("Copie impossible : sélectionnez le mot de passe à la main.", true);
+      toast(t("Cannot copy: select the password by hand."), true);
     }
   });
-  // Quitter l'administration : le mot de passe provisoire ne reste pas affiché.
+  // Leaving the administration: the temporary password does not stay on screen.
   $("admin").addEventListener("close", () => {
     $("acc-secret").hidden = true;
     $("acc-secret-value").textContent = "";
@@ -2670,7 +2671,7 @@ function initAdmin() {
   $("admin-form").addEventListener("input", syncAdminSections);
   $("adm-pw-save").addEventListener("click", changeAdminPassword);
   $("admin-logout").addEventListener("click", logoutAdmin);
-  // Quitter l'administration : les secrets saisis ne restent pas dans la page.
+  // Leaving the administration: the secrets entered do not stay in the page.
   $("admin").addEventListener("close", () => {
     for (const id of ["adm-git-token", "adm-jfrog-token", "adm-azure-token", "adm-kube-token", "adm-kube-ca", "adm-pw-current", "adm-pw-new", "admin-password", "admin-confirm"]) {
       $(id).value = "";
@@ -2678,40 +2679,40 @@ function initAdmin() {
   });
 }
 
-/* ---------- guide d'utilisateur (studio/static/guide/guide-utilisateur.md, rendu sans HTML brut) ---------- */
+/* ---------- user guide (studio/static/guide/user-guide.md, rendered without raw HTML) ---------- */
 
 async function loadGuide() {
   if (state.guideLoaded) return;
   const body = $("guide-body");
   try {
-    const resp = await fetch("/static/guide/guide-utilisateur.md", { headers: { "X-Studio-Token": TOKEN } });
+    const resp = await fetch("/static/guide/user-guide.md", { headers: { "X-Studio-Token": TOKEN } });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const text = (await resp.text()).replace(/^# .*\n+/, ""); // le titre est celui de la page
+    const text = (await resp.text()).replace(/^# .*\n+/, ""); // the title is the page's
     body.replaceChildren(markdown(text));
     state.guideLoaded = true;
   } catch (err) {
-    body.replaceChildren(h("p", { class: "form-error" }, `Guide indisponible : ${err.message}`));
+    body.replaceChildren(h("p", { class: "form-error" }, t("Guide unavailable: {0}", err.message)));
   }
 }
 
-/* ---------- espace disque et usage : accès au code, taille de chaque élément, utilisations, suppression ---------- */
+/* ---------- disk space and usage: code access, size of each item, uses, deletion ---------- */
 
-const bytesFormat = new Intl.NumberFormat("fr-CH", { maximumFractionDigits: 1 });
+const bytesFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 function bytesText(n) {
   if (!n) return "0 o";
-  const units = [["To", 1e12], ["Go", 1e9], ["Mo", 1e6], ["Ko", 1e3]];
+  const units = [[t("TB"), 1e12], [t("GB"), 1e9], [t("MB"), 1e6], [t("KB"), 1e3]];
   const [unit, size] = units.find(([, s]) => n >= s) ?? ["o", 1];
   return `${bytesFormat.format(n / size)} ${unit}`;
 }
 const SPACE_PARTS = [
-  ["code", "Code source", "#4c8dff"],
-  ["git", "Historique git", "#ff8a70"],
-  ["venv", "Environnement Python (.venv)", "#a98bff"],
-  ["deps", "Caches et dépendances", "#c9b28a"],
-  ["images", "Images Docker", "#3ccf8a"],
-  ["volumes", "Données (volumes Docker)", "#ffc23d"],
+  ["code", t("Source code"), "#4c8dff"],
+  ["git", t("Git history"), "#ff8a70"],
+  ["venv", t("Python environment (.venv)"), "#a98bff"],
+  ["deps", t("Caches and dependencies"), "#c9b28a"],
+  ["images", t("Docker images"), "#3ccf8a"],
+  ["volumes", t("Data (Docker volumes)"), "#ffc23d"],
 ];
-const SPACE_SORTS = [["total", "Les plus lourdes"], ["runs", "Les plus utilisées"], ["last", "Les moins récemment utilisées"]];
+const SPACE_SORTS = [["total", t("Largest")], ["runs", t("Most used")], ["last", t("Least recently used")]];
 
 function spaceParts(app) {
   const images = app.docker.images.reduce((s, i) => s + (i.own || i.size), 0);
@@ -2720,12 +2721,12 @@ function spaceParts(app) {
 }
 
 async function loadSpace() {
-  $("space-list").replaceChildren(h("p", { class: "muted" }, "Mesure de l'espace en cours…"));
+  $("space-list").replaceChildren(h("p", { class: "muted" }, t("Measuring the space…")));
   $("space-refresh").disabled = true;
   try {
     state.space = await api("/api/storage");
   } catch (err) {
-    $("space-list").replaceChildren(h("p", { class: "fs-purge-fail" }, `Mesure impossible : ${err.message}`));
+    $("space-list").replaceChildren(h("p", { class: "fs-purge-fail" }, t("Cannot measure: {0}", err.message)));
     return;
   } finally {
     $("space-refresh").disabled = false;
@@ -2747,10 +2748,10 @@ function renderSpace() {
   const totals = Object.fromEntries(SPACE_PARTS.map(([key]) => [key, data.apps.reduce((s, a) => s + spaceParts(a)[key], 0)]));
   $("space-figs").replaceChildren(
     ...[
-      [bytesText(data.total), "utilisés par les applications", ""],
-      [data.apps.length, data.apps.length > 1 ? "applications mesurées" : "application mesurée", ""],
-      [bytesText(totals.images + totals.volumes), data.docker ? "dans Docker" : "Docker ne répond pas", data.docker ? "" : "fail"],
-      [data.apps.reduce((s, a) => s + a.runs, 0), "lancements depuis le Studio", "ok"],
+      [bytesText(data.total), t("used by the applications"), ""],
+      [data.apps.length, data.apps.length > 1 ? t("applications measured") : t("application measured"), ""],
+      [bytesText(totals.images + totals.volumes), data.docker ? t("in Docker") : t("Docker is not responding"), data.docker ? "" : "fail"],
+      [data.apps.reduce((s, a) => s + a.runs, 0), t("launches from the Studio"), "ok"],
     ].map(([value, label, kind]) => h("div", { class: `fs-kpi ${kind}` }, h("b", {}, value), h("span", {}, label))),
   );
   $("space-sort").replaceChildren(
@@ -2758,9 +2759,9 @@ function renderSpace() {
       h("button", { type: "button", "aria-pressed": String(state.spaceSort === key), onclick: () => { state.spaceSort = key; renderSpace(); } }, label),
     ),
   );
-  $("space-when").textContent = `Mesuré le ${dateTimeFormat.format(new Date(data.measured))}`;
+  $("space-when").textContent = t("Measured on {0}", dateTimeFormat.format(new Date(data.measured)));
   if (!apps.length) {
-    $("space-list").replaceChildren(h("p", { class: "muted" }, "Aucune application pour l'instant."));
+    $("space-list").replaceChildren(h("p", { class: "muted" }, t("No applications yet.")));
     return;
   }
   const biggest = Math.max(...apps.map((a) => a.total), 1);
@@ -2778,19 +2779,19 @@ function spaceCard(app, biggest) {
   };
   const bar = h(
     "div",
-    { class: "fs-space-bar", style: { width: `${Math.max(4, (app.total / biggest) * 100)}%` }, role: "img", "aria-label": `Répartition : ${bytesText(app.total)}` },
+    { class: "fs-space-bar", style: { width: `${Math.max(4, (app.total / biggest) * 100)}%` }, role: "img", "aria-label": t("Breakdown: {0}", bytesText(app.total)) },
     ...SPACE_PARTS.filter(([key]) => parts[key]).map(([key, label, color]) =>
-      h("i", { style: { "flex-grow": String(parts[key]), background: color }, title: `${label} : ${bytesText(parts[key])}` }),
+      h("i", { style: { "flex-grow": String(parts[key]), background: color }, title: `${label}: ${bytesText(parts[key])}` }),
     ),
   );
   const canManage = !(serverMode() && full.can_manage === false);
   const access = [
-    h("a", { class: "btn", href: `#/app/${app.id}` }, "Fiche"),
-    !serverMode() && app.path ? actionButton("Ouvrir le dossier", "Ouverture…", () => reopen("open", { target: "folder" })) : null,
-    !serverMode() && app.path && state.env?.tools.vscode.ok ? actionButton("Code source (VS Code)", "Ouverture…", () => reopen("open", { target: "code" })) : null,
-    app.path ? copyButton("Copier le chemin", app.path, "Chemin du code copié.") : null,
+    h("a", { class: "btn", href: `#/app/${app.id}` }, t("Details")),
+    !serverMode() && app.path ? actionButton(t("Open the folder"), t("Opening…"), () => reopen("open", { target: "folder" })) : null,
+    !serverMode() && app.path && state.env?.tools.vscode.ok ? actionButton(t("Source code (VS Code)"), t("Opening…"), () => reopen("open", { target: "code" })) : null,
+    app.path ? copyButton(t("Copy the path"), app.path, t("Code path copied.")) : null,
   ];
-  const lastUsed = app.last_used ? dateTimeFormat.format(new Date(app.last_used)) : "jamais depuis le Studio";
+  const lastUsed = app.last_used ? dateTimeFormat.format(new Date(app.last_used)) : t("never from the Studio");
   return h(
     "article",
     { class: "fs-card fs-space-card" },
@@ -2798,7 +2799,7 @@ function spaceCard(app, biggest) {
       "header",
       {},
       h("h2", { class: "h3" }, app.name),
-      app.running ? pill("on", "En ligne") : pill("off", "Arrêtée"),
+      app.running ? pill("on", t("Online")) : pill("off", t("Stopped")),
       h("span", { class: "spacer" }),
       h("strong", { class: "fs-space-total" }, bytesText(app.total)),
     ),
@@ -2816,19 +2817,19 @@ function spaceCard(app, biggest) {
           "ul",
           { class: "fs-space-docker" },
           ...app.docker.images.map((i) =>
-            h("li", {}, "Image ", code(i.name), ` : ${bytesText(i.size)}`, i.own && i.own < i.size ? h("span", { class: "muted" }, ` (dont ${bytesText(i.own)} propres à cette application, le reste est partagé)`) : null),
+            h("li", {}, t("Image "), code(i.name), `: ${bytesText(i.size)}`, i.own && i.own < i.size ? h("span", { class: "muted" }, t(" (of which {0} belong to this application, the rest is shared)", bytesText(i.own))) : null),
           ),
-          ...app.docker.volumes.map((v) => h("li", {}, "Volume ", code(v.name), ` : ${bytesText(v.size)}`)),
-          ...app.docker.containers.map((c) => h("li", {}, "Conteneur ", code(c.name), ` : ${c.state === "running" ? "en marche" : "arrêté"}`)),
+          ...app.docker.volumes.map((v) => h("li", {}, t("Volume "), code(v.name), `: ${bytesText(v.size)}`)),
+          ...app.docker.containers.map((c) => h("li", {}, t("Container "), code(c.name), `: ${c.state === "running" ? t("running") : t("stopped")}`)),
         )
-      : h("p", { class: "muted" }, app.project ? `Rien dans Docker pour ${app.project} (pas encore déployée, ou Docker arrêté).` : "Pas de projet Docker."),
+      : h("p", { class: "muted" }, app.project ? t("Nothing in Docker for {0} (not deployed yet, or Docker stopped).", app.project) : t("No Docker project.")),
     h(
       "p",
       { class: "fs-space-uses" },
-      h("b", {}, `${app.runs} lancement${app.runs > 1 ? "s" : ""}`),
-      ` · ${app.opens} ouverture${app.opens > 1 ? "s" : ""} du code · dernière utilisation : ${lastUsed}`,
+      h("b", {}, tn(app.runs, "{0} launch", "{0} launches", app.runs)),
+      tn(app.opens, " · {0} code opening · last used: {1}", " · {0} code openings · last used: {1}", app.opens, lastUsed),
     ),
-    app.path ? h("p", { class: "muted fs-space-path" }, "Code : ", code(app.path)) : app.repo ? h("p", { class: "muted" }, "Dépôt : ", code(app.repo)) : null,
+    app.path ? h("p", { class: "muted fs-space-path" }, t("Code: "), code(app.path)) : app.repo ? h("p", { class: "muted" }, t("Repository: "), code(app.repo)) : null,
     h(
       "div",
       { class: "btns" },
@@ -2838,7 +2839,7 @@ function spaceCard(app, biggest) {
         ? h(
             "button",
             { class: "btn danger", type: "button", onclick: () => openDeleteDialog(full, { after: loadSpace }) },
-            `Supprimer et libérer ${bytesText(app.freeable)}`,
+            t("Delete and free {0}", bytesText(app.freeable)),
           )
         : null,
     ),
@@ -2847,18 +2848,18 @@ function spaceCard(app, biggest) {
 
 $("space-refresh").addEventListener("click", loadSpace);
 
-/* ---------- navigation : pages de MaranSoft Studio et atelier d'une application ---------- */
+/* ---------- navigation: MaranSoft Studio pages and an application's workspace ---------- */
 
-const SHELL_PAGES = { accueil: "accueil", apps: "apps", espace: "espace", reglages: "admin", connexions: "admin", comptes: "admin", aide: "aide", guide: "guide" };
-const ADMIN_ROUTES = new Set(["reglages", "connexions", "comptes"]);
+const SHELL_PAGES = { home: "home", apps: "apps", space: "space", settings: "admin", connections: "admin", accounts: "admin", help: "help", guide: "guide" };
+const ADMIN_ROUTES = new Set(["settings", "connections", "accounts"]);
 
 function route() {
   const [rawName = "", arg = ""] = location.hash.replace(/^#\/?/, "").split("/");
-  let name = rawName === "nouvelle" || rawName === "app" || SHELL_PAGES[rawName] ? rawName : "accueil";
+  let name = rawName === "new" || rawName === "app" || SHELL_PAGES[rawName] ? rawName : "home";
   const allowed = !serverMode() || state.env?.user?.role === "admin";
-  if (ADMIN_ROUTES.has(name) && state.env && (!allowed || (name === "comptes" && !serverMode()))) {
-    name = "accueil";
-    history.replaceState(null, "", "#/accueil");
+  if (ADMIN_ROUTES.has(name) && state.env && (!allowed || (name === "accounts" && !serverMode()))) {
+    name = "home";
+    history.replaceState(null, "", "#/home");
   }
   const previous = state.route;
   if (ADMIN_ROUTES.has(previous.name) && !ADMIN_ROUTES.has(name)) $("admin").dispatchEvent(new Event("close"));
@@ -2868,7 +2869,7 @@ function route() {
   }
   state.route = { name, arg };
 
-  const workspace = name === "nouvelle" || name === "app";
+  const workspace = name === "new" || name === "app";
   $("shell").hidden = workspace;
   $("ws").hidden = !workspace;
   for (const link of document.querySelectorAll(".fs-nav a")) {
@@ -2876,7 +2877,7 @@ function route() {
     else link.removeAttribute("aria-current");
   }
   if (workspace) {
-    const wizard = name === "nouvelle";
+    const wizard = name === "new";
     $("wiz-rail").hidden = !wizard;
     $("wiz-stage").hidden = !wizard;
     $("app-rail").hidden = wizard;
@@ -2887,24 +2888,24 @@ function route() {
       renderWsTitle();
       renderPreview();
       renderStageTitle();
-      document.title = "Nouvelle application · MaranSoft Studio";
+      document.title = t("New application · MaranSoft Studio");
       if (!state.job) $("name").focus({ preventScroll: true });
     } else {
       renderAppView();
-      document.title = `${state.apps.find((a) => a.id === arg)?.name ?? "Application"} · MaranSoft Studio`;
+      document.title = `${state.apps.find((a) => a.id === arg)?.name ?? t("Application")} · MaranSoft Studio`;
     }
   } else {
     for (const page of document.querySelectorAll(".fs-page")) page.hidden = page.dataset.page !== SHELL_PAGES[name];
     if (ADMIN_ROUTES.has(name)) openAdmin(name);
-    if (name === "espace") loadSpace();
+    if (name === "space") loadSpace();
     if (name === "guide") loadGuide();
-    const titles = { accueil: "", apps: "Applications · ", espace: "Espace et usage · ", aide: "Aide · ", guide: "Guide d'utilisateur · ", reglages: "Réglages · ", connexions: "Connexions · ", comptes: "Comptes · " };
+    const titles = { home: "", apps: t("Applications · "), space: t("Space and usage · "), help: t("Help · "), guide: t("User guide · "), settings: t("Settings · "), connections: t("Connections · "), accounts: t("Accounts · ") };
     document.title = `${titles[name] ?? ""}MaranSoft Studio`;
   }
   window.scrollTo(0, 0);
 }
 
-/* ---------- menu latéral : déplié ou réduit aux icônes (mémorisé) ; tiroir sur petit écran ---------- */
+/* ---------- sidebar: expanded or collapsed to icons (remembered); drawer on small screens ---------- */
 
 const narrow = window.matchMedia("(max-width: 900px)");
 const isCollapsed = () => document.documentElement.dataset.nav === "collapsed";
@@ -2912,12 +2913,12 @@ const drawerOpen = () => document.documentElement.classList.contains("nav-open")
 
 function syncNav() {
   const collapsed = !narrow.matches && isCollapsed();
-  const label = collapsed ? "Déplier le menu" : "Réduire le menu";
+  const label = collapsed ? t("Expand the menu") : t("Collapse the menu");
   const button = $("nav-collapse");
   button.setAttribute("aria-expanded", String(!collapsed));
   button.title = `${label} (Ctrl+B)`;
   $("nav-collapse-t").textContent = label;
-  // menu réduit : le libellé de chaque icône s'affiche en infobulle
+  // collapsed menu: each icon's label shows as a tooltip
   for (const link of document.querySelectorAll(".fs-side .fs-new, .fs-nav a")) {
     const text = link.querySelector(".fs-txt")?.textContent ?? "";
     if (collapsed) link.title = text;
@@ -2925,7 +2926,7 @@ function syncNav() {
   }
   const open = drawerOpen();
   $("nav-toggle").setAttribute("aria-expanded", String(narrow.matches && open));
-  $("side").inert = narrow.matches && !open; // tiroir fermé : ni clic ni tabulation à l'intérieur
+  $("side").inert = narrow.matches && !open; // closed drawer: no clicks or tabbing inside
   $("nav-backdrop").hidden = !(narrow.matches && open);
 }
 
@@ -2947,7 +2948,7 @@ function initNav() {
   $("nav-toggle").addEventListener("click", () => setDrawer(!drawerOpen()));
   $("nav-backdrop").addEventListener("click", () => setDrawer(false));
   $("side").addEventListener("click", (event) => {
-    if (narrow.matches && event.target.closest("a")) setDrawer(false); // tiroir : se referme après le choix
+    if (narrow.matches && event.target.closest("a")) setDrawer(false); // drawer: closes after a choice
   });
   narrow.addEventListener("change", () => setDrawer(false));
   document.addEventListener("keydown", (event) => {
@@ -2970,13 +2971,15 @@ window.addEventListener("hashchange", route);
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || $("ws").hidden || document.querySelector("dialog[open]")) return;
   if (event.target.closest?.("input, textarea, select")) return;
-  location.hash = "#/accueil";
+  location.hash = "#/home";
 });
 
-/* ---------- démarrage ---------- */
+/* ---------- startup ---------- */
 
 async function init() {
   initThemePicker($("theme"));
+  translatePage($("theme"));
+  initLangPicker($("lang"));
   initNav();
   renderSteps();
   renderFooter();
@@ -2993,12 +2996,12 @@ async function init() {
   route();
   const [templates] = await Promise.all([
     api("/api/templates").catch(() => []),
-    loadEnv().then(refreshApps), // le mode (poste ou serveur) décide des boutons des cartes
+    loadEnv().then(refreshApps), // the mode (computer or server) decides the card buttons
   ]);
   state.templates = templates;
-  if (templates.length && !templates.some((t) => t.id === state.template)) state.template = templates[0].id;
+  if (templates.length && !templates.some((x) => x.id === state.template)) state.template = templates[0].id;
   renderTemplates();
-  route(); // droits connus : la page demandée peut maintenant être vérifiée
+  route(); // known rights: the requested page can now be checked
   pollTasks();
   if ($("name").value) checkName();
 }

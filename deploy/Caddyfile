@@ -1,6 +1,6 @@
-# Entrée HTTP de UnFabric Studio.
-# En local : HTTP simple sur *.localhost. Sur un serveur : retirer `auto_https off` et le préfixe http://,
-# Caddy obtient alors les certificats (un certificat générique *.domaine demande un défi DNS).
+# HTTP entry point of UnFabric Studio.
+# Locally: plain HTTP on *.localhost. On a server: remove `auto_https off` and the http:// prefix,
+# Caddy then obtains the certificates (a wildcard *.domain certificate requires a DNS challenge).
 {
 	admin off
 	auto_https off
@@ -10,12 +10,12 @@ http://{$UNFABRIC_STUDIO_HOST:studio.localhost} {
 	reverse_proxy studio:8765
 }
 
-# Tout autre nom d'hôte : refusé.
+# Any other host name: refused.
 http:// {
 	respond "Adresse inconnue." 404
 }
 
-# <application>.<domaine> -> conteneur <application>, port 8000, sur le réseau unfabric-apps.
+# <application>.<domain> -> container <application>, port 8000, on the unfabric-apps network.
 http://*.{$UNFABRIC_APPS_DOMAIN:localhost} {
 	@app header_regexp app Host ^([a-z0-9][a-z0-9-]{0,61}[a-z0-9])\.
 	handle @app {
@@ -25,6 +25,6 @@ http://*.{$UNFABRIC_APPS_DOMAIN:localhost} {
 		respond "Adresse inconnue." 404
 	}
 	handle_errors {
-		respond "Application arrêtée ou introuvable : relancez-la depuis UnFabric Studio." 502
+		respond "Application stopped or not found: start it again from UnFabric Studio." 502
 	}
 }

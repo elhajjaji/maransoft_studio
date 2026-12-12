@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.7
-# Image du Studio en mode serveur : Python (bibliothèque standard), git, uv, le client Docker (build, push, compose)
-# et Claude Code (agent Développeur : construit les applications décrites).
+# Studio image in server mode: Python (standard library), git, uv, the Docker client (build, push, compose)
+# and Claude Code (Developer agent: builds the described applications).
 FROM docker:29-cli AS dockercli
 
 FROM python:3.12-slim
-# Miroirs Debian en HTTPS : les réseaux d'entreprise bloquent souvent le HTTP sortant (port 80).
+# Debian mirrors over HTTPS: company networks often block outgoing HTTP (port 80).
 RUN sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates curl \
@@ -12,8 +12,8 @@ RUN sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.l
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=dockercli /usr/local/libexec/docker/cli-plugins /usr/local/libexec/docker/cli-plugins
 COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /bin/
-# Claude Code (binaire natif, sans Node.js), téléchargé avec curl et vérifié par son empreinte SHA-256 publiée :
-# l'installateur officiel termine l'installation avec son propre client HTTP, refusé derrière le proxy du réseau.
+# Claude Code (native binary, without Node.js), downloaded with curl and checked against its published SHA-256 hash:
+# the official installer finishes the installation with its own HTTP client, refused behind the network proxy.
 RUN set -eu; base=https://downloads.claude.ai/claude-code-releases; \
     version=$(curl -fsSL "$base/latest"); \
     platform="linux-$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')"; \
@@ -28,7 +28,7 @@ COPY scripts ./scripts
 COPY templates ./templates
 COPY studio ./studio
 
-# /data : applications générées, registre des applications, réglages, cache uv (volume persistant).
+# /data: generated applications, application registry, settings, uv cache (persistent volume).
 ENV APP_HARNESS_HOME=/data \
     UNFABRIC_MODE=server \
     DOCKER_CONFIG=/data/docker-config \

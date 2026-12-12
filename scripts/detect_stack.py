@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Affiche la stack détectée et les quality gates applicables (JSON)."""
+"""Prints the detected stack and the applicable quality gates (JSON)."""
 
 from __future__ import annotations
 

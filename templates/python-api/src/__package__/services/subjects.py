@@ -1,7 +1,7 @@
-"""Logique métier du registre de suivi.
+"""Business logic of the tracking register.
 
-Stockage en mémoire protégé par un verrou : suffisant pour démarrer et pour les tests.
-Pour la production, remplacer par un repository (SQLAlchemy 2 + Alembic) de même interface.
+In-memory storage protected by a lock: enough to get started and for the tests.
+For production, replace it with a repository (SQLAlchemy 2 + Alembic) with the same interface.
 """
 
 import threading
@@ -23,16 +23,16 @@ from {{package_name}}.schemas import (
 Clock = Callable[[], datetime]
 JOURNAL_SIZE = 200
 FIELD_LABELS = {
-    "title": "titre",
-    "category": "catégorie",
-    "summary": "résumé",
-    "tags": "étiquettes",
+    "title": "title",
+    "category": "category",
+    "summary": "summary",
+    "tags": "tags",
 }
 
 
 class SubjectNotFoundError(LookupError):
     def __init__(self, subject_id: str) -> None:
-        super().__init__(f"Sujet introuvable : {subject_id}")
+        super().__init__(f"Topic not found: {subject_id}")
         self.subject_id = subject_id
 
 
@@ -53,7 +53,7 @@ def _describe(before: Subject, after: Subject) -> str:
     parts: list[str] = []
     if before.status != after.status:
         old, new = STATUS_LABELS[before.status], STATUS_LABELS[after.status]
-        parts.append(f"statut {old} → {new}")
+        parts.append(f"status {old} → {new}")
     if before.version != after.version:
         parts.append(f"version {before.version} → {after.version}")
     edited: list[str] = []
@@ -61,8 +61,8 @@ def _describe(before: Subject, after: Subject) -> str:
         if getattr(before, name) != getattr(after, name):
             edited.append(label)
     if edited:
-        parts.append("mise à jour : " + ", ".join(edited))
-    text = " ; ".join(parts) or "mise à jour"
+        parts.append("updated: " + ", ".join(edited))
+    text = "; ".join(parts) or "updated"
     return text[0].upper() + text[1:]
 
 
@@ -94,7 +94,7 @@ class SubjectService:
         )
         with self._lock:
             self._subjects[subject.id] = subject
-            self._log(subject, "Création du sujet", now)
+            self._log(subject, "Topic created", now)
         return subject
 
     def update(self, subject_id: str, data: SubjectUpdate) -> Subject:
@@ -114,11 +114,11 @@ class SubjectService:
             subject = self._subjects.pop(subject_id, None)
             if subject is None:
                 raise SubjectNotFoundError(subject_id)
-            self._log(subject, "Suppression du sujet", self._clock())
+            self._log(subject, "Topic deleted", self._clock())
 
     def journal(self, limit: int = 20) -> list[JournalEntry]:
         with self._lock:
-            # À horodatage égal, l'entrée ajoutée en dernier passe en premier.
+            # With equal timestamps, the entry added last comes first.
             ranked = sorted(enumerate(self._journal), key=lambda p: (p[1].at, p[0]), reverse=True)
         return [entry for _, entry in ranked[:limit]]
 
@@ -154,69 +154,69 @@ _DEMO: tuple[tuple[int, dict[str, object]], ...] = (
     (
         15,
         {
-            "title": "Portail des applications internes",
-            "category": "projets",
-            "summary": "Point d'entrée unique vers les applications de la direction.",
-            "tags": ["Portail", "UX"],
+            "title": "Internal applications portal",
+            "category": "projects",
+            "summary": "Single entry point to the department's applications.",
+            "tags": ["Portal", "UX"],
             "version": "v1.0",
-            "status": "valide",
+            "status": "approved",
         },
     ),
     (
         9,
         {
-            "title": "Harnais de développement des applications",
-            "category": "projets",
-            "summary": "Spécification, plan, TDD, revue et livraison outillés pour chaque app.",
-            "tags": ["Agents IA", "Qualité"],
+            "title": "Application development harness",
+            "category": "projects",
+            "summary": "Tooled specification, plan, TDD, review and delivery for each app.",
+            "tags": ["AI agents", "Quality"],
             "version": "v0.3",
-            "status": "proposition",
+            "status": "proposed",
         },
     ),
     (
         8,
         {
-            "title": "Atelier Git : sous-modules et versions",
-            "category": "ateliers",
-            "summary": "Support et compte rendu de l'atelier sur les sous-modules Git.",
+            "title": "Git workshop: submodules and versions",
+            "category": "workshops",
+            "summary": "Materials and minutes of the workshop on Git submodules.",
             "tags": ["Git", "Azure DevOps"],
         },
     ),
     (
         6,
         {
-            "title": "Inventaire des plateformes data",
-            "category": "plateformes",
-            "summary": "Relevé daté des composants en service, versions et fins de support.",
-            "tags": ["Cycle de vie", "Obsolescence"],
+            "title": "Data platforms inventory",
+            "category": "platforms",
+            "summary": "Dated record of the components in service, versions and end of support.",
+            "tags": ["Lifecycle", "Obsolescence"],
             "version": "v0.2",
         },
     ),
     (
         3,
         {
-            "title": "Tableau de bord des demandes métier",
-            "category": "demandes",
-            "summary": "Suivi des demandes entrantes, de leur priorité et de leur arbitrage.",
-            "tags": ["Pilotage"],
-            "status": "en-revue",
+            "title": "Business requests dashboard",
+            "category": "requests",
+            "summary": "Tracking of incoming requests, their priority and the decisions on them.",
+            "tags": ["Steering"],
+            "status": "in-review",
         },
     ),
     (
         1,
         {
-            "title": "Référentiel des flux de données",
-            "category": "demandes",
-            "summary": "Cartographie des flux entre applications métier et plateforme data.",
-            "tags": ["Data", "Flux"],
-            "status": "proposition",
+            "title": "Data flows catalogue (Zürich site)",
+            "category": "requests",
+            "summary": "Map of the flows between business applications and the data platform.",
+            "tags": ["Data", "Flows"],
+            "status": "proposed",
         },
     ),
 )
 
 
 def seed_demo_data(service: SubjectService) -> None:
-    """Charge quelques sujets de démonstration (désactivable : APP_DEMO_DATA=false)."""
+    """Loads a few demo topics (can be disabled: APP_DEMO_DATA=false)."""
     now = datetime.now(UTC)
     for days_ago, payload in _DEMO:
         service.create(SubjectCreate.model_validate(payload), at=now - timedelta(days=days_ago))

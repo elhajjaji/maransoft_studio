@@ -1,17 +1,17 @@
-"""Connexion à MaranSoft Studio en mode serveur, avec les comptes Forgejo (OAuth2 + PKCE).
+"""Sign-in to MaranSoft Studio in server mode, with Forgejo accounts (OAuth2 + PKCE).
 
 Parcours :
-1. /auth/login : le Studio crée un état et un vérificateur PKCE, puis redirige vers Forgejo ;
-2. la personne se connecte à Forgejo (et autorise le Studio la première fois) ;
-3. /auth/callback : le Studio échange le code contre un jeton, lit l'identité (userinfo), puis calcule le rôle
-   avec son propre jeton de service (Forge.role) ; la personne n'obtient une session que si elle a un rôle.
+1. /auth/login: the Studio creates a state and a PKCE verifier, then redirects to Forgejo;
+2. the person signs in to Forgejo (and authorises the Studio the first time);
+3. /auth/callback: the Studio exchanges the code for a token, reads the identity (userinfo), then computes the role
+   with its own service token (Forge.role); the person only gets a session if they have a role.
 
-Rôles : « admin » (administrateur Forgejo ou équipe Owners de l'organisation), « user » (équipe du Studio,
-`studio` par défaut). Le jeton OAuth de la personne n'est pas conservé : seule son identité l'est.
+Roles: "admin" (Forgejo administrator or the organisation's Owners team), "user" (the Studio team,
+`studio` by default). The person's OAuth token is not kept: only their identity is.
 
-Sessions en mémoire (8 h) : un redémarrage du Studio demande de se reconnecter. Chaque session a son propre
-jeton anti-CSRF, injecté dans la page et exigé en en-tête X-Studio-Token sur chaque appel /api/*.
-Bibliothèque standard uniquement.
+Sessions in memory (8 h): a Studio restart requires signing in again. Each session has its own
+anti-CSRF token, injected into the page and required in the X-Studio-Token header on every /api/* call.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -42,11 +42,11 @@ SCOPE = "openid profile email"
 
 
 class AuthError(Exception):
-    """Connexion interrompue ou invalide : la personne peut réessayer."""
+    """Sign-in interrupted or invalid: the person can try again."""
 
 
 class Denied(Exception):
-    """Compte Forgejo valide, mais sans accès au Studio."""
+    """Valid Forgejo account, but without access to the Studio."""
 
     def __init__(self, login: str) -> None:
         super().__init__(login)
@@ -58,7 +58,7 @@ class User:
     login: str
     name: str
     email: str
-    role: str  # "admin" ou "user"
+    role: str  # "admin" or "user"
 
     @property
     def is_admin(self) -> bool:
@@ -96,16 +96,16 @@ class Auth:
         return self.config.scheme == "https"
 
     def client(self) -> tuple[str, str]:
-        """Identifiants de l'application OAuth du Studio (créés par deploy/unfabric.py, relus à chaque usage)."""
+        """Credentials of the Studio's OAuth application (created by deploy/unfabric.py, re-read on each use)."""
         try:
             data = json.loads(self.oauth_file.read_text(encoding="utf-8"))
             return str(data["client_id"]), str(data["client_secret"])
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            raise AuthError("Connexion Forgejo non configurée : relancez deploy/unfabric.py up.") from exc
+            raise AuthError("Forgejo sign-in not configured: run deploy/unfabric.py up again.") from exc
 
-    # -- parcours de connexion
+    # -- sign-in flow
     def begin(self) -> tuple[str, str]:
-        """Retourne (état, URL d'autorisation Forgejo)."""
+        """Returns (state, Forgejo authorisation URL)."""
         client_id, _ = self.client()
         state = secrets.token_urlsafe(24)
         verifier = secrets.token_urlsafe(48)
@@ -114,7 +114,7 @@ class Auth:
         with self.lock:
             self.pending = {k: v for k, v in self.pending.items() if v[1] > now}
             if len(self.pending) >= MAX_PENDING:
-                raise AuthError("Trop de connexions en cours : réessayez dans quelques minutes.")
+                raise AuthError("Too many sign-ins in progress: try again in a few minutes.")
             self.pending[state] = (verifier, now + LOGIN_TTL)
         query = urllib.parse.urlencode(
             {
@@ -131,16 +131,16 @@ class Auth:
 
     def finish(self, code: str, state: str, cookie_state: str) -> Session:
         if not code or not state or not hmac.compare_digest(state.encode(), cookie_state.encode()):
-            raise AuthError("Connexion interrompue (état invalide) : recommencez.")
+            raise AuthError("Sign-in interrupted (invalid state): start again.")
         with self.lock:
             entry = self.pending.pop(state, None)
         if not entry or entry[1] <= self.clock():
-            raise AuthError("Connexion expirée : recommencez.")
+            raise AuthError("Sign-in expired: start again.")
         token = self._exchange(code, entry[0])
         info = self._userinfo(token)
         login = str(info.get("preferred_username") or "").strip()
         if not login:
-            raise AuthError("Forgejo n'a pas transmis l'identifiant du compte.")
+            raise AuthError("Forgejo did not provide the account identifier.")
         role = self.platform.role(login)
         if role is None:
             raise Denied(login)
@@ -166,7 +166,7 @@ class Auth:
         return session
 
     def revoke(self, login: str) -> int:
-        """Ferme toutes les sessions d'un compte (rôle changé, compte désactivé)."""
+        """Closes all sessions of an account (role changed, account deactivated)."""
         with self.lock:
             ids = [k for k, sess in self.sessions.items() if sess.user.login.lower() == login.lower()]
             for k in ids:
@@ -177,7 +177,7 @@ class Auth:
         with self.lock:
             self.sessions.pop(session_id or "", None)
 
-    # -- échanges avec Forgejo (adresse interne)
+    # -- exchanges with Forgejo (internal address)
     def _exchange(self, code: str, verifier: str) -> str:
         client_id, client_secret = self.client()
         form = urllib.parse.urlencode(
@@ -197,7 +197,7 @@ class Auth:
         )
         token = data.get("access_token") if isinstance(data, dict) else None
         if not token:
-            raise AuthError("Forgejo a refusé le code de connexion : recommencez.")
+            raise AuthError("Forgejo refused the sign-in code: start again.")
         return str(token)
 
     def _userinfo(self, token: str) -> dict[str, Any]:
@@ -206,23 +206,23 @@ class Auth:
             headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
         )
         if not isinstance(data, dict):
-            raise AuthError("Identité Forgejo illisible.")
+            raise AuthError("Unreadable Forgejo identity.")
         return data
 
     @staticmethod
     def _request(url: str, data: bytes | None = None, headers: dict[str, str] | None = None) -> Any:
         req = urllib.request.Request(url, data=data, headers=headers or {}, method="POST" if data else "GET")  # noqa: S310
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - URL interne fixée par la configuration
+            with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310 - internal URL set by the configuration
                 return json.loads(resp.read() or b"null")
         except urllib.error.HTTPError as exc:
-            raise AuthError(f"Forgejo a refusé la connexion ({exc.code}) : recommencez.") from exc
+            raise AuthError(f"Forgejo refused the sign-in ({exc.code}): start again.") from exc
         except (OSError, ValueError) as exc:
-            raise AuthError(f"Forgejo injoignable pendant la connexion : {exc}") from exc
+            raise AuthError(f"Forgejo unreachable during sign-in: {exc}") from exc
 
 
 def cookie(name: str, value: str, *, max_age: int, secure: bool) -> str:
-    """En-tête Set-Cookie : HttpOnly, SameSite=Lax (revient de Forgejo par une navigation), Secure en HTTPS."""
+    """Set-Cookie header: HttpOnly, SameSite=Lax (comes back from Forgejo via a navigation), Secure over HTTPS."""
     parts = [f"{name}={value}", "Path=/", "HttpOnly", "SameSite=Lax", f"Max-Age={max_age}"]
     if secure:
         parts.append("Secure")

@@ -1,24 +1,24 @@
 ---
-description: Déploie l'application avec Docker Compose et la teste (santé, interface, API) ; --down pour l'arrêter
-argument-hint: "[port souhaité | --down]"
+description: Deploys the application with Docker Compose and tests it (health, interface, API); --down to stop it
+argument-hint: "[preferred port | --down]"
 allowed-tools: Bash, Read
 ---
 
-# Déploiement et test de fumée
+# Deployment and smoke test
 
-Argument : $ARGUMENTS
+Argument: $ARGUMENTS
 
-1. **Préconditions** : `docker info` répond (sinon, demander de démarrer Docker Desktop et s'arrêter) ;
-   les gates `standard` sont vertes (`python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level standard`).
-2. **Arrêt** : si l'argument est `--down`, lance `python "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" --down` et arrête-toi.
-3. **Déployer** : `python "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" --port <port, défaut 8000>`.
-   Le script construit l'image, démarre le service (`docker compose up -d --build --wait`) sur le premier port libre,
-   attend `/health`, puis teste la page d'accueil, `/openapi.json` et chaque route GET de l'API.
-   Le rapport est écrit dans `.harness/last_deploy.json`. Le nom du projet Compose est `<docker_prefix>-<dossier>`
-   si `.harness/config.json` définit `docker_prefix` (ex. `hgs-suivi-rh`), sinon le nom du dossier.
-4. **En cas d'échec** : lis `docker compose -p <projet> logs --tail 80`, diagnostique, corrige (en TDD s'il s'agit
-   d'un bug applicatif), relance. Ne masque jamais un test en échec.
-5. **Recette fonctionnelle** : pour une fonctionnalité qui vient d'être livrée, déroule ses critères d'acceptation
-   sur l'instance déployée (appels HTTP, ou navigateur si un outil de navigation est disponible) et rends compte
-   AC par AC.
-6. **Restituer** : URL, durée, tableau des contrôles, commande d'arrêt (`/app-harness:deploy --down`).
+1. **Preconditions**: `docker info` answers (otherwise ask to start Docker Desktop and stop);
+   the `standard` gates are green (`python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level standard`).
+2. **Stop**: if the argument is `--down`, run `python "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" --down` and stop.
+3. **Deploy**: `python "${CLAUDE_PLUGIN_ROOT}/scripts/deploy.py" --port <port, default 8000>`.
+   The script builds the image, starts the service (`docker compose up -d --build --wait`) on the first free port,
+   waits for `/health`, then tests the home page, `/openapi.json` and each GET route of the API.
+   The report is written to `.harness/last_deploy.json`. The Compose project name is `<docker_prefix>-<folder>`
+   when `.harness/config.json` defines `docker_prefix` (e.g. `hgs-hr-tracking`), otherwise the folder name.
+4. **On failure**: read `docker compose -p <project> logs --tail 80`, diagnose, fix (with TDD if it is an
+   application bug), run again. Never hide a failing test.
+5. **Functional acceptance**: for a feature that was just delivered, walk through its acceptance criteria
+   on the deployed instance (HTTP calls, or a browser if a browsing tool is available) and report
+   AC by AC.
+6. **Report**: URL, duration, table of checks, stop command (`/app-harness:deploy --down`).

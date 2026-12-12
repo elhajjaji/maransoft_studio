@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hook SessionStart : injecte l'état du harnais dans le contexte (stdout)."""
+"""SessionStart hook: injects the harness state into the context (stdout)."""
 
 from __future__ import annotations
 
@@ -14,18 +14,18 @@ def main() -> int:
     data = read_hook_input()
     root = project_root(data.get("cwd"))
     scripts = SCRIPTS_DIR.as_posix()
-    lines = [f"[app-harness] Scripts du harnais : {scripts} (run_gates.py, harness_state.py, scaffold.py, detect_stack.py)."]
+    lines = [f"[app-harness] Harness scripts: {scripts} (run_gates.py, harness_state.py, scaffold.py, detect_stack.py)."]
     if harness_enabled(root):
         state = load_state(root)
         phase = state.get("phase")
         lines.append(
-            f"[app-harness] Projet harnaché. Fonctionnalité : {state.get('feature') or 'aucune'} ; "
-            f"phase : {phase or '—'} ; prochaine étape : {NEXT_STEP.get(phase)}."
+            f"[app-harness] Project with harness. Feature: {state.get('feature') or 'none'}; "
+            f"phase: {phase or '—'}; next step: {NEXT_STEP.get(phase)}."
         )
         gates = last_gates(root)
         if gates and not gates.get("ok"):
             failed = ", ".join(r["name"] for r in gates.get("results", []) if not r.get("ok"))
-            lines.append(f"[app-harness] Attention : dernières quality gates en échec ({failed}).")
+            lines.append(f"[app-harness] Warning: last quality gates failing ({failed}).")
     print("\n".join(lines))
     return 0
 

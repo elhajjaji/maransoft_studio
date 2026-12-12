@@ -1,14 +1,14 @@
-/* Registre de suivi : interface interactive (JavaScript natif, aucune étape de build). */
+/* Tracking register: interactive interface (native JavaScript, no build step). */
 import { initThemePicker } from "./theme.js";
 
 const API = "/api";
 const state = { meta: null, subjects: [], journal: [], stats: null, category: "all", q: "", feat: 0 };
 const ui = {};
-const FIELD_NAMES = { title: "Titre", category: "Catégorie", version: "Version", summary: "Résumé", tags: "Étiquettes" };
+const FIELD_NAMES = { title: "Title", category: "Category", version: "Version", summary: "Summary", tags: "Tags" };
 
-/* ---------- Utilitaires ---------- */
+/* ---------- Utilities ---------- */
 
-/* Construit un élément sans innerHTML : tout texte est inséré comme texte (pas d'injection). */
+/* Builds an element without innerHTML: all text is inserted as text (no injection). */
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -25,8 +25,8 @@ function h(tag, attrs = {}, ...children) {
 }
 
 const $ = (selector) => document.querySelector(selector);
-const rtf = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
-const dateFmt = new Intl.DateTimeFormat("fr-CH", { day: "numeric", month: "long", year: "numeric" });
+const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const UNITS = [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]];
 
 function ago(iso) {
@@ -34,7 +34,7 @@ function ago(iso) {
   for (const [unit, size] of UNITS) {
     if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
   }
-  return "à l'instant";
+  return "just now";
 }
 
 const normalize = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -55,10 +55,10 @@ async function api(path, { method = "GET", body } = {}) {
 function errorMessage(data, status) {
   if (Array.isArray(data.detail)) {
     return data.detail
-      .map((d) => `${FIELD_NAMES[d.loc?.at(-1)] ?? d.loc?.at(-1) ?? "Champ"} : ${d.msg}`)
+      .map((d) => `${FIELD_NAMES[d.loc?.at(-1)] ?? d.loc?.at(-1) ?? "Field"}: ${d.msg}`)
       .join(" · ");
   }
-  return typeof data.detail === "string" ? data.detail : `Erreur ${status}`;
+  return typeof data.detail === "string" ? data.detail : `Error ${status}`;
 }
 
 function toast(message, kind = "ok") {
@@ -68,7 +68,7 @@ function toast(message, kind = "ok") {
   setTimeout(() => el.remove(), 3600);
 }
 
-/* ---------- Catégories et statuts ---------- */
+/* ---------- Categories and statuses ---------- */
 
 const category = (slug) =>
   state.meta.categories.find((c) => c.slug === slug) ?? { slug, label: slug, description: "" };
@@ -92,12 +92,12 @@ function visibleSubjects() {
   });
 }
 
-/* Frise du cycle de vie : chaque étape est cliquable. */
+/* Lifecycle timeline: each step is clickable. */
 function lifecycle(current, onPick) {
   const index = statusIndex(current);
   return h(
     "div",
-    { class: "life", role: "group", "aria-label": `Cycle de vie : ${statusLabel(current)}` },
+    { class: "life", role: "group", "aria-label": `Lifecycle: ${statusLabel(current)}` },
     state.meta.statuses.map((s, i) =>
       h(
         "button",
@@ -105,7 +105,7 @@ function lifecycle(current, onPick) {
           type: "button",
           class: i < index ? "done" : i === index ? "now" : "",
           "aria-pressed": String(i === index),
-          title: i === index ? "Étape actuelle" : `Passer à « ${s.label} »`,
+          title: i === index ? "Current step" : `Move to “${s.label}”`,
           onclick: () => i !== index && onPick(s.slug),
         },
         s.label,
@@ -114,15 +114,15 @@ function lifecycle(current, onPick) {
   );
 }
 
-/* ---------- Rendu ---------- */
+/* ---------- Rendering ---------- */
 
 function renderFigs() {
   const { total, by_status: byStatus, last_update: last } = state.stats;
-  const done = (byStatus.valide ?? 0) + (byStatus.archive ?? 0);
+  const done = (byStatus.approved ?? 0) + (byStatus.archived ?? 0);
   const figures = [
-    [total, total > 1 ? "sujets" : "sujet"],
-    [total - done, "en cours"],
-    [last ? ago(last) : "—", "dernière mise à jour"],
+    [total, total === 1 ? "topic" : "topics"],
+    [total - done, "in progress"],
+    [last ? ago(last) : "—", "last update"],
   ];
   const previous = [...ui.figs.querySelectorAll("b")].map((b) => b.textContent);
   ui.figs.replaceChildren(
@@ -155,19 +155,19 @@ function renderTabs() {
       h("i", {}, n),
     );
   ui.tabs.replaceChildren(
-    tab("all", "Tous", state.subjects.length),
+    tab("all", "All", state.subjects.length),
     ...state.meta.categories.map((c) => tab(c.slug, c.label, count(c.slug), catVars(c.slug))),
   );
 }
 
 function renderFeature() {
   const recent = visibleSubjects().slice(0, 5);
-  ui.featTitle.textContent = recent.length ? `À la une · mis à jour ${ago(recent[0].updated_at)}` : "À la une";
+  ui.featTitle.textContent = recent.length ? `Featured · updated ${ago(recent[0].updated_at)}` : "Featured";
   ui.featNav.hidden = recent.length < 2;
   if (!recent.length) {
     ui.feat.replaceChildren(
-      h("div", { class: "none" }, "Aucun sujet ne correspond. ",
-        h("button", { type: "button", class: "link", onclick: resetFilters }, "Réinitialiser les filtres")),
+      h("div", { class: "none" }, "No topic matches. ",
+        h("button", { type: "button", class: "link", onclick: resetFilters }, "Reset the filters")),
     );
     return;
   }
@@ -178,7 +178,7 @@ function renderFeature() {
     ...recent.map((r, i) =>
       h("button", {
         type: "button",
-        "aria-label": `Sujet ${i + 1} : ${r.title}`,
+        "aria-label": `Topic ${i + 1}: ${r.title}`,
         "aria-current": String(i === state.feat),
         onclick: () => {
           state.feat = i;
@@ -203,15 +203,15 @@ function renderFeature() {
         { class: "fbody" },
         h("span", { class: "cat" }, `${category(s.category).label} · ${s.version} · ${dateFmt.format(new Date(s.updated_at))}`),
         h("h3", {}, s.title),
-        h("p", {}, s.summary || "Pas encore de résumé."),
+        h("p", {}, s.summary || "No summary yet."),
         lifecycle(s.status, (status) => setStatus(s, status)),
         h(
           "div",
           { class: "btns" },
-          h("button", { type: "button", class: "btn main", onclick: () => openEditor(s) }, "Ouvrir la fiche"),
-          next && h("button", { type: "button", class: "btn", onclick: () => setStatus(s, next) }, `Passer à « ${statusLabel(next)} »`),
+          h("button", { type: "button", class: "btn main", onclick: () => openEditor(s) }, "Open the record"),
+          next && h("button", { type: "button", class: "btn", onclick: () => setStatus(s, next) }, `Move to “${statusLabel(next)}”`),
         ),
-        h("p", {}, `Créé ${ago(s.created_at)}${s.tags.length ? ` · ${s.tags.join(", ")}` : ""}`),
+        h("p", {}, `Created ${ago(s.created_at)}${s.tags.length ? ` · ${s.tags.join(", ")}` : ""}`),
       ),
     ),
   );
@@ -242,13 +242,13 @@ function renderRegistry() {
       return h(
         "section",
         { class: "col", style: { ...catVars(c.slug), "animation-delay": `${i * 40}ms` } },
-        h("header", {}, h("h3", {}, c.label), h("span", {}, plural(rows.length, "sujet"))),
+        h("header", {}, h("h3", {}, c.label), h("span", {}, plural(rows.length, "topic"))),
         h("p", {}, c.description),
         rows.length
           ? rows.map(subjectRow)
           : h("div", { class: "empty" },
-              state.q ? "Aucun sujet ne correspond à la recherche." : "Aucun sujet pour l'instant. ",
-              !state.q && h("button", { type: "button", class: "link", onclick: () => openEditor(null, c.slug) }, "Créer le premier")),
+              state.q ? "No topic matches the search." : "No topics yet. ",
+              !state.q && h("button", { type: "button", class: "link", onclick: () => openEditor(null, c.slug) }, "Create the first one")),
       );
     }),
   );
@@ -256,7 +256,7 @@ function renderRegistry() {
 
 function renderJournal() {
   if (!state.journal.length) {
-    ui.tl.replaceChildren(h("li", { class: "muted" }, "Aucune activité pour l'instant."));
+    ui.tl.replaceChildren(h("li", { class: "muted" }, "No activity yet."));
     return;
   }
   ui.tl.replaceChildren(
@@ -269,7 +269,7 @@ function renderJournal() {
         "li",
         { style: catVars(e.category) },
         h("time", { datetime: e.at }, `${dateFmt.format(new Date(e.at))} · ${ago(e.at)}`),
-        h("p", {}, title, ` : ${e.message}.`),
+        h("p", {}, title, `: ${e.message}.`),
       );
     }),
   );
@@ -286,15 +286,15 @@ function render() {
 /* ---------- Actions ---------- */
 
 async function refresh() {
-  const [subjects, journal, stats] = await Promise.all([api("/sujets"), api("/journal?limit=20"), api("/stats")]);
+  const [subjects, journal, stats] = await Promise.all([api("/subjects"), api("/journal?limit=20"), api("/stats")]);
   Object.assign(state, { subjects, journal, stats });
   render();
 }
 
 async function setStatus(subject, status) {
   try {
-    await api(`/sujets/${subject.id}`, { method: "PATCH", body: { status } });
-    toast(`« ${subject.title} » : ${statusLabel(status)}.`);
+    await api(`/subjects/${subject.id}`, { method: "PATCH", body: { status } });
+    toast(`“${subject.title}”: ${statusLabel(status)}.`);
     await refresh();
   } catch (error) {
     toast(error.message, "err");
@@ -314,7 +314,7 @@ function stepFeature(delta) {
   renderFeature();
 }
 
-/* ---------- Fiche (création / modification) ---------- */
+/* ---------- Record (creation / edit) ---------- */
 
 const field = (name) => ui.form.elements.namedItem(name);
 
@@ -331,8 +331,8 @@ function paintEditor() {
 function openEditor(subject, presetCategory) {
   ui.form.reset();
   ui.editor.dataset.id = subject?.id ?? "";
-  ui.editorTitle.textContent = subject ? "Fiche du sujet" : "Nouveau sujet";
-  ui.editorMeta.textContent = subject ? `Créé ${ago(subject.created_at)} · modifié ${ago(subject.updated_at)}` : "";
+  ui.editorTitle.textContent = subject ? "Topic record" : "New topic";
+  ui.editorMeta.textContent = subject ? `Created ${ago(subject.created_at)} · modified ${ago(subject.updated_at)}` : "";
   ui.editorMeta.hidden = !subject;
   field("title").value = subject?.title ?? "";
   field("category").value =
@@ -351,7 +351,7 @@ function openEditor(subject, presetCategory) {
 
 function disarmDelete() {
   delete ui.remove.dataset.armed;
-  ui.remove.textContent = "Supprimer";
+  ui.remove.textContent = "Delete";
 }
 
 async function onSubmit(event) {
@@ -367,10 +367,10 @@ async function onSubmit(event) {
   };
   ui.save.disabled = true;
   try {
-    if (id) await api(`/sujets/${id}`, { method: "PATCH", body: payload });
-    else await api("/sujets", { method: "POST", body: payload });
+    if (id) await api(`/subjects/${id}`, { method: "PATCH", body: payload });
+    else await api("/subjects", { method: "POST", body: payload });
     ui.editor.close();
-    toast(id ? "Sujet mis à jour." : "Sujet créé.");
+    toast(id ? "Topic updated." : "Topic created.");
     if (!id) state.feat = 0;
     await refresh();
   } catch (error) {
@@ -384,13 +384,13 @@ async function onSubmit(event) {
 async function onDelete() {
   if (!ui.remove.dataset.armed) {
     ui.remove.dataset.armed = "";
-    ui.remove.textContent = "Confirmer la suppression";
+    ui.remove.textContent = "Confirm the deletion";
     return;
   }
   try {
-    await api(`/sujets/${ui.editor.dataset.id}`, { method: "DELETE" });
+    await api(`/subjects/${ui.editor.dataset.id}`, { method: "DELETE" });
     ui.editor.close();
-    toast("Sujet supprimé.");
+    toast("Topic deleted.");
     await refresh();
   } catch (error) {
     ui.formError.textContent = error.message;
@@ -398,7 +398,7 @@ async function onDelete() {
   }
 }
 
-/* ---------- Démarrage ---------- */
+/* ---------- Start-up ---------- */
 
 function bindEvents() {
   let timer;
@@ -455,9 +455,9 @@ async function boot() {
     state.meta = await api("/meta");
     field("category").replaceChildren(...state.meta.categories.map((c) => h("option", { value: c.slug }, c.label)));
     await refresh();
-    setInterval(render, 60_000); // garde les « il y a … » à jour
+    setInterval(render, 60_000); // keeps the “… ago” texts up to date
   } catch (error) {
-    ui.feat.replaceChildren(h("div", { class: "none", role: "alert" }, `Impossible de joindre l'API : ${error.message}`));
+    ui.feat.replaceChildren(h("div", { class: "none", role: "alert" }, `Cannot reach the API: ${error.message}`));
   }
 }
 

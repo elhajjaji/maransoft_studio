@@ -1,19 +1,19 @@
 ---
-description: Revue multi-agents (qualité, sécurité, Docker/CI) des changements de la fonctionnalité
-argument-hint: [base git à comparer, défaut main]
+description: Multi-agent review (quality, security, Docker/CI) of the feature's changes
+argument-hint: [git base to compare with, default main]
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Agent
 ---
 
-# Revue
+# Review
 
-1. **Périmètre** : base = `$ARGUMENTS` ou `main`. Liste les fichiers modifiés : `git diff --name-only <base>...HEAD` plus `git status --porcelain` pour le non commité. Sans git, utilise les fichiers listés dans le plan.
-2. **Gates** : `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level standard`. Note les échecs.
-3. **Revues en parallèle** (un seul message, plusieurs appels Agent), en donnant à chaque agent la liste des fichiers, la spec et le plan :
-   - `code-reviewer` : exactitude, conformité à la spec (chaque AC est-il implémenté et testé ? et, si la spec a une section Traçabilité, chaque exigence EX-nnn du cahier des charges est-elle couverte ?), lisibilité, maintenabilité ;
-   - `security-reviewer` : entrées, authentification et autorisation, secrets, injection, données personnelles, dépendances ;
-   - `devops-engineer`, **seulement** si un Dockerfile, un fichier compose, la CI ou la configuration a changé ;
-   - `ui-engineer`, **seulement** si l'interface web (`web/static/`, HTML, CSS, JS) a changé : conformité au design system UnFabric, thèmes clair et sombre, accessibilité.
-4. **Consolider** dans `.harness/reviews/<slug>.md` : tableau `Gravité | Fichier:ligne | Constat | Correction proposée`, gravités BLOQUANT / MAJEUR / MINEUR / SUGGESTION, sans doublons. Vérifie toi-même chaque BLOQUANT et MAJEUR dans le code avant de le retenir.
+1. **Scope**: base = `$ARGUMENTS` or `main`. List the changed files: `git diff --name-only <base>...HEAD` plus `git status --porcelain` for uncommitted changes. Without git, use the files listed in the plan.
+2. **Gates**: `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level standard`. Note the failures.
+3. **Parallel reviews** (a single message, several Agent calls), giving each agent the list of files, the spec and the plan:
+   - `code-reviewer`: correctness, compliance with the spec (is each AC implemented and tested? and, if the spec has a Traceability section, is each EX-nnn requirement of the specification covered?), readability, maintainability;
+   - `security-reviewer`: input, authentication and authorisation, secrets, injection, personal data, dependencies;
+   - `devops-engineer`, **only** if a Dockerfile, a compose file, the CI or the configuration changed;
+   - `ui-engineer`, **only** if the web interface (`web/static/`, HTML, CSS, JS) changed: compliance with the UnFabric design system, light and dark themes, accessibility.
+4. **Consolidate** into `.harness/reviews/<slug>.md`: table `Severity | File:line | Finding | Proposed fix`, severities BLOCKER / MAJOR / MINOR / SUGGESTION, without duplicates. Check each BLOCKER and MAJOR yourself in the code before keeping it.
 5. `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" set --phase review`.
-6. Corrige les BLOQUANT et MAJEUR (en TDD si c'est un bug), relance les gates et marque les points traités dans le fichier de revue. Pour une correction qui change la conception, demande d'abord.
-7. Restitue : points corrigés, points restants, puis `/app-harness:ship`.
+6. Fix the BLOCKERs and MAJORs (with TDD if it is a bug), re-run the gates and mark the items handled in the review file. For a fix that changes the design, ask first.
+7. Report: items fixed, items remaining, then `/app-harness:ship`.

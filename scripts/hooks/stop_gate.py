@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Hook Stop : empêche de terminer un tour si les quality gates échouent.
+"""Stop hook: prevents ending a turn if the quality gates fail.
 
-Actif seulement si le projet est harnaché et "stop_gate" n'est pas false.
-Ne relance les gates que si des fichiers ont changé depuis la dernière exécution,
-et abandonne après MAX_BLOCKS blocages consécutifs pour éviter toute boucle.
+Active only if the project has a harness and "stop_gate" is not false.
+Only re-runs the gates if files changed since the last run,
+and gives up after MAX_BLOCKS consecutive blocks to avoid any loop.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def main() -> int:
 
     previous = last_gates(root) or {}
     if newest_source_mtime(root) <= float(previous.get("at", 0)):
-        return 0  # rien n'a changé depuis la dernière vérification
+        return 0  # nothing changed since the last check
 
     counter_path = root / HARNESS_DIR / COUNTER_FILE
     try:
@@ -47,14 +47,14 @@ def main() -> int:
     if report.ok or blocks >= MAX_BLOCKS:
         counter_path.write_text(json.dumps({"blocks": 0}), encoding="utf-8")
         if not report.ok:
-            print(f"[app-harness] Gates toujours en échec après {MAX_BLOCKS} tentatives : arrêt autorisé, "
-                  "signale-le à l'utilisateur.", file=sys.stderr)
+            print(f"[app-harness] Gates still failing after {MAX_BLOCKS} attempts: stop allowed, "
+                  "report it to the user.", file=sys.stderr)
         return 0
 
     counter_path.write_text(json.dumps({"blocks": blocks + 1}), encoding="utf-8")
     print(
-        "[app-harness] Les quality gates échouent après tes modifications. Corrige-les avant de terminer, "
-        "ou explique pourquoi c'est hors périmètre.\n\n" + format_report(report),
+        "[app-harness] The quality gates fail after your changes. Fix them before finishing, "
+        "or explain why it is out of scope.\n\n" + format_report(report),
         file=sys.stderr,
     )
     return 2

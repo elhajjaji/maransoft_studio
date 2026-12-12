@@ -1,26 +1,26 @@
-"""Mode serveur de MaranSoft Studio : dépôts Forgejo, images publiées dans son registre, applications en conteneurs.
+"""MaranSoft Studio server mode: Forgejo repositories, images published to its registry, applications in containers.
 
-Activé par UNFABRIC_MODE=server (voir deploy/docker-compose.yml). Variables :
+Enabled by UNFABRIC_MODE=server (see deploy/docker-compose.yml). Variables:
 
-| Variable              | Défaut                        | Rôle                                                      |
+| Variable              | Default                       | Role                                                      |
 |-----------------------|-------------------------------|-----------------------------------------------------------|
-| UNFABRIC_STUDIO_HOSTS   | studio.localhost              | en-têtes Host acceptés (liste séparée par des virgules)   |
-| UNFABRIC_APPS_DOMAIN    | localhost                     | les applications répondent sur <nom>.<domaine>            |
-| UNFABRIC_PUBLIC_SCHEME  | http                          | schéma des URL publiques                                  |
-| UNFABRIC_PUBLIC_PORT    | 80                            | port public de Caddy (omis dans les URL si 80/443)        |
-| UNFABRIC_APPS_NETWORK   | unfabric-apps                   | réseau Docker partagé par Caddy et les applications       |
-| UNFABRIC_PROXY_URL      | http://caddy                  | Caddy vu depuis le Studio (tests des applications)        |
-| UNFABRIC_REGISTRY       | localhost:3000                | registre d'images vu par le moteur Docker                 |
-| FORGEJO_URL           | http://forgejo:3000           | Forgejo vu depuis le conteneur du Studio (API, git push)  |
-| FORGEJO_PUBLIC_URL    | http://localhost:3000         | Forgejo vu par les utilisateurs (liens, git clone)        |
-| FORGEJO_ORG           | di                            | organisation qui reçoit les dépôts et les images          |
-| FORGEJO_USER          | unfabric-admin                  | compte technique du Studio                                |
-| FORGEJO_TOKEN_FILE    | /run/secrets/forgejo_token    | jeton d'accès de ce compte (secret Docker, jamais loggé)  |
-| UNFABRIC_TEAM           | studio                        | équipe Forgejo des utilisateurs du Studio                 |
-| UNFABRIC_OAUTH_FILE     | /run/secrets/unfabric_oauth     | application OAuth du Studio (connexion, voir auth.py)     |
+| UNFABRIC_STUDIO_HOSTS   | studio.localhost              | accepted Host headers (comma-separated list)              |
+| UNFABRIC_APPS_DOMAIN    | localhost                     | applications answer at <name>.<domain>                    |
+| UNFABRIC_PUBLIC_SCHEME  | http                          | scheme of public URLs                                     |
+| UNFABRIC_PUBLIC_PORT    | 80                            | Caddy's public port (omitted from URLs if 80/443)         |
+| UNFABRIC_APPS_NETWORK   | unfabric-apps                   | Docker network shared by Caddy and the applications       |
+| UNFABRIC_PROXY_URL      | http://caddy                  | Caddy as seen from the Studio (application tests)         |
+| UNFABRIC_REGISTRY       | localhost:3000                | image registry as seen by the Docker engine               |
+| FORGEJO_URL           | http://forgejo:3000           | Forgejo as seen from the Studio container (API, git push) |
+| FORGEJO_PUBLIC_URL    | http://localhost:3000         | Forgejo as seen by users (links, git clone)               |
+| FORGEJO_ORG           | di                            | organisation that receives the repositories and images    |
+| FORGEJO_USER          | unfabric-admin                  | the Studio's technical account                            |
+| FORGEJO_TOKEN_FILE    | /run/secrets/forgejo_token    | this account's access token (Docker secret, never logged) |
+| UNFABRIC_TEAM           | studio                        | Forgejo team of the Studio's users                        |
+| UNFABRIC_OAUTH_FILE     | /run/secrets/unfabric_oauth     | the Studio's OAuth application (sign-in, see auth.py)     |
 
-Le jeton ne figure jamais sur une ligne de commande : git le reçoit par variables d'environnement
-(GIT_CONFIG_*), docker login par l'entrée standard.
+The token never appears on a command line: git receives it through environment variables
+(GIT_CONFIG_*), docker login through standard input.
 """
 
 from __future__ import annotations
@@ -115,10 +115,10 @@ def run(
     stdin: str | None = None,
     timeout: int = 900,
 ) -> int:
-    """Exécute une commande sans shell et transmet sa sortie au journal (la commande est affichée telle quelle)."""
+    """Runs a command without a shell and sends its output to the log (the command is shown as is)."""
     log("$ " + " ".join(cmd))
     try:
-        proc = subprocess.run(  # noqa: S603 - exécutable fixe, arguments validés
+        proc = subprocess.run(  # noqa: S603 - fixed executable, validated arguments
             cmd,
             cwd=cwd,
             input=stdin,
@@ -131,7 +131,7 @@ def run(
             env={**os.environ, **(env or {})},
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        log(f"Erreur : {exc}")
+        log(f"Error: {exc}")
         return 1
     for line in (proc.stdout + proc.stderr).splitlines():
         log(line)
@@ -139,7 +139,7 @@ def run(
 
 
 def commit(dest: Path, message: str, log: Log, author: tuple[str, str] | None, fallback_email: str) -> bool:
-    """Commit initial de l'application (une seule fois : réutilisé par chaque dépôt distant)."""
+    """Initial commit of the application (only once: reused by each remote repository)."""
     if (dest / ".git").exists() and run(["git", "rev-parse", "-q", "--verify", "HEAD"], _quiet, cwd=dest, timeout=30) == 0:
         return True
     name, email = author if author and author[0] else ("MaranSoft Studio", "")
@@ -150,7 +150,7 @@ def commit(dest: Path, message: str, log: Log, author: tuple[str, str] | None, f
 
 
 class Forge:
-    """Forgejo (dépôts Git + registre d'images) et moteur Docker du serveur."""
+    """Forgejo (Git repositories + image registry) and the server's Docker engine."""
 
     def __init__(self, config: ServerConfig) -> None:
         self.config = config
@@ -160,9 +160,9 @@ class Forge:
         try:
             value = self.config.token_file.read_text(encoding="utf-8").strip()
         except OSError as exc:
-            raise RuntimeError(f"Jeton Forgejo illisible ({self.config.token_file}) : lancez deploy/unfabric.py up.") from exc
+            raise RuntimeError(f"Unreadable Forgejo token ({self.config.token_file}): run deploy/unfabric.py up.") from exc
         if not value:
-            raise RuntimeError("Jeton Forgejo vide : relancez deploy/unfabric.py up.")
+            raise RuntimeError("Empty Forgejo token: run deploy/unfabric.py up again.")
         return value
 
     def _git_env(self) -> dict[str, str]:
@@ -177,7 +177,7 @@ class Forge:
     # -- API Forgejo
     def api(self, method: str, path: str, body: dict[str, Any] | None = None, timeout: float = 20) -> tuple[int, Any]:
         data = None if body is None else json.dumps(body).encode("utf-8")
-        req = urllib.request.Request(  # noqa: S310 - URL interne fixée par la configuration
+        req = urllib.request.Request(  # noqa: S310 - internal URL set by the configuration
             f"{self.config.forgejo_url}/api/v1{path}",
             data=data,
             method=method,
@@ -198,7 +198,7 @@ class Forge:
             except ValueError:
                 return exc.code, None
         except OSError as exc:
-            raise RuntimeError(f"Forgejo injoignable ({self.config.forgejo_url}) : {exc}") from exc
+            raise RuntimeError(f"Forgejo unreachable ({self.config.forgejo_url}): {exc}") from exc
 
     def healthy(self) -> bool:
         try:
@@ -208,14 +208,14 @@ class Forge:
             return False
 
     def role(self, login: str) -> str | None:
-        """Rôle dans le Studio : « admin » (administrateur Forgejo ou équipe Owners), « user » (équipe du Studio),
-        None sinon. Calculé avec le jeton de service, à chaque connexion."""
+        """Role in the Studio: "admin" (Forgejo administrator or Owners team), "user" (the Studio team),
+        None otherwise. Computed with the service token, at each sign-in."""
         user = urllib.parse.quote(login, safe="")
         status, data = self.api("GET", f"/users/{user}")
         if status != 200 or not isinstance(data, dict):
             return None
         if data.get("prohibit_login"):
-            return None  # compte désactivé
+            return None  # account deactivated
         if data.get("is_admin"):
             return "admin"
         status, teams = self.api("GET", f"/orgs/{self.config.org}/teams?limit=50")
@@ -227,11 +227,11 @@ class Forge:
                 return role
         return None
 
-    # -- comptes Forgejo (comptes « basic » : identifiant et mot de passe)
+    # -- Forgejo accounts ("basic" accounts: username and password)
     def _teams(self) -> dict[str, int]:
         status, teams = self.api("GET", f"/orgs/{self.config.org}/teams?limit=50")
         if status != 200 or not isinstance(teams, list):
-            raise RuntimeError(f"Équipes de l'organisation {self.config.org} illisibles ({status}).")
+            raise RuntimeError(f"Teams of the organisation {self.config.org} unreadable ({status}).")
         return {str(t.get("name", "")).lower(): int(t["id"]) for t in teams if isinstance(t, dict) and "id" in t}
 
     def _members(self, team_id: int) -> set[str]:
@@ -246,7 +246,7 @@ class Forge:
         return logins
 
     def list_users(self) -> list[dict[str, Any]]:
-        """Comptes Forgejo avec leur rôle dans le Studio (le compte technique est exclu)."""
+        """Forgejo accounts with their role in the Studio (the technical account is excluded)."""
         teams = self._teams()
         owners = self._members(teams["owners"]) if "owners" in teams else set()
         users = self._members(teams[self.config.team]) if self.config.team in teams else set()
@@ -254,7 +254,7 @@ class Forge:
         for page in range(1, 41):
             status, data = self.api("GET", f"/admin/users?limit=50&page={page}")
             if status != 200 or not isinstance(data, list):
-                raise RuntimeError(f"Liste des comptes refusée par Forgejo ({status}) : relancez deploy/unfabric.py up.")
+                raise RuntimeError(f"Account list refused by Forgejo ({status}): run deploy/unfabric.py up again.")
             for u in data:
                 login = str(u.get("login", ""))
                 if not login or login.lower() == self.config.user.lower():
@@ -279,18 +279,18 @@ class Forge:
 
     def _check_login(self, login: str) -> str:
         if not isinstance(login, str) or not LOGIN.match(login):
-            raise ValueError("Identifiant invalide : lettres, chiffres, points et tirets (40 caractères au maximum).")
+            raise ValueError("Invalid username: letters, digits, dots and hyphens (40 characters at most).")
         if login.lower() == self.config.user.lower():
-            raise ValueError("Le compte technique du Studio ne se gère pas ici.")
+            raise ValueError("The Studio's technical account is not managed here.")
         return login
 
     def create_user(self, login: str, name: str, email: str, role: str) -> str:
-        """Crée un compte avec un mot de passe provisoire (à changer à la 1re connexion), retourne ce mot de passe."""
+        """Creates an account with a temporary password (to change at first sign-in), returns that password."""
         login = self._check_login(login)
         if not isinstance(email, str) or not EMAIL.match(email):
-            raise ValueError("Adresse e-mail invalide.")
+            raise ValueError("Invalid e-mail address.")
         if role not in ROLES:
-            raise ValueError("Rôle inconnu.")
+            raise ValueError("Unknown role.")
         password = secrets.token_urlsafe(12)
         body = {
             "username": login,
@@ -303,16 +303,16 @@ class Forge:
         }
         status, data = self.api("POST", "/admin/users", body)
         if status == 422:
-            raise RuntimeError(f"Compte refusé : {data.get('message', 'identifiant ou e-mail déjà utilisé') if isinstance(data, dict) else 'déjà existant'}.")
+            raise RuntimeError(f"Account refused: {data.get('message', 'username or e-mail already used') if isinstance(data, dict) else 'already exists'}.")
         if status != 201:
-            raise RuntimeError(f"Création du compte refusée par Forgejo ({status}).")
+            raise RuntimeError(f"Account creation refused by Forgejo ({status}).")
         self.set_role(login, role)
         return password
 
     def set_role(self, login: str, role: str) -> None:
         login = self._check_login(login)
         if role not in ROLES:
-            raise ValueError("Rôle inconnu.")
+            raise ValueError("Unknown role.")
         teams = self._teams()
         wanted = {"admin": "owners", "user": self.config.team, "none": None}[role]
         user = urllib.parse.quote(login, safe="")
@@ -322,7 +322,7 @@ class Forge:
             method = "PUT" if team == wanted else "DELETE"
             status, _ = self.api(method, f"/teams/{teams[team]}/members/{user}")
             if status not in (200, 204, 404):
-                raise RuntimeError(f"Équipe « {team} » : modification refusée par Forgejo ({status}).")
+                raise RuntimeError(f"Team “{team}”: change refused by Forgejo ({status}).")
 
     def reset_password(self, login: str) -> str:
         login = self._check_login(login)
@@ -330,7 +330,7 @@ class Forge:
         body = {"password": password, "must_change_password": True, "login_name": login, "source_id": 0}
         status, _ = self.api("PATCH", f"/admin/users/{urllib.parse.quote(login, safe='')}", body)
         if status != 200:
-            raise RuntimeError(f"Réinitialisation refusée par Forgejo ({status}).")
+            raise RuntimeError(f"Reset refused by Forgejo ({status}).")
         return password
 
     def set_active(self, login: str, active: bool) -> None:
@@ -338,14 +338,14 @@ class Forge:
         body = {"prohibit_login": not active, "login_name": login, "source_id": 0}
         status, _ = self.api("PATCH", f"/admin/users/{urllib.parse.quote(login, safe='')}", body)
         if status != 200:
-            raise RuntimeError(f"Modification du compte refusée par Forgejo ({status}).")
+            raise RuntimeError(f"Account change refused by Forgejo ({status}).")
 
     def ensure_org(self) -> None:
         status, _ = self.api("GET", f"/orgs/{self.config.org}")
         if status == 404:
             status, data = self.api("POST", "/orgs", {"username": self.config.org, "visibility": "private"})
             if status not in (201, 422):
-                raise RuntimeError(f"Création de l'organisation {self.config.org} refusée ({status}) : {data}")
+                raise RuntimeError(f"Creation of the organisation {self.config.org} refused ({status}): {data}")
         elif status != 200:
             raise RuntimeError(f"Organisation {self.config.org} inaccessible ({status}).")
 
@@ -354,14 +354,14 @@ class Forge:
         body = {"name": slug, "description": description[:255], "private": True, "default_branch": "main", "auto_init": False}
         status, data = self.api("POST", f"/orgs/{self.config.org}/repos", body)
         if status == 409:
-            raise RuntimeError(f"Le dépôt {self.config.org}/{slug} existe déjà dans Forgejo.")
+            raise RuntimeError(f"The repository {self.config.org}/{slug} already exists in Forgejo.")
         if status != 201:
             detail = data.get("message", data) if isinstance(data, dict) else data
-            raise RuntimeError(f"Création du dépôt refusée ({status}) : {detail}")
+            raise RuntimeError(f"Repository creation refused ({status}): {detail}")
         return self.config.repo_url(slug)
 
     def push(self, dest: Path, slug: str, message: str, log: Log, author: tuple[str, str] | None = None) -> bool:
-        """Premier commit de l'application (signé par la personne connectée) et push vers Forgejo (branche main)."""
+        """First commit of the application (signed by the signed-in person) and push to Forgejo (main branch)."""
         url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
         if not commit(dest, message, log, author, f"{self.config.user}@unfabric.local"):
             return False
@@ -370,7 +370,7 @@ class Forge:
     def push_update(
         self, dest: Path, slug: str, paths: list[Path], message: str, author: tuple[str, str] | None = None
     ) -> bool:
-        """Commit de quelques fichiers (ex. la description de l'application) et push sur main. Rien à valider : succès."""
+        """Commit of a few files (e.g. the application description) and push to main. Nothing to commit: success."""
         if not (dest / ".git").exists():
             return False
         name, email = author if author and author[0] else ("MaranSoft Studio", "")
@@ -385,13 +385,13 @@ class Forge:
         url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
         return run(["git", "push", "-q", url, "HEAD:main"], _quiet, cwd=dest, env=self._git_env(), timeout=300) == 0
 
-    # -- images et conteneurs
+    # -- images and containers
     def login(self, log: Log) -> bool:
         cmd = ["docker", "login", self.config.registry, "--username", self.config.user, "--password-stdin"]
         return run(cmd, log, stdin=self.token(), timeout=60) == 0
 
     def build_and_push(self, dest: Path, name: str, version: str, log: Log) -> str | None:
-        """Construit l'image une fois, la publie avec sa version et « latest ». Retourne la référence versionnée."""
+        """Builds the image once, publishes it with its version and "latest". Returns the versioned reference."""
         refs = [self.config.image(name, version), self.config.image(name, "latest")]
         build = ["docker", "build", "-q", *(arg for ref in refs for arg in ("-t", ref)), "."]
         if run(build, log, cwd=dest, timeout=1800) != 0 or not self.login(log):
@@ -401,12 +401,12 @@ class Forge:
         return None
 
     def start_app(self, name: str, image: str, log: Log, alias: str | None = None) -> bool:
-        """(Re)crée le conteneur de l'application sur le réseau de Caddy. Caddy envoie <hôte>.<domaine> au conteneur
-        nommé <hôte> : l'alias (nom court de l'application, sans préfixe Docker) donne l'adresse <alias>.<domaine> ;
-        le nom du conteneur (<préfixe>-<nom>) reste joignable."""
+        """(Re)creates the application's container on Caddy's network. Caddy sends <host>.<domain> to the container
+        named <host>: the alias (short application name, without Docker prefix) gives the address <alias>.<domain>;
+        the container name (<prefix>-<name>) stays reachable."""
         for value in (name, alias or name):
             if not NAME.match(value):
-                raise RuntimeError(f"Nom de conteneur invalide : {value}")
+                raise RuntimeError(f"Invalid container name: {value}")
         run(["docker", "rm", "-f", name], _quiet, timeout=60)
         network = [self.config.network] if not alias or alias == name else [self.config.network, "--network-alias", alias]
         cmd = [
@@ -416,7 +416,7 @@ class Forge:
         return run(cmd, log, timeout=300) == 0
 
     def container_state(self, name: str) -> str | None:
-        """running, exited… ou None si le conteneur n'existe pas."""
+        """running, exited… or None if the container does not exist."""
         try:
             proc = subprocess.run(  # noqa: S603 - arguments fixes
                 ["docker", "inspect", "-f", "{{.State.Status}}", name],
@@ -432,19 +432,19 @@ class Forge:
         return proc.stdout.strip() or None
 
     def delete_repo(self, slug: str) -> bool:
-        """Supprime le dépôt de l'application dans le Forgejo du Studio. True s'il n'existe plus."""
+        """Deletes the application's repository in the Studio's Forgejo. True if it no longer exists."""
         status, data = self.api("DELETE", f"/repos/{self.config.org}/{slug}")
         if status in (204, 404):
             return True
         detail = data.get("message", data) if isinstance(data, dict) else data
-        raise RuntimeError(f"Suppression du dépôt refusée ({status}) : {detail}")
+        raise RuntimeError(f"Repository deletion refused ({status}): {detail}")
 
     def remove_app(self, name: str, image: str | None, log: Log = _quiet) -> bool:
-        """Conteneurs, volumes, réseau privé et image locale de l'application, puis sa surcharge Compose."""
+        """The application's containers, volumes, private network and local image, then its Compose override."""
         if not NAME.match(name):
-            raise RuntimeError(f"Nom de conteneur invalide : {name}")
+            raise RuntimeError(f"Invalid container name: {name}")
         ok = run(["docker", "compose", "-p", name, "down", "-v", "--remove-orphans"], log, timeout=300) == 0
-        run(["docker", "rm", "-f", "-v", name], _quiet, timeout=60)  # ancien conteneur unique (avant Compose)
+        run(["docker", "rm", "-f", "-v", name], _quiet, timeout=60)  # old single container (before Compose)
         if image:
             run(["docker", "image", "rm", image], _quiet, timeout=120)
         folder = Path(os.environ.get("APP_HARNESS_HOME") or tempfile.gettempdir()) / "compose"
@@ -452,7 +452,7 @@ class Forge:
         return ok
 
     def stop_app(self, name: str) -> None:
-        """Arrête tous les conteneurs de l'application (projet Compose), et l'ancien conteneur unique s'il existe."""
+        """Stops all the application's containers (Compose project), and the old single container if it exists."""
         run(["docker", "compose", "-p", name, "stop"], _quiet, timeout=120)
         run(["docker", "stop", name], _quiet, timeout=60)
 
@@ -466,9 +466,9 @@ class Forge:
         return bool(image) and self.start_app(name, str(image), _quiet, alias)
 
     def compose_override(self, name: str, alias: str, image: str) -> str:
-        """Surcharge Compose du serveur : image publiée, pas de port sur l'hôte, service `api` (seul) sur le réseau de
-        Caddy sous les noms <nom> et <préfixe>-<nom>. Les autres services (base de données…) restent sur le réseau
-        privé du projet."""
+        """Server Compose override: published image, no port on the host, `api` service (alone) on Caddy's network
+        under the names <name> and <prefix>-<name>. The other services (database…) stay on the project's private
+        network."""
         return (
             "services:\n"
             "  api:\n"
@@ -487,15 +487,15 @@ class Forge:
         )
 
     def deploy_app(self, dest: Path, name: str, alias: str, image: str, log: Log) -> bool:
-        """Lance l'application avec ses propres conteneurs (docker-compose.yml du dépôt + surcharge du serveur)."""
+        """Starts the application with its own containers (the repository's docker-compose.yml + the server override)."""
         for value in (name, alias):
             if not NAME.match(value):
-                raise RuntimeError(f"Nom de conteneur invalide : {value}")
+                raise RuntimeError(f"Invalid container name: {value}")
         folder = Path(os.environ.get("APP_HARNESS_HOME") or tempfile.gettempdir()) / "compose"
         folder.mkdir(parents=True, exist_ok=True)
         override = folder / f"{name}.yml"
         override.write_text(self.compose_override(name, alias, image), encoding="utf-8")
-        run(["docker", "rm", "-f", name], _quiet, timeout=60)  # ancien conteneur unique (avant Compose)
+        run(["docker", "rm", "-f", name], _quiet, timeout=60)  # old single container (before Compose)
         cmd = [
             "docker", "compose", "-p", name, "--project-directory", str(dest),
             "-f", str(dest / COMPOSE_FILE), "-f", str(override),

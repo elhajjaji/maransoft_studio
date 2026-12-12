@@ -1,4 +1,4 @@
-"""Configuration lue depuis l'environnement (préfixe APP_) et le fichier .env."""
+"""Configuration read from the environment (APP_ prefix) and the .env file."""
 
 from functools import lru_cache
 

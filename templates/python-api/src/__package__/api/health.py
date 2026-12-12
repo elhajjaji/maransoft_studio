@@ -1,4 +1,4 @@
-"""Sonde de santé utilisée par Docker et l'orchestrateur."""
+"""Health probe used by Docker and the orchestrator."""
 
 from fastapi import APIRouter
 from pydantic import BaseModel

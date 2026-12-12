@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Importe et convertit en Markdown des documents de cadrage (cahier des charges, spécifications, annexes).
+"""Imports framing documents (requirements, specifications, appendices) and converts them to Markdown.
 
 Usage :
-    python extract_doc.py FICHIER... [--root PROJET] [--json]
-    python extract_doc.py FICHIER --stdout        # affiche seulement l'extraction, sans rien copier
+    python extract_doc.py FILE... [--root PROJECT] [--json]
+    python extract_doc.py FILE --stdout        # prints only the extraction, without copying anything
 
-Formats lus sans dépendance : Markdown, texte, CSV/TSV, JSON, YAML, XML, HTML, e-mail (.eml), RTF,
+Formats read without dependencies: Markdown, text, CSV/TSV, JSON, YAML, XML, HTML, e-mail (.eml), RTF,
 Word (.docx, .docm), OpenDocument (.odt, .ods, .odp), PowerPoint (.pptx), Excel (.xlsx, .xlsm).
-PDF : via pypdf (importé, sinon lancé à la volée avec `uv run --with pypdf`).
-Images, anciens .doc/.xls/.msg et autres binaires : copiés et signalés « à lire par l'agent » (l'outil
-Read lit les images et les PDF). L'extraction n'est jamais bloquante.
+PDF: through pypdf (imported, otherwise run on the fly with `uv run --with pypdf`).
+Images, old .doc/.xls/.msg and other binaries: copied and flagged "to be read by the agent" (the Read
+tool reads images and PDFs). Extraction never blocks.
 
-Les originaux sont copiés dans `.harness/specs/sources/`, chaque extraction dans `<nom>.md` à côté,
-et `INDEX.md` récapitule le tout pour l'agent requirements-analyst.
+The originals are copied to `.harness/specs/sources/`, each extraction to `<name>.md` next to it,
+and `INDEX.md` sums it all up for the requirements-analyst agent.
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ def md_table(rows: list[list[str]]) -> str:
     lines = ["| " + " | ".join(rows[0]) + " |", "|" + "---|" * width]
     lines += ["| " + " | ".join(r) + " |" for r in rows[1 : MAX_TABLE_ROWS + 1]]
     if len(rows) > MAX_TABLE_ROWS + 1:
-        lines.append(f"\n_({len(rows) - MAX_TABLE_ROWS - 1} lignes supplémentaires non reproduites)_")
+        lines.append(f"\n_({len(rows) - MAX_TABLE_ROWS - 1} more rows not reproduced)_")
     return "\n".join(lines)
 
 
@@ -193,7 +193,7 @@ def read_xlsx(zf: zipfile.ZipFile) -> str:
                 cells[_column(c.get("r", "A"))] = value
             if cells:
                 rows.append([cells.get(i, "") for i in range(1, max(cells) + 1)])
-        out.append(f"## Feuille « {sheet.get('name')} »\n\n{md_table(rows)}")
+        out.append(f"## Sheet “{sheet.get('name')}”\n\n{md_table(rows)}")
     return "\n\n".join(out)
 
 
@@ -210,7 +210,7 @@ def read_pptx(zf: zipfile.ZipFile) -> str:
             if text:
                 paras.append(text)
         if paras:
-            out.append(f"## Diapositive {index} : {paras[0]}\n\n" + "\n".join(f"- {t}" for t in paras[1:]))
+            out.append(f"## Slide {index}: {paras[0]}\n\n" + "\n".join(f"- {t}" for t in paras[1:]))
     return "\n\n".join(out)
 
 
@@ -235,7 +235,7 @@ def read_odf(zf: zipfile.ZipFile) -> str:
                     for r in child.iter(f"{{{NS['table']}}}table-row")
                 ]
                 caption = child.get(f"{{{NS['table']}}}name", "")
-                out.append((f"## Tableau « {caption} »\n\n" if caption else "") + md_table(rows))
+                out.append((f"## Table “{caption}”\n\n" if caption else "") + md_table(rows))
             else:
                 walk(child)
 
@@ -288,19 +288,19 @@ def read_rtf(data: bytes) -> str:
 
 
 def read_eml(data: bytes) -> str:
-    # Décodage préalable : beaucoup d'e-mails exportés contiennent de l'UTF-8 sans charset déclaré.
+    # Decode first: many exported e-mails contain UTF-8 without a declared charset.
     msg = email.message_from_string(decode(data), policy=email.policy.default)
-    head = [f"**{k}** : {msg[k]}" for k in ("From", "To", "Date", "Subject") if msg[k]]
+    head = [f"**{k}**: {msg[k]}" for k in ("From", "To", "Date", "Subject") if msg[k]]
     body = msg.get_body(preferencelist=("plain", "html"))  # type: ignore[attr-defined]
     content = ""
     if body is not None:
-        # Corps 7bit/8bit : déjà décodé avec le message ; get_content() le re-décoderait (mojibake).
+        # 7bit/8bit body: already decoded with the message; get_content() would decode it again (mojibake).
         transfer = str(body.get("Content-Transfer-Encoding", "7bit")).strip().lower()
         plain = transfer in {"7bit", "8bit", "binary"}
         raw = str(body.get_payload()) if plain else body.get_content()
         content = read_html(raw.encode("utf-8")) if body.get_content_type() == "text/html" else raw
     attachments = [part.get_filename() for part in msg.iter_attachments() if part.get_filename()]  # type: ignore[attr-defined]
-    extra = "\n\nPièces jointes : " + ", ".join(attachments) if attachments else ""
+    extra = "\n\nAttachments: " + ", ".join(attachments) if attachments else ""
     return "\n".join(head) + "\n\n" + content.strip() + extra
 
 
@@ -321,14 +321,14 @@ def read_pdf(path: Path) -> tuple[str, str]:
     except ImportError:
         uv = shutil.which("uv")
         if not uv:
-            return "", "pypdf indisponible et uv absent : lire le PDF avec l'outil Read."
+            return "", "pypdf unavailable and uv missing: read the PDF with the Read tool."
         cmd = [uv, "run", "--no-project", "--quiet", "--with", "pypdf", "python", "-c", PDF_SNIPPET, str(path)]
     out = subprocess.run(cmd, capture_output=True, timeout=300, check=False)  # noqa: S603 - arguments fixes
     text = out.stdout.decode("utf-8", "replace").strip()
     if out.returncode != 0:
-        return "", "extraction PDF impossible : lire le PDF avec l'outil Read."
+        return "", "PDF extraction impossible: read the PDF with the Read tool."
     if len(text.split()) < 20:
-        return text, "PDF probablement scanné (peu de texte) : lire les pages avec l'outil Read (vision)."
+        return text, "PDF probably scanned (little text): read the pages with the Read tool (vision)."
     return text, ""
 
 
@@ -337,7 +337,7 @@ def read_pdf(path: Path) -> tuple[str, str]:
 
 def extract(path: Path) -> Extraction:
     suffix = path.suffix.lower()
-    kind, text, title, note = suffix.lstrip(".") or "fichier", "", "", ""
+    kind, text, title, note = suffix.lstrip(".") or "file", "", "", ""
     try:
         data = path.read_bytes()
         if suffix in TEXT_SUFFIXES:
@@ -354,10 +354,10 @@ def extract(path: Path) -> Extraction:
             text = read_rtf(data)
         elif suffix == ".eml":
             text = read_eml(data)
-            subject = re.search(r"^\*\*Subject\*\* : (.+)$", text, re.M)
+            subject = re.search(r"^\*\*Subject\*\*: (.+)$", text, re.M)
             title = subject.group(1).strip() if subject else ""
         elif suffix in OFFICE_SUFFIXES and not zipfile.is_zipfile(path):
-            note = "fichier Office illisible (corrompu ou ancien format binaire) : à lire avec l'outil Read ou à réexporter."
+            note = "unreadable Office file (corrupted or old binary format): read it with the Read tool or export it again."
         elif suffix == ".pdf":
             text, note = read_pdf(path)
         elif zipfile.is_zipfile(path):
@@ -372,18 +372,18 @@ def extract(path: Path) -> Extraction:
                 elif "content.xml" in names:
                     text = read_odf(zf)
                 else:
-                    kind, note = "archive", "archive : " + ", ".join(sorted(names)[:40])
+                    kind, note = "archive", "archive: " + ", ".join(sorted(names)[:40])
         elif suffix in IMAGE_SUFFIXES:
-            kind, note = "image", "image (maquette, schéma, capture) : à lire avec l'outil Read (vision)."
+            kind, note = "image", "image (mock-up, diagram, screenshot): read it with the Read tool (vision)."
         else:
             sample = data[:4096]
             printable = sum(32 <= b < 127 or b in (9, 10, 13) or b >= 0xC0 for b in sample) / max(len(sample), 1)
             if printable > 0.9:
                 text = decode(data)
             else:
-                note = "format binaire non converti : à lire avec l'outil Read ou à fournir en PDF/DOCX."
+                note = "binary format not converted: read it with the Read tool or provide it as PDF/DOCX."
     except (zipfile.BadZipFile, ET.ParseError, ValueError, KeyError, IndexError, csv.Error, OSError, subprocess.TimeoutExpired) as exc:
-        note = f"extraction incomplète ({type(exc).__name__}) : à lire avec l'outil Read."
+        note = f"incomplete extraction ({type(exc).__name__}): read it with the Read tool."
     text = text.strip()
     status = "a-lire" if not text else "partiel" if note else "ok"
     return Extraction(path.name, kind, status, title or first_title(text) or path.stem, text, note)
@@ -395,7 +395,7 @@ def safe_name(name: str) -> str:
 
 
 def import_sources(root: Path, files: list[Path]) -> list[Extraction]:
-    """Copie les fichiers dans .harness/specs/sources/, écrit les extractions et l'index."""
+    """Copies the files to .harness/specs/sources/, writes the extractions and the index."""
     target = root / SOURCES_DIR
     target.mkdir(parents=True, exist_ok=True)
     catalog_file = target / CATALOG
@@ -410,7 +410,7 @@ def import_sources(root: Path, files: list[Path]) -> list[Extraction]:
             shutil.copy2(file, dest)
         result = extract(dest)
         if result.text:
-            header = f"<!-- Extraction automatique de « {dest.name} » ({result.kind}). Source de vérité : l'original. -->\n\n"
+            header = f"<!-- Automatic extraction of “{dest.name}” ({result.kind}). Source of truth: the original. -->\n\n"
             (target / f"{dest.name}.md").write_text(header + result.text + "\n", encoding="utf-8", newline="\n")
         catalog[dest.name] = {**result.summary(), "extraction": f"{dest.name}.md" if result.text else None}
         results.append(result)
@@ -420,16 +420,16 @@ def import_sources(root: Path, files: list[Path]) -> list[Extraction]:
 
 
 def write_index(target: Path, catalog: dict[str, dict[str, object]]) -> None:
-    rows = [["Document", "Type", "État", "Titre", "Mots", "Extraction", "Remarque"]]
+    rows = [["Document", "Type", "State", "Title", "Words", "Extraction", "Note"]]
     for name, meta in sorted(catalog.items()):
         rows.append(
             [name, str(meta["kind"]), str(meta["status"]), str(meta["title"]), str(meta["words"]), str(meta["extraction"] or "—"), str(meta["note"])]
         )
     body = (
-        "# Sources de la spécification\n\n"
-        "Documents fournis (cahier des charges, spécifications, annexes, maquettes). L'agent `requirements-analyst` "
-        "les lit tous : l'extraction `.md` quand elle existe, sinon l'original avec l'outil Read (images, PDF scannés).\n"
-        "État : `ok` extraction complète, `partiel` à compléter par une lecture de l'original, `a-lire` original seulement.\n\n"
+        "# Specification sources\n\n"
+        "Supplied documents (requirements, specifications, appendices, mock-ups). The `requirements-analyst` agent "
+        "reads them all: the `.md` extraction when it exists, otherwise the original with the Read tool (images, scanned PDFs).\n"
+        "State: `ok` complete extraction, `partiel` to be completed by reading the original, `a-lire` original only.\n\n"
         + md_table(rows)
         + "\n"
     )
@@ -440,14 +440,14 @@ def main(argv: list[str] | None = None) -> int:
     utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="+", type=Path)
-    parser.add_argument("--root", type=Path, default=Path.cwd(), help="racine du projet (défaut : dossier courant)")
-    parser.add_argument("--json", action="store_true", help="résultat en JSON")
-    parser.add_argument("--stdout", action="store_true", help="affiche l'extraction sans rien copier")
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="project root (default: current folder)")
+    parser.add_argument("--json", action="store_true", help="result as JSON")
+    parser.add_argument("--stdout", action="store_true", help="prints the extraction without copying anything")
     args = parser.parse_args(argv)
 
     missing = [f for f in args.files if not f.is_file()]
     if missing:
-        print("Introuvable : " + ", ".join(map(str, missing)), file=sys.stderr)
+        print("Not found: " + ", ".join(map(str, missing)), file=sys.stderr)
         return 1
     if args.stdout:
         for f in args.files:
@@ -459,8 +459,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps([r.summary() for r in results], ensure_ascii=False, indent=2))
     else:
         for r in results:
-            print(f"[{r.status}] {r.source} ({r.kind}, {r.words} mots) : {r.title}" + (f" — {r.note}" if r.note else ""))
-        print(f"Index : {(args.root / SOURCES_DIR / 'INDEX.md').as_posix()}")
+            print(f"[{r.status}] {r.source} ({r.kind}, {r.words} words): {r.title}" + (f" — {r.note}" if r.note else ""))
+        print(f"Index: {(args.root / SOURCES_DIR / 'INDEX.md').as_posix()}")
     return 0
 
 

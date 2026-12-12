@@ -19,20 +19,20 @@ def test_empty_service_has_no_last_update() -> None:
 
 def test_update_describes_every_change() -> None:
     service = SubjectService(clock=lambda: FIXED)
-    subject = service.create(SubjectCreate(title="Sujet initial", category="projets"))
+    subject = service.create(SubjectCreate(title="Initial topic", category="projects"))
 
     service.update(
         subject.id,
-        SubjectUpdate(status=Status.VALIDE, version="v1.0", title="Sujet renommé", tags=["x"]),
+        SubjectUpdate(status=Status.APPROVED, version="v1.0", title="Renamed topic", tags=["x"]),
     )
 
     message = service.journal(limit=1)[0].message
-    assert message.startswith("Statut Brouillon → Validé ; version v0.1 → v1.0")
-    assert message.endswith("mise à jour : titre, étiquettes")
+    assert message.startswith("Status Draft → Approved; version v0.1 → v1.0")
+    assert message.endswith("updated: title, tags")
 
 
 def test_search_matches_tags() -> None:
     service = SubjectService(clock=lambda: FIXED)
-    service.create(SubjectCreate(title="Sujet étiqueté", category="ateliers", tags=["Kubernetes"]))
+    service.create(SubjectCreate(title="Tagged topic", category="workshops", tags=["Kubernetes"]))
 
-    assert [s.title for s in service.search(q="kubernetes")] == ["Sujet étiqueté"]
+    assert [s.title for s in service.search(q="kubernetes")] == ["Tagged topic"]

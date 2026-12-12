@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="fr" data-default-accent="{{accent}}">
+<html lang="en" data-default-accent="{{accent}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{project_name}}</title>
   <script>
-    /* Applique le thème mémorisé avant le premier rendu (évite un flash de mauvais thème). */
+    /* Applies the stored theme before the first paint (avoids a flash of the wrong theme). */
     (function () {
       try {
         var root = document.documentElement;
@@ -13,7 +13,7 @@
         var accent = localStorage.getItem("accent") || root.dataset.defaultAccent;
         if (theme === "light" || theme === "dark") root.dataset.theme = theme;
         if (accent && accent !== "petrole") root.dataset.accent = accent;
-      } catch (e) { /* stockage indisponible */ }
+      } catch (e) { /* storage unavailable */ }
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,15 +41,15 @@
     </div>
   </header>
 
-  <nav class="bar band" aria-label="Filtres">
+  <nav class="bar band" aria-label="Filters">
     <div class="wrap">
       <label class="search">
-        <span class="sr-only">Rechercher</span>
-        <input id="q" type="search" placeholder="Rechercher un sujet, une étiquette, une version…" autocomplete="off">
+        <span class="sr-only">Search</span>
+        <input id="q" type="search" placeholder="Search a topic, a tag, a version…" autocomplete="off">
         <kbd>/</kbd>
       </label>
       <div class="tabs" id="tabs"></div>
-      <button class="btn main" id="new" type="button">+ Nouveau sujet <kbd>N</kbd></button>
+      <button class="btn main" id="new" type="button">+ New topic <kbd>N</kbd></button>
     </div>
   </nav>
 
@@ -57,36 +57,36 @@
     <div class="wrap stack">
       <section aria-labelledby="feat-title">
         <div class="sec-head">
-          <h2 id="feat-title">À la une</h2>
+          <h2 id="feat-title">Featured</h2>
           <div class="feat-nav" id="feat-nav" hidden>
-            <button class="round" id="prev" type="button" aria-label="Sujet précédent">←</button>
+            <button class="round" id="prev" type="button" aria-label="Previous topic">←</button>
             <div class="dots" id="dots"></div>
-            <button class="round" id="next" type="button" aria-label="Sujet suivant">→</button>
+            <button class="round" id="next" type="button" aria-label="Next topic">→</button>
           </div>
         </div>
-        <div id="feat"><div class="none">Chargement…</div></div>
+        <div id="feat"><div class="none">Loading…</div></div>
       </section>
 
       <section aria-labelledby="reg-title">
-        <h2 id="reg-title">Registre</h2>
+        <h2 id="reg-title">Register</h2>
         <div class="reg" id="reg"></div>
       </section>
 
       <div class="two">
         <section aria-labelledby="tl-title">
-          <h2 id="tl-title">Journal des mises à jour</h2>
+          <h2 id="tl-title">Update log</h2>
           <ol class="tl" id="tl"></ol>
         </section>
         <section aria-labelledby="help-title">
-          <h2 id="help-title">Prise en main</h2>
+          <h2 id="help-title">Getting started</h2>
           <details open>
-            <summary>Raccourcis et gestes utiles</summary>
+            <summary>Useful shortcuts and gestures</summary>
             <ol>
-              <li><kbd>/</kbd> pour rechercher, <kbd>Échap</kbd> pour effacer la recherche.</li>
-              <li><kbd>N</kbd> pour créer un sujet ; un clic sur une ligne ouvre sa fiche.</li>
-              <li>Un clic sur une étape du cycle de vie change le statut du sujet.</li>
-              <li><kbd>←</kbd> <kbd>→</kbd> pour parcourir les sujets à la une.</li>
-              <li>Thème (auto, clair, sombre) et couleur du bandeau : en haut à droite.</li>
+              <li><kbd>/</kbd> to search, <kbd>Esc</kbd> to clear the search.</li>
+              <li><kbd>N</kbd> to create a topic; clicking a row opens its record.</li>
+              <li>Clicking a lifecycle step changes the topic's status.</li>
+              <li><kbd>←</kbd> <kbd>→</kbd> to browse the featured topics.</li>
+              <li>Theme (auto, light, dark) and banner colour: top right.</li>
             </ol>
           </details>
         </section>
@@ -106,44 +106,44 @@
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="form" class="form">
       <div class="dlg-head">
-        <h2 id="editor-title">Nouveau sujet</h2>
-        <button type="button" class="round" data-close aria-label="Fermer">✕</button>
+        <h2 id="editor-title">New topic</h2>
+        <button type="button" class="round" data-close aria-label="Close">✕</button>
       </div>
       <p class="muted" id="editor-meta" hidden></p>
       <div class="field">
-        <label for="f-title">Titre</label>
+        <label for="f-title">Title</label>
         <input id="f-title" name="title" required minlength="3" maxlength="120" autocomplete="off">
       </div>
       <div class="grid2">
         <div class="field">
-          <label for="f-category">Catégorie</label>
+          <label for="f-category">Category</label>
           <select id="f-category" name="category"></select>
         </div>
         <div class="field">
           <label for="f-version">Version</label>
-          <input id="f-version" name="version" required pattern="v[0-9]+[.][0-9]+" title="Format vX.Y, par exemple v0.1">
+          <input id="f-version" name="version" required pattern="v[0-9]+[.][0-9]+" title="Format vX.Y, for example v0.1">
         </div>
       </div>
       <div class="field">
-        <label for="f-summary">Résumé</label>
+        <label for="f-summary">Summary</label>
         <textarea id="f-summary" name="summary" rows="3" maxlength="600"></textarea>
       </div>
       <div class="field">
-        <label for="f-tags">Étiquettes</label>
-        <input id="f-tags" name="tags" placeholder="Séparées par des virgules" autocomplete="off">
-        <span class="hint">8 au maximum, 30 caractères chacune.</span>
+        <label for="f-tags">Tags</label>
+        <input id="f-tags" name="tags" placeholder="Separated by commas" autocomplete="off">
+        <span class="hint">8 at most, 30 characters each.</span>
       </div>
       <div class="field">
-        <span class="label">Cycle de vie</span>
+        <span class="label">Lifecycle</span>
         <div id="f-life"></div>
-        <input type="hidden" name="status" value="brouillon">
+        <input type="hidden" name="status" value="draft">
       </div>
       <p class="form-error" id="form-error" role="alert" hidden></p>
       <div class="dlg-foot">
-        <button type="button" class="btn danger" id="delete" hidden>Supprimer</button>
+        <button type="button" class="btn danger" id="delete" hidden>Delete</button>
         <span class="spacer"></span>
-        <button type="button" class="btn" data-close>Annuler</button>
-        <button type="submit" class="btn main" id="save">Enregistrer</button>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn main" id="save">Save</button>
       </div>
     </form>
   </dialog>

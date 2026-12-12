@@ -1,19 +1,19 @@
-"""Connexion Kubernetes de MaranSoft Studio (mode serveur, facultative, désactivée par défaut).
+"""MaranSoft Studio's Kubernetes connection (server mode, optional, disabled by default).
 
-Une fois activée (Administration > Connexions), l'option « Déployer dans Kubernetes » de l'étape 3 applique trois
-objets dans l'espace de noms configuré, puis attend que l'application soit prête :
-- Deployment `<nom>` : l'image publiée dans JFrog (le cluster ne voit pas le registre interne du Studio),
-  port 8000, sondes /health, ressources limitées ;
-- Service `<nom>` : port 80 vers 8000 ;
-- Ingress `<nom>` : https://<nom>.<domaine> (TLS si un secret est indiqué).
+Once enabled (Administration > Connections), the "Deploy to Kubernetes" option of step 3 applies three
+objects in the configured namespace, then waits until the application is ready:
+- Deployment `<name>`: the image published in JFrog (the cluster cannot see the Studio's internal registry),
+  port 8000, /health probes, limited resources;
+- Service `<name>`: port 80 to 8000;
+- Ingress `<name>`: https://<name>.<domain> (TLS if a secret is given).
 
-Le Studio parle directement à l'API REST du cluster (server-side apply, gestionnaire « unfabric_studio ») :
-pas de kubectl à installer, et une nouvelle création met simplement les objets à jour.
+The Studio talks directly to the cluster's REST API (server-side apply, field manager "unfabric_studio"):
+no kubectl to install, and a new creation simply updates the objects.
 
-Le jeton du compte de service (droits : deployments, services, ingresses de l'espace de noms) et, si besoin, le
-certificat de l'autorité du cluster sont vérifiés à l'enregistrement puis conservés à part dans
-`<APP_HARNESS_HOME>/secrets/` (droits 600). Ils ne sont jamais renvoyés au navigateur.
-Bibliothèque standard uniquement.
+The service account token (rights: deployments, services, ingresses of the namespace) and, if needed, the
+cluster's certificate authority are checked when saved, then kept separately in
+`<APP_HARNESS_HOME>/secrets/` (mode 600). They are never sent back to the browser.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -42,10 +42,10 @@ PEM = re.compile(r"^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----\
 
 
 class KubeError(RuntimeError):
-    """Refus ou indisponibilité du cluster : le message est montré tel quel."""
+    """Cluster refused or unavailable: the message is shown as is."""
 
 
-# --------------------------------------------------------------------------- secrets (fichiers protégés)
+# --------------------------------------------------------------------------- secrets (protected files)
 
 
 def _save(path: Path, value: str) -> None:
@@ -87,7 +87,7 @@ def read_ca(home: Path) -> str:
 
 @dataclass(frozen=True)
 class Target:
-    """Où et comment publier les applications (réglages non sensibles)."""
+    """Where and how to publish the applications (non-sensitive settings)."""
 
     namespace: str
     domain: str
@@ -103,7 +103,7 @@ class Target:
 
 
 def manifests(name: str, image: str, target: Target) -> list[tuple[str, dict[str, Any]]]:
-    """(chemin d'API, objet) pour le Deployment, le Service et l'Ingress de l'application."""
+    """(API path, object) for the application's Deployment, Service and Ingress."""
     ns = target.namespace
     labels = {"app.kubernetes.io/name": name, "app.kubernetes.io/managed-by": MANAGER}
     probe = {"httpGet": {"path": "/health", "port": 8000}, "periodSeconds": 10}
@@ -185,7 +185,7 @@ class Kubernetes:
         return ssl.create_default_context(cadata=self.ca) if self.ca else ssl.create_default_context()
 
     def api(self, method: str, path: str, body: dict[str, Any] | None = None, ctype: str = "application/json") -> tuple[int, Any]:
-        req = urllib.request.Request(  # noqa: S310 - adresse fixée par l'administrateur
+        req = urllib.request.Request(  # noqa: S310 - address set by the administrator
             f"{self.url}{path}",
             data=None if body is None else json.dumps(body).encode("utf-8"),
             method=method,
@@ -197,7 +197,7 @@ class Kubernetes:
         except urllib.error.HTTPError as exc:
             raw, status = exc.read(), exc.code
         except (OSError, ssl.SSLError, ValueError) as exc:
-            raise KubeError(f"Cluster Kubernetes injoignable ({self.url}) : {exc}") from exc
+            raise KubeError(f"Kubernetes cluster unreachable ({self.url}): {exc}") from exc
         try:
             return status, json.loads(raw) if raw else None
         except ValueError:
@@ -208,39 +208,39 @@ class Kubernetes:
         return str(data.get("message", "")) if isinstance(data, dict) else ""
 
     def check(self) -> tuple[bool, str]:
-        """Vérifie l'adresse, le jeton et le droit de lister les Deployments de l'espace de noms."""
+        """Checks the address, the token and the right to list the namespace's Deployments."""
         try:
             status, data = self.api("GET", f"/apis/apps/v1/namespaces/{self.namespace}/deployments?limit=1")
         except KubeError as exc:
             return False, str(exc)
         if status == 200:
-            return True, f"Connecté au cluster Kubernetes : espace de noms « {self.namespace} »."
+            return True, f"Connected to the Kubernetes cluster: namespace “{self.namespace}”."
         if status == 401:
-            return False, "Le cluster a refusé le jeton (invalide ou expiré)."
+            return False, "The cluster refused the token (invalid or expired)."
         if status == 403:
-            return False, f"Jeton accepté, mais sans droit sur l'espace de noms « {self.namespace} »."
+            return False, f"Token accepted, but without rights on the namespace “{self.namespace}”."
         if status == 404:
-            return False, f"Espace de noms « {self.namespace} » introuvable."
-        return False, f"Réponse inattendue du cluster ({status}) {self._detail(data)}".rstrip()
+            return False, f"Namespace “{self.namespace}” not found."
+        return False, f"Unexpected response from the cluster ({status}) {self._detail(data)}".rstrip()
 
     def apply(self, path: str, obj: dict[str, Any]) -> None:
         query = urllib.parse.urlencode({"fieldManager": MANAGER, "force": "true"})
         status, data = self.api("PATCH", f"{path}?{query}", obj, ctype="application/apply-patch+yaml")
         if status not in (200, 201):
-            raise KubeError(f"{obj['kind']} {obj['metadata']['name']} refusé par le cluster ({status}) {self._detail(data)}".rstrip())
+            raise KubeError(f"{obj['kind']} {obj['metadata']['name']} refused by the cluster ({status}) {self._detail(data)}".rstrip())
 
     def deploy(self, name: str, image: str, target: Target, log: Callable[[str], None]) -> str:
         if not NAME.match(name):
-            raise KubeError(f"Nom d'application invalide pour Kubernetes : {name}")
+            raise KubeError(f"Invalid application name for Kubernetes: {name}")
         for path, obj in manifests(name, image, target):
             self.apply(path, obj)
-            log(f"Appliqué : {obj['kind']} {self.namespace}/{name}")
+            log(f"Applied: {obj['kind']} {self.namespace}/{name}")
         return target.url(name)
 
     def wait_ready(
         self, name: str, timeout: float = 180, sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic
     ) -> bool:
-        """Attend que la dernière version du Deployment ait au moins un pod disponible."""
+        """Waits until the latest version of the Deployment has at least one available pod."""
         deadline = clock() + timeout
         path = f"/apis/apps/v1/namespaces/{self.namespace}/deployments/{name}"
         while True:

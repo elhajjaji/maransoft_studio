@@ -1,27 +1,28 @@
 ---
-description: Implémente le plan étape par étape en TDD (rouge → vert → refactor) avec quality gates
-argument-hint: [numéro d'étape | all]
+description: Implements the plan step by step with TDD (red → green → refactor) and quality gates
+argument-hint: [step number | all]
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Agent
 ---
 
-# Implémentation TDD
+# TDD implementation
 
-Cible : `$ARGUMENTS` (par défaut : la prochaine étape non cochée ; `all` = toutes les étapes restantes).
+Target: `$ARGUMENTS` (default: the next unchecked step; `all` = all remaining steps).
 
-Préalable : `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" set --phase implement`, puis lis la spec et le plan de la fonctionnalité courante. Sans plan validé, arrête-toi et propose `/app-harness:plan`.
+First: `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" set --phase implement`, then read the spec and the plan of the current feature. Without an approved plan, stop and suggest `/app-harness:plan`.
 
-Pour **chaque** étape :
-1. **Rouge** : écris d'abord le ou les tests (tu peux déléguer à l'agent `test-engineer` en lui passant l'étape et les AC visés). Lance-les et constate qu'ils **échouent pour la bonne raison**.
-2. **Vert** : écris le code minimal qui les fait passer, en respectant `CLAUDE.md` et le skill `project-conventions`.
-3. **Refactor** : nettoie sans changer le comportement ; les tests restent verts.
-4. **Gates** : `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level standard`. Corrige jusqu'au vert.
-5. **Tracer** : coche l'étape dans `.harness/plans/<slug>.md` (`- [x]`) et note tout écart au plan sous l'étape.
+For **each** step:
+1. **Red**: write the test(s) first (you can delegate to the `test-engineer` agent, giving it the step and the targeted ACs). Run them and confirm they **fail for the right reason**.
+2. **Green**: write the minimal code that makes them pass, following `CLAUDE.md` and the `project-conventions` skill.
+3. **Refactor**: clean up without changing the behaviour; the tests stay green.
+4. **Gates**: `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level standard`. Fix until green.
+5. **Track**: check the step in `.harness/plans/<slug>.md` (`- [x]`) and note any deviation from the plan under the step.
 
-Règles :
-- Ne modifie jamais un test pour le faire passer sans expliquer pourquoi le test était faux.
-- Si une étape révèle un problème de conception, arrête-toi et propose une mise à jour du plan plutôt que d'improviser.
-- Dépendances : `uv add <paquet>` (ou l'équivalent de la stack), jamais d'installation globale.
-- Étape touchant l'interface : suis le skill `ui-design-system` (ou délègue à l'agent `ui-engineer`) et vérifie l'écran dans le navigateur, en thème clair **et** sombre, console sans erreur.
-- Les hooks du harnais formatent et lintent chaque fichier modifié, et revérifient les gates en fin de tour.
+Rules:
+- Never change a test to make it pass without explaining why the test was wrong.
+- If a step reveals a design problem, stop and propose a plan update rather than improvising.
+- Dependencies: `uv add <package>` (or the stack's equivalent), never a global install.
+- Code, identifiers and comments in English; user-facing text in the language of the description.
+- A step that touches the interface: follow the `ui-design-system` skill (or delegate to the `ui-engineer` agent) and check the screen in the browser, in light **and** dark theme, with an error-free console.
+- The harness hooks format and lint each changed file, and re-check the gates at the end of the turn.
 
-À la fin : résume les étapes faites, le résultat des gates et la suite (`/app-harness:review`).
+At the end: summarise the steps done, the gate results and the next step (`/app-harness:review`).

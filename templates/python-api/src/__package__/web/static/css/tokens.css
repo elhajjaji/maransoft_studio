@@ -1,5 +1,5 @@
-/* Design system UnFabric : jetons de couleur et de typographie.
-   Ne pas coder de couleur en dur ailleurs. */
+/* UnFabric design system: colour and typography tokens.
+   Do not hard-code colours anywhere else. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#efece7, #141210);
@@ -14,12 +14,12 @@
   --green: light-dark(#0f9d58, #3ccf8a);
   --on-accent: light-dark(#fff, #1a0f0c);
 
-  /* Bandeau et cercles décoratifs : modifiés par l'ambiance (data-accent). */
+  /* Banner and decorative circles: changed by the mood (data-accent). */
   --hdr: light-dark(#13808f, #0e5f6a);
   --deco-1: var(--ochre);
   --deco-2: var(--prus);
 
-  /* Catégories (couleur de fond, couleur du texte posé dessus). */
+  /* Categories (background colour, colour of the text on it). */
   --cat-1: #d65f45;
   --cat-1-on: #fff;
   --cat-2: #1666d8;
@@ -33,11 +33,11 @@
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
-/* Thème forcé par l'utilisateur ; sans attribut, le système décide (auto). */
+/* Theme forced by the user; without the attribute, the system decides (auto). */
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
-/* Ambiances du bandeau (« petrole » par défaut). Sélecteurs génériques : un élément (aperçu) peut porter la sienne. */
+/* Banner moods ("petrole" by default). Generic selectors: an element (preview) can carry its own. */
 [data-accent="petrole"] { --hdr: light-dark(#13808f, #0e5f6a); --deco-1: var(--ochre); --deco-2: var(--prus); }
 [data-accent="prusse"] { --hdr: light-dark(#1666d8, #163f7a); --deco-1: var(--ochre); --deco-2: var(--brick); }
 [data-accent="brique"] { --hdr: light-dark(#c4503a, #7d3326); --deco-1: var(--ochre); --deco-2: var(--prus); }

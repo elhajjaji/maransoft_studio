@@ -1,32 +1,32 @@
 ---
-description: Rédige la spécification d'une fonctionnalité avec des critères d'acceptation testables
-argument-hint: <description, slug issu de l'analyse, ou chemin d'un document (CDC, PDF, Word, Excel…)>
+description: Writes the specification of a feature with testable acceptance criteria
+argument-hint: <description, slug from the analysis, or path of a document (specification, PDF, Word, Excel…)>
 allowed-tools: Bash, Read, Write, Glob, Grep, AskUserQuestion, Agent
 ---
 
-# Spécification
+# Specification
 
-Fonctionnalité demandée : $ARGUMENTS
+Requested feature: $ARGUMENTS
 
-0. **Entrée documentaire** : la demande peut être une description, un slug du découpage de `.harness/specs/analyse-cdc.md`, ou un ou plusieurs documents de tout type.
-   - Document fourni et pas encore analysé : lance d'abord le flux `/app-harness:analyze` (import avec `extract_doc.py`, puis agent `requirements-analyst`).
-   - Si `analyse-cdc.md` existe : la spec reprend **les exigences EX-nnn** de la fonctionnalité visée, ses règles et ses hypothèses ; ne contredis pas l'analyse sans le signaler.
-1. **Comprendre l'existant** : lis `CLAUDE.md`, le README et les modules concernés (Glob/Grep ciblés, pas d'exploration exhaustive).
-2. **Clarifier** : si une ambiguïté change le périmètre (règle métier, rôles, données personnelles, volumétrie), pose au maximum 3 questions groupées. Sinon, fais des hypothèses explicites.
-3. **Choisir un slug** court en kebab-case (ex. `export-dossiers-csv`).
-4. **Écrire** `.harness/specs/<slug>.md` avec exactement ces sections :
+0. **Document input**: the request can be a description, a slug from the breakdown in `.harness/specs/analyse-cdc.md`, or one or more documents of any type.
+   - Document given and not yet analysed: first run the `/app-harness:analyze` flow (import with `extract_doc.py`, then the `requirements-analyst` agent).
+   - If `analyse-cdc.md` exists: the spec reuses **the EX-nnn requirements** of the targeted feature, its rules and its assumptions; do not contradict the analysis without saying so.
+1. **Understand the existing code**: read `CLAUDE.md`, the README and the modules concerned (targeted Glob/Grep, no exhaustive exploration).
+2. **Clarify**: if an ambiguity changes the scope (business rule, roles, personal data, volumes), ask at most 3 grouped questions. Otherwise, make explicit assumptions.
+3. **Choose a short kebab-case slug** (e.g. `export-cases-csv`).
+4. **Write** `.harness/specs/<slug>.md` with exactly these sections (headings and text in the language of the request or the description):
 
 ```markdown
-# <Titre>
-## Contexte et objectif        (le problème, pour qui, pourquoi maintenant)
-## Périmètre                   (inclus / exclu explicitement)
-## Parcours utilisateur        (étapes, rôles)
-## Critères d'acceptation      (AC-1, AC-2… au format Étant donné / Quand / Alors, chacun vérifiable par un test)
-## Règles et données           (validations, champs, formats, statuts)
-## Exigences non fonctionnelles (sécurité, protection des données personnelles, performance, journalisation, accessibilité)
-## Hypothèses et questions ouvertes
-## Traçabilité                 (si une analyse de CDC existe : tableau EX-nnn | AC couverts ; chaque EX de la fonctionnalité a au moins un AC)
+# <Title>
+## Context and goal             (the problem, for whom, why now)
+## Scope                        (explicitly included / excluded)
+## User journey                 (steps, roles)
+## Acceptance criteria          (AC-1, AC-2… in Given / When / Then format, each verifiable by a test)
+## Rules and data               (validations, fields, formats, statuses)
+## Non-functional requirements  (security, personal data protection, performance, logging, accessibility)
+## Assumptions and open questions
+## Traceability                 (if a requirements analysis exists: table EX-nnn | ACs covered; each EX of the feature has at least one AC)
 ```
 
-5. **Enregistrer la phase** : `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" set --phase spec --feature <slug>`.
-6. **Restituer** : affiche le résumé des AC et demande la validation. Ne passe pas au plan sans accord ; la suite est `/app-harness:plan`.
+5. **Record the phase**: `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" set --phase spec --feature <slug>`.
+6. **Report**: show the summary of the ACs and ask for approval. Do not move on to the plan without agreement; the next step is `/app-harness:plan`.

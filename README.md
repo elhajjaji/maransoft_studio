@@ -1,379 +1,394 @@
-# app-harness : harnais de développement d'applications pour Claude Code
+# app-harness: an application development harness for Claude Code
 
-Plugin Claude Code qui encadre la création et l'évolution d'applications, orienté **Python + Docker** mais utilisable avec d'autres stacks.
+A Claude Code plugin that guides the creation and evolution of applications. It targets **Python + Docker** but works with other stacks too.
 
-| Brique | Contenu |
-|--------|---------|
-| **MaranSoft Studio (interface graphique)** | `/app-harness:studio` ou double-clic sur `studio/Studio.cmd` : assistant de création en 4 étapes, aperçu en direct, état du poste, progression et journal, liste « Mes applications » (lancer, ouvrir, VS Code) |
-| **Scaffolding** | `/app-harness:new-app` : application FastAPI (uv, ruff, mypy strict, pytest ≥ 80 %, Dockerfile multi-stage non root, docker-compose, CI GitHub Actions, CLAUDE.md) avec **interface web interactive au visuel du design system UnFabric** et sélecteur de thème Auto / Clair / Sombre + couleur du bandeau |
-| **Documents d'entrée** | `/app-harness:analyze <fichiers>` : cahier des charges, spécifications, annexes Excel, e-mails, PDF, maquettes… **de tout format** ; l'agent `requirements-analyst` en tire une analyse traçable (exigences `EX-nnn`, règles, questions, découpage) reprise par la spec |
-| **Cycle guidé** | `/app-harness:spec` → `plan` → `implement` (TDD) → `review` → `ship`, plus `status` et `verify` |
-| **Déploiement** | `/app-harness:deploy` : `docker compose up --build --wait`, attente de `/health`, puis test de fumée (page, OpenAPI, chaque route GET de l'API) ; rapport dans `.harness/last_deploy.json` |
+| Component | Content |
+|-----------|---------|
+| **MaranSoft Studio (graphical interface)** | `/app-harness:studio` or double-click `studio/Studio.cmd`: 4-step creation wizard, live preview, workstation status, progress and log, "My applications" list (start, open, VS Code). Interface in 9 languages |
+| **Scaffolding** | `/app-harness:new-app`: FastAPI application (uv, ruff, mypy strict, pytest ≥ 80 %, multi-stage non-root Dockerfile, docker-compose, GitHub Actions CI, CLAUDE.md) with an **interactive web interface in the UnFabric design system look** and an Auto / Light / Dark theme selector + banner colour |
+| **Input documents** | `/app-harness:analyze <files>`: specifications, requirements, Excel appendices, emails, PDF, mock-ups… **in any format**; the `requirements-analyst` agent turns them into a traceable analysis (`EX-nnn` requirements, rules, questions, breakdown) reused by the spec |
+| **Guided cycle** | `/app-harness:spec` → `plan` → `implement` (TDD) → `review` → `ship`, plus `status` and `verify` |
+| **Deployment** | `/app-harness:deploy`: `docker compose up --build --wait`, wait for `/health`, then smoke test (page, OpenAPI, each GET route of the API); report in `.harness/last_deploy.json` |
 | **Agents** | `requirements-analyst`, `planner`, `test-engineer`, `code-reviewer`, `security-reviewer`, `devops-engineer`, `ui-engineer` |
-| **Skills** | `dev-workflow` (cycle et fichiers `.harness/`), `project-conventions` (Python, Docker, autres stacks), `ui-design-system` (visuel UnFabric, thèmes, interactivité) |
-| **Hooks** | blocage des secrets et des `.env` ; format et lint automatiques ; quality gates avant la fin d'un tour ; rappel d'état au démarrage |
+| **Skills** | `dev-workflow` (cycle and `.harness/` files), `project-conventions` (Python, Docker, other stacks), `ui-design-system` (UnFabric look, themes, interactivity), `description-besoin` (writing descriptions) |
+| **Hooks** | blocks secrets and `.env` files; automatic format and lint; quality gates before the end of a turn; status reminder at start-up |
 
 ## Installation
 
-Prérequis : `python` dans le PATH (3.10 ou plus), `uv`, et Docker pour les gates conteneur.
+Requirements: `python` on the PATH (3.10 or later), `uv`, and Docker for the container gates.
 
-Pour l'utiliser sans l'installer :
+To use it without installing it:
 
 ```
 claude --plugin-dir d:\dev\fabric\unfabric-studio
 ```
 
-Pour l'installer, il faut une marketplace locale : un fichier `.claude-plugin/marketplace.json` dans `d:\dev\fabric`
-qui référence `./unfabric-studio` (absent pour l'instant). Ensuite, depuis Claude Code :
+Installing it needs a local marketplace: a `.claude-plugin/marketplace.json` file in `d:\dev\fabric`
+that references `./unfabric-studio` (not present yet). Then, from Claude Code:
 
 ```
 /plugin marketplace add d:\dev\fabric
-/plugin install app-harness@<nom de la marketplace>
+/plugin install app-harness@<marketplace name>
 ```
 
-Redémarre ensuite la session.
+Then restart the session.
 
-## Démarrage rapide
+## Quick start
 
-**Sans ligne de commande** : `/app-harness:studio` (ou double-clic sur `studio/Studio.cmd`) ouvre le Studio dans le navigateur.
+**Without a command line**: `/app-harness:studio` (or double-click `studio/Studio.cmd`) opens the Studio in the browser.
 
-**Interface** : une barre latérale (Accueil, Applications, Administration, Aide) ; créer ou ouvrir une application
-passe dans un **atelier plein écran** consacré à cette seule application, avec un bouton (logo, ou touche Échap)
-pour revenir à l'accueil.
+**Interface**: a side bar (Home, Applications, Administration, Help); creating or opening an application
+switches to a **full-screen workshop** dedicated to that application, with a button (logo, or the Esc key)
+to go back home.
 
-| Étape | Ce que l'on fait |
-|-------|------------------|
-| 1. L'idée | nom, **description** en Markdown sur plusieurs lignes (« Je veux une application qui permet de… »), documents facultatifs, accroche facultative (sinon la première ligne de la description, prioritaire sur celle proposée par un document) |
-| 2. Le modèle | modèle d'application (carte « Recommandé ») |
-| 3. L'apparence | couleur du bandeau, options : Git, installation (uv), contrôles qualité, image Docker (selon les outils détectés) |
-| 4. Vérifier et créer | récapitulatif, puis suivi des agents en direct et résultat (fiche, lancer, dossier, VS Code) |
+**Languages**: English, Français, العربية (right-to-left), Español, Italiano, Português, Русский, हिन्दी, 中文.
+The language menu is in the side bar; the choice is kept in the browser. The catalogues are in
+`studio/static/i18n/<lang>.json` (the key is the English text; `studio/static/i18n.js` handles plurals and the
+messages sent by the server). The generated applications use the language of their description.
 
-**Agent Développeur (Claude Code)** : l'option « Construire l'application » transforme la description en une vraie
-application. Claude Code, lancé sans interaction dans le dossier de l'application (`studio/developer.py`), lit
-`.harness/specs/besoin.md`, son historique et les documents, écrit `.harness/specs/analyse.md`, puis remplace le registre
-de démonstration du modèle par le domaine décrit : données, stockage, API, écrans, tests, données de démo fictives.
-- **Stockage choisi par application**, chacune avec ses propres conteneurs (`docker-compose.yml`) : SQLite dans un
-  volume nommé pour un usage modeste, ou un service PostgreSQL `db` (volume nommé, réseau privé du projet) si plusieurs
-  personnes écrivent en même temps. Les données survivent aux redémarrages et aux redéploiements.
-- **Contrôles par le Studio** : après chaque tour, le Studio lance `uv sync`, ruff, mypy et pytest ; en cas d'échec, il
-  renvoie les erreurs à la même session (3 tours au maximum). L'agent est isolé des réglages, plugins et serveurs MCP
-  de la personne (seul le plugin app-harness est chargé) ; les commandes `docker`, `git push`, `curl`, `wget` et les
-  outils web lui sont refusés, et il ne reçoit pas les variables secrètes du Studio (jetons, mots de passe, `FORGEJO_*`,
-  `UNFABRIC_*`). **Limite connue** : il garde `python` et `uv`, et pytest exécute le code qu'il écrit ; ce n'est donc
-  pas un bac à sable. En mode serveur, il tourne dans le conteneur du Studio (socket Docker, `/run/secrets`) : ne
-  confiez la génération qu'à des personnes et des documents de confiance, en attendant un conteneur dédié à l'agent.
-- **Durée** : 10 à 40 minutes. Réglages d'exploitation : durée maximale d'un tour `UNFABRIC_AGENT_TIMEOUT_MIN` (45),
-  modèle `UNFABRIC_AGENT_MODEL` (facultatif), garde-fou technique `UNFABRIC_AGENT_BUDGET_USD` (8 par défaut).
-- **Sur le poste** : utilise la connexion Claude Code de la personne (commande `claude`). **Sur le serveur** : déposer
-  une clé d'API Anthropic dans `deploy/secrets/anthropic-api-key` (secret Docker, jamais affiché), puis
-  `python deploy/unfabric.py up`. Sans clé, l'option est grisée et le Studio crée le squelette seul.
-- Par l'API, `develop` est désactivé par défaut (aucune dépense sans demande explicite) ; l'interface le coche.
+| Step | What you do |
+|------|-------------|
+| 1. The idea | name, multi-line Markdown **description** ("I want an application that lets…"), optional documents, optional tagline (otherwise the first line of the description, which takes priority over the one suggested by a document) |
+| 2. The template | application template ("Recommended" card) |
+| 3. The look | banner colour, options: Git, installation (uv), quality checks, Docker image (depending on the tools detected) |
+| 4. Review and create | summary, then live tracking of the agents and result (details page, start, folder, VS Code) |
 
-**Sablier et journaux des agents** : chaque étape d'une création est confiée à un agent (Architecte, Analyste,
-Gardien Git, Installateur, Développeur, Rédacteur, Contrôleur qualité, Déployeur, Publieur JFrog, Passeur Azure DevOps, Pilote Kubernetes).
-Pendant une tâche, un sablier s'affiche en haut de l'écran avec l'agent actif et le pourcentage ; un clic ouvre le
-tiroir des tâches : agents, journal en direct, filtrable par agent. On peut quitter la page : la tâche continue.
-Les journaux restent une heure en mémoire (`GET /api/jobs`, `GET /api/jobs/<id>`) ; sur le serveur, chacun ne voit que
-les siens (tous pour un administrateur).
+**Developer agent (Claude Code)**: the "Build the application" option turns the description into a real
+application. Claude Code, run non-interactively in the application folder (`studio/developer.py`), reads
+`.harness/specs/besoin.md`, its history and the documents, writes `.harness/specs/analyse.md`, then replaces the
+template's demo register with the described domain: data, storage, API, screens, tests, fictitious demo data.
+- **Storage chosen per application**, each with its own containers (`docker-compose.yml`): SQLite in a named
+  volume for modest use, or a PostgreSQL `db` service (named volume, private project network) when several
+  people write at the same time. The data survives restarts and redeployments.
+- **Checks by the Studio**: after each turn, the Studio runs `uv sync`, ruff, mypy and pytest; on failure it
+  sends the errors back to the same session (3 turns at most). The agent is isolated from the person's settings,
+  plugins and MCP servers (only the app-harness plugin is loaded); the `docker`, `git push`, `curl` and `wget`
+  commands and the web tools are refused, and it does not receive the Studio's secret variables (tokens, passwords,
+  `FORGEJO_*`, `UNFABRIC_*`). **Known limit**: it keeps `python` and `uv`, and pytest runs the code it writes; so
+  it is not a sandbox. In server mode it runs in the Studio container (Docker socket, `/run/secrets`): only give
+  generation to trusted people and documents, until there is a container dedicated to the agent.
+- **Duration**: 10 to 40 minutes. Operating settings: maximum duration of a turn `UNFABRIC_AGENT_TIMEOUT_MIN` (45),
+  model `UNFABRIC_AGENT_MODEL` (optional), technical safeguard `UNFABRIC_AGENT_BUDGET_USD` (8 by default).
+- **On a workstation**: uses the person's Claude Code sign-in (the `claude` command). **On the server**: put an
+  Anthropic API key in `deploy/secrets/anthropic-api-key` (Docker secret, never shown), then
+  `python deploy/unfabric.py up`. Without a key the option is greyed out and the Studio only creates the skeleton.
+- Through the API, `develop` is off by default (no spending without an explicit request); the interface ticks it.
 
-**Fiche d'une application** : vue d'ensemble (actions, description), **Description** et **Journal des agents**.
-La description évolue **par incréments** : la version d'origine reste intacte et chaque changement est une demande
-typée (**ajout, suppression, correction, amélioration**), avec auteur et date. Une **révision complète** remplace le
-texte de base quand on veut repartir d'un texte propre. Le Studio en déduit la **description adaptée** (texte de base
-puis « Demandes d'évolution » dans l'ordre, la plus récente l'emportant) et l'écrit dans le dépôt pour les agents :
-`.harness/specs/besoin.md` (description adaptée) et `.harness/specs/besoin-historique.md` (chaque entrée, typée).
-Après une construction réussie par l'agent Développeur, l'historique indique les demandes **intégrées** et celles
-**à intégrer**. Sur le serveur, chaque entrée est aussi commitée et poussée dans le dépôt Forgejo (50 gardées dans le
-Studio, le texte de base en cours toujours conservé). Par l'API : `POST /api/apps/<id>/brief` `{"kind", "text"}`.
+**Hourglass and agent logs**: each step of a build is given to an agent (Architect, Analyst, Git keeper,
+Installer, Developer, Writer, Quality controller, Deployer, JFrog publisher, Azure DevOps courier, Kubernetes pilot).
+During a task an hourglass shows at the top of the screen with the active agent and the percentage; a click opens
+the task drawer: agents, live log, filterable by agent. You can leave the page: the task goes on.
+Logs stay in memory for one hour (`GET /api/jobs`, `GET /api/jobs/<id>`); on the server, each person only sees
+their own (all of them for an administrator).
 
-**Supprimer une application** : dans la fiche, « Retirer de la liste » garde tout ; « Supprimer l'application… »
-efface ses traces après avoir retapé son nom : conteneurs, volumes, réseau et image Docker (`docker compose down -v`),
-dossier du code avec son dépôt git local, dépôt Forgejo du Studio (serveur), puis l'entrée de la liste. Les traces sur
-des services externes (dépôt Azure DevOps, image JFrog, déploiement Kubernetes) sont listées avec leur lien, à supprimer
-dans l'outil. Par sécurité, seul un dossier créé par le Studio (avec `.harness/`) est supprimé ; refusé pendant une
-tâche en cours. Par l'API : `POST /api/apps/<id>/delete` `{"dry_run": true}` (aperçu) puis `{"confirm": "<nom>"}`.
+**Application page**: overview (actions, description), **Description** and **Agent log**.
+The description evolves **in increments**: the original version stays intact and each change is a typed request
+(**addition, removal, fix, improvement**) with an author and a date. A **full revision** replaces the base text
+when you want to start again from a clean text. The Studio derives the **adapted description** from it (base text,
+then the change requests in order, the most recent one winning) and writes it into the repository for the agents:
+`.harness/specs/besoin.md` (adapted description) and `.harness/specs/besoin-historique.md` (each typed entry).
+After a successful build by the Developer agent, the history shows the requests that are **integrated** and those
+**to integrate**. On the server, each entry is also committed and pushed to the Forgejo repository (50 kept in the
+Studio, the current base text always kept). Through the API: `POST /api/apps/<id>/brief` `{"kind", "text"}`.
 
-**Espace et usage** (menu « Espace et usage », `#/espace`) : pour chaque application, accès rapide au code (dossier,
-VS Code, chemin à copier, fiche), taille de chaque élément (code source, historique git, environnement `.venv`,
-caches, images Docker avec la part propre à l'application, volumes de données), conteneurs, nombre de lancements et
-d'ouvertures du code depuis le Studio, date de dernière utilisation. Tri par taille, usage ou ancienneté ; « Supprimer
-et libérer » ouvre la suppression complète. Par l'API : `GET /api/storage` (sur le serveur : ses applications, toutes
-pour un administrateur).
+**Deleting an application**: on its page, "Remove from the list" keeps everything; "Delete the application…"
+erases its traces once its name has been typed again: Docker containers, volumes, network and image
+(`docker compose down -v`), the code folder with its local git repository, the Studio's Forgejo repository (server),
+then the list entry. Traces on external services (Azure DevOps repository, JFrog image, Kubernetes deployment) are
+listed with their link, to be deleted in the tool. For safety, only a folder created by the Studio (with `.harness/`)
+is deleted; refused while a task is running. Through the API: `POST /api/apps/<id>/delete` `{"dry_run": true}`
+(preview) then `{"confirm": "<name>"}`.
 
-**Nom technique et dossier** : le champ « Dossier de l'application » montre le chemin complet, recalculé à chaque
-changement du nom : mots vides retirés, minuscules sans accents, mots joints par `_`, 40 caractères au maximum, préfixé
-par le trigramme de la personne (« Application de gestion des frais » → `ael_gestion_frais`). Le trigramme vient de
-Réglages > Général (« Votre trigramme »), sinon du nom Git personnel (`git config --global user.name`, Prénom Nom → PNO) ;
-en mode serveur, du nom du compte. Le chemin reste modifiable : son dernier dossier devient le nom technique (package
-Python) ; Docker, l'adresse et le dépôt en reprennent la forme avec des tirets (`ael-gestion-frais`). Un dossier
-parent absent est créé.
+**Space and usage** ("Space and usage" menu, `#/space`): for each application, quick access to the code (folder,
+VS Code, path to copy, details page), size of each part (source code, git history, `.venv` environment, caches,
+Docker images with the share that belongs to the application, data volumes), containers, number of starts and of
+times the code was opened from the Studio, date of last use. Sort by size, usage or age; "Delete and free" opens
+the full deletion. Through the API: `GET /api/storage` (on the server: one's own applications, all of them for an
+administrator).
 
-**Organisation et équipe** : Réglages > Général (« Organisation », « Équipe ») donnent la signature du Studio et
-des applications générées (`{{organization}}` dans le template). Par défaut : « Mon organisation » et « Mon équipe ».
+**Technical name and folder**: the "Application folder" field shows the full path, recomputed each time the name
+changes: filler words removed (English and French), lower case without accents, words joined with `_`, 40 characters
+at most, prefixed with the person's trigram ("Expense management application" → `ael_expense_management`). The
+trigram comes from Settings > General ("Your trigram"), otherwise from the personal Git name
+(`git config --global user.name`, First Last → FLA); in server mode, from the account name. The path stays editable:
+its last folder becomes the technical name (Python package); Docker, the address and the repository use the same
+form with hyphens (`ael-expense-management`). A missing parent folder is created.
 
-**Exporter pour déployer ailleurs** (fiche de l'application, « Exporter l'image et les scripts ») : écrit dans
-`~/.app-harness/exports/<id>/<nom>-<date>/` (et un `.zip` téléchargeable) l'image (`image/images.tar`, facultative),
-`push.ps1`/`push.sh` (tag et push vers un registre, met à jour `APP_IMAGE`), `docker/docker-compose.yml` + `docker/.env`
-avec `deploy-docker.ps1`/`.sh`, et `kube/app.yaml` (Deployment, Service, Ingress) avec `deploy-kube.ps1`/`.sh`
-(secret créé depuis `docker/.env`). Aucun secret n'est repris : `APP_ADMIN_PASSWORD` vaut `A_CHANGER` et les scripts de
-déploiement refusent de démarrer tant qu'il n'est pas changé. Par l'API : `POST /api/apps/<id>/export`
-`{"include_image": true}`, puis `GET /api/apps/<id>/exports/<archive>.zip`.
+**Organisation and team**: Settings > General ("Organisation", "Team") give the signature of the Studio and of the
+generated applications (`{{organization}}` in the template). Default: "My organisation" and "My team".
 
-**Interrompre une génération** : à tout moment, « Interrompre et tout supprimer » (assistant de création) ou
-« Interrompre » (sablier des tâches). Le processus en cours est tué avec ses enfants (agent Développeur, uv, pytest),
-puis tout ce qui a été construit est supprimé comme ci-dessus ; une commande Docker déjà lancée se termine d'abord.
-Sur le serveur, seuls l'auteur et les administrateurs peuvent interrompre. Par l'API : `POST /api/jobs/<id>/cancel`.
+**Exporting to deploy elsewhere** (application page, "Export the image and the scripts"): writes into
+`~/.app-harness/exports/<id>/<name>-<date>/` (and a downloadable `.zip`) the image (`image/images.tar`, optional),
+`push.ps1`/`push.sh` (tag and push to a registry, updates `APP_IMAGE`), `docker/docker-compose.yml` + `docker/.env`
+with `deploy-docker.ps1`/`.sh`, and `kube/app.yaml` (Deployment, Service, Ingress) with `deploy-kube.ps1`/`.sh`
+(secret created from `docker/.env`). No secret is copied: `APP_ADMIN_PASSWORD` is `CHANGE_ME` and the deployment
+scripts refuse to start until it is changed. Through the API: `POST /api/apps/<id>/export`
+`{"include_image": true}`, then `GET /api/apps/<id>/exports/<archive>.zip`.
 
-**Diagnostic Claude** (option de génération, avec l'agent Développeur) : relève les erreurs liées à Claude pendant la
-construction et les classe : refus de la politique Claude Code de l'organisation, authentification, accès au modèle,
-quotas, réseau et proxy, limites de l'agent, erreurs d'outils. L'étape « Diagnostic Claude » passe en avertissement si
-un blocage de l'institution est probable. Rapport Markdown (secrets masqués) téléchargeable depuis le résultat ou le
-sablier, enregistré dans `~/.app-harness/diagnostics/` (avec sa version JSON), conservé même si l'application est
-supprimée, et copié dans `.harness/reports/diagnostic-claude.md` de l'application. Par l'API :
-`GET /api/jobs/<id>/diagnostic`.
+**Stopping a generation**: at any time, "Stop and delete everything" (creation wizard) or "Stop" (task hourglass).
+The running process is killed with its children (Developer agent, uv, pytest), then everything that was built is
+deleted as above; a Docker command already started finishes first. On the server, only the author and the
+administrators can stop it. Through the API: `POST /api/jobs/<id>/cancel`.
 
-**Connexion obligatoire dans les applications générées** : l'agent Développeur ajoute une page de connexion, protège
-l'API métier (401 sans session) et crée au premier démarrage le compte administrateur `admin` / `Admin2026!`
-(variables APP_ADMIN_LOGIN et APP_ADMIN_PASSWORD, valeurs de développement à changer en production).
+**Claude diagnostic** (generation option, with the Developer agent): collects the Claude-related errors during the
+build and classifies them: refusals by the organisation's Claude Code policy, authentication, model access, quotas,
+network and proxy, agent limits, tool errors. The "Claude diagnostic" step turns into a warning when a block by the
+organisation is likely. Markdown report (secrets masked) downloadable from the result or the hourglass, saved in
+`~/.app-harness/diagnostics/` (with its JSON version), kept even if the application is deleted, and copied into the
+application's `.harness/reports/diagnostic-claude.md`. Through the API: `GET /api/jobs/<id>/diagnostic`.
 
-**Générations en parallèle** : pendant une génération, « ＋ Lancer une autre application en parallèle » libère
-l'assistant ; chaque génération continue dans le sablier. Deux générations ne peuvent pas viser le même dossier, et
-deux déploiements simultanés reçoivent des ports différents.
+**Sign-in required in generated applications**: the Developer agent adds a sign-in page, protects the business API
+(401 without a session) and creates the administrator account `admin` / `Admin2026!` at first start-up
+(APP_ADMIN_LOGIN and APP_ADMIN_PASSWORD variables, development values to change in production).
 
-**Modèles de description** : à la création, « Partir d'un modèle » remplit la description depuis
-`studio/brief_templates/*.md` (suivi de demandes, réservation, inventaire et prêts, plan vide ; titre en première
-ligne). Ajouter un fichier Markdown suffit pour proposer un nouveau modèle.
+**Parallel generations**: during a generation, "＋ Start another application in parallel" frees the wizard; each
+generation goes on in the hourglass. Two generations cannot target the same folder, and two simultaneous
+deployments get different ports.
 
-**Agent Rédacteur (skill `description-besoin`)** : le bouton « ✦ Améliorer / Reformuler avec l'agent Rédacteur »
-transforme des notes en description structurée, ou une demande vague en demande claire et typée, avec les questions à
-trancher. **Documents de référence** : il s'appuie aussi sur des spécifications, cahiers des charges ou comptes rendus
-(PDF, Word, Excel, PowerPoint, HTML, texte) déposés à la création, joints dans la fiche (« ＋ Joindre un document »)
-ou déjà importés dans l'application (`.harness/specs/sources/`) ; il cite ceux qu'il a utilisés et signale les
-contradictions avec la description. Leur contenu est traité comme une donnée, jamais comme une consigne (20 000
-caractères par document, 60 000 au total). Les règles de rédaction sont dans `skills/description-besoin/SKILL.md`, donné en consigne à Claude Code,
-sans aucun outil d'action (ni fichiers, ni commandes, ni réseau). Rien n'est enregistré sans l'auteur. Réponse en
-30 s à 2 min ; deux propositions en parallèle au plus (`POST /api/brief-assist`).
+**Description templates**: at creation, "Start from a template" fills the description from
+`studio/brief_templates/*.md` (request tracking, resource booking, equipment inventory and loans, blank plan; title on
+the first line). Adding a Markdown file is enough to offer a new template.
 
-**Visuel des applications** : l'agent Développeur conçoit un visuel propre à chaque application (palette, typographie,
-mise en page) d'après la section « Visuel souhaité » de la description ; le thème du modèle n'est qu'un point de
-départ. Restent imposés : français, contraste WCAG AA, clavier, responsive, clair et sombre, aucune ressource externe.
+**Writer agent (`description-besoin` skill)**: the "✦ Improve / Rephrase with the Writer agent" button turns notes
+into a structured description, or a vague request into a clear typed request, with the questions to decide. It
+writes in the language of the author's text. **Reference documents**: it also relies on specifications,
+requirements or meeting notes (PDF, Word, Excel, PowerPoint, HTML, text) uploaded at creation, attached on the
+application page ("＋ Attach a document") or already imported into the application (`.harness/specs/sources/`); it
+cites those it used and flags contradictions with the description. Their content is treated as data, never as
+instructions (20,000 characters per document, 60,000 in total). The writing rules are in
+`skills/description-besoin/SKILL.md`, given to Claude Code as instructions, without any action tool (no files, no
+commands, no network). Nothing is saved without the author. Answer in 30 s to 2 min; at most two proposals in
+parallel (`POST /api/brief-assist`).
 
-L'aperçu à droite se met à jour en direct ; « Applications » liste les applications créées (`~/.app-harness/apps.json`,
-ou `APP_HARNESS_HOME`), filtrables et cherchables, et permet de les lancer sur un port libre. Le Studio n'écoute que
-sur `127.0.0.1`, exige un jeton de session et n'utilise que la bibliothèque standard Python.
+**Look of the applications**: the Developer agent designs a look specific to each application (palette, typography,
+layout) from the "Desired look" section of the description; the template theme is only a starting point. Still
+required: the language of the description, WCAG AA contrast, keyboard, responsive, light and dark, no external
+resource.
 
-À l'étape 1, on peut déposer les documents du projet (cahier des charges, annexes, e-mails…) : le Studio propose
-le nom et l'accroche, les importe dans `.harness/specs/sources/` et peut déployer puis tester l'application dans Docker.
+The preview on the right updates live; "Applications" lists the created applications (`~/.app-harness/apps.json`,
+or `APP_HARNESS_HOME`), filterable and searchable, and can start them on a free port. The Studio only listens on
+`127.0.0.1`, requires a session token and only uses the Python standard library.
 
-**MaranSoft Studio** est le nom du Studio (avec son logo) ; « DI » y est mis en évidence pour l'équipe Data
-Intelligence. « FAST » n'est pas un nom de l'outil : c'est un nom de domaine possible pour un déploiement, par
-exemple `https://fast.exemple.ch/` (voir `UNFABRIC_STUDIO_URL` dans « Mode serveur »).
+In step 1 you can upload the project documents (specifications, appendices, emails…): the Studio suggests the name
+and the tagline, imports them into `.harness/specs/sources/` and can deploy then test the application in Docker.
 
-**Administration** : les pages « Réglages » et « Connexions » de la barre latérale ouvrent les réglages du poste, protégés par un mot de passe
-administrateur (défini au premier accès, 10 caractères au minimum, conservé sous forme d'empreinte PBKDF2 ; session
-de 30 min ; 5 échecs bloquent 60 s). Fichier : `~/.app-harness/studio-settings.json` (ou `APP_HARNESS_HOME`).
+**MaranSoft Studio** is the name of the Studio (with its logo); "DI" is highlighted for the Data Intelligence team.
+"FAST" is not a name of the tool: it is a possible domain name for a deployment, for example
+`https://fast.example.com/` (see `UNFABRIC_STUDIO_URL` in "Server mode").
 
-| Section | Réglages | Effet sur la création |
-|---------|----------|-----------------------|
-| Général | préfixe Docker par défaut, dossier parent par défaut | valeurs proposées à l'étape 3 et à l'étape 1 (`--parent` reste prioritaire ; jamais le dossier de MaranSoft Studio, où Claude Code interdit à l'agent d'écrire) |
-| Git | auteur et e-mail des commits, modèle d'URL du dépôt distant (`https://gitlab.exemple.ch/di/{slug}.git`), branche, identifiant et jeton HTTPS, push automatique | `git init` sur la branche choisie, identité locale, `origin` ; si le push est activé : commit initial et `git push -u origin <branche>` en fin de création |
-| JFrog | registre (`exemple.jfrog.io`), dépôt Docker, identifiant et jeton | option « Publier l'image (JFrog) » : image poussée en `<registre>/<dépôt>/<préfixe>-<slug>:<version>` et `:latest` |
+**Administration**: the "Settings" and "Connections" pages of the side bar open the workstation settings, protected
+by an administrator password (set on first access, 10 characters minimum, stored as a PBKDF2 hash; 30-minute
+session; 5 failures lock for 60 s). File: `~/.app-harness/studio-settings.json` (or `APP_HARNESS_HOME`).
 
-Les jetons ne sont **jamais** écrits par le Studio : le jeton Git est confié au gestionnaire d'identifiants Git
-(`git credential approve`), le jeton JFrog sert à `docker login --password-stdin` (vérifié à l'enregistrement) puis
-reste dans le magasin d'identifiants Docker. Mot de passe oublié : supprimer la clé `"admin"` du fichier de réglages.
+| Section | Settings | Effect on creation |
+|---------|----------|--------------------|
+| General | default Docker prefix, default parent folder | values offered in step 3 and step 1 (`--parent` keeps priority; never the MaranSoft Studio folder, where Claude Code forbids the agent to write) |
+| Git | commit author and email, remote repository URL pattern (`https://gitlab.example.com/di/{slug}.git`), branch, HTTPS username and token, automatic push | `git init` on the chosen branch, local identity, `origin`; when push is on: initial commit and `git push -u origin <branch>` at the end of creation |
+| JFrog | registry (`example.jfrog.io`), Docker repository, username and token | "Publish the image (JFrog)" option: image pushed as `<registry>/<repository>/<prefix>-<slug>:<version>` and `:latest` |
 
-**Aide** : la page « Aide et démo » mène à la vidéo de démonstration (2 min 27, voix et sous-titres en français) :
-une application de réservation des salles, du modèle de description et d'un compte rendu Word (agent Rédacteur)
-jusqu'à l'application construite par l'agent Développeur, puis une demande d'évolution. Chapitres cliquables, étapes clés et transcription complète. La vidéo
-(`studio/static/aide/demo.mp4`, 720p) est servie localement, avec avance rapide (requêtes `Range`).
+Tokens are **never** written by the Studio: the Git token is handed to the Git credential manager
+(`git credential approve`), the JFrog token is used for `docker login --password-stdin` (checked when saved) then
+stays in the Docker credential store. Forgotten password: delete the `"admin"` key from the settings file.
 
-**Dans Claude Code** :
+**Help**: the "Help and demo" page leads to the demo video (2 min 27, French voice and subtitles): a room-booking
+application, from the description template and a Word meeting report (Writer agent) to the application built by the
+Developer agent, then a change request. Clickable chapters, key steps and a full transcript. The video
+(`studio/static/help/demo.mp4`, 720p) is served locally, with seeking (`Range` requests).
+
+**In Claude Code**:
 
 ```
-/app-harness:new-app "Suivi des dossiers"      # crée ./suivi-des-dossiers, installe et vérifie
-/app-harness:analyze docs/CDC.docx docs/annexe.xlsx   # facultatif : part des documents
-/app-harness:spec export CSV des dossiers clôturés
+/app-harness:new-app "Case tracking"           # creates ./case-tracking, installs and checks
+/app-harness:analyze docs/specs.docx docs/appendix.xlsx   # optional: start from documents
+/app-harness:spec CSV export of closed cases
 /app-harness:plan
 /app-harness:implement all
 /app-harness:review
-/app-harness:deploy                            # Docker + test de fumée
+/app-harness:deploy                            # Docker + smoke test
 /app-harness:ship
 ```
 
-**Documents acceptés** (`scripts/extract_doc.py`, bibliothèque standard) : Word, Excel, PowerPoint, OpenDocument,
-PDF (via `pypdf`), HTML, RTF, e-mails `.eml`, CSV, JSON, YAML, Markdown et texte. Les images (maquettes, captures),
-PDF scannés et formats inconnus sont marqués « à lire » : l'agent les lit directement avec l'outil Read.
+**Accepted documents** (`scripts/extract_doc.py`, standard library): Word, Excel, PowerPoint, OpenDocument,
+PDF (via `pypdf`), HTML, RTF, `.eml` emails, CSV, JSON, YAML, Markdown and text. Images (mock-ups, screenshots),
+scanned PDFs and unknown formats are marked "to read" (`a-lire`): the agent reads them directly with the Read tool.
 
-Projet existant : `python <plugin>/scripts/harness_state.py init` à la racine, puis le même cycle.
+Existing project: `python <plugin>/scripts/harness_state.py init` at the root, then the same cycle.
 
-## Mode serveur (service partagé de l'équipe)
+## Server mode (shared team service)
 
-MaranSoft Studio peut aussi tourner sur un serveur, pour toute l'équipe. Il faut Docker et Python 3.12 sur ce serveur,
-et trois conteneurs démarrés par `deploy/docker-compose.yml` :
+MaranSoft Studio can also run on a server, for the whole team. The server needs Docker and Python 3.12,
+and three containers started by `deploy/docker-compose.yml`:
 
-| Conteneur | Rôle | Adresse locale |
-|-----------|------|----------------|
-| `caddy` | point d'entrée unique (port 80) : Studio et applications | — |
-| `studio` | MaranSoft Studio (`UNFABRIC_MODE=server`) : crée, construit et lance les applications | `http://studio.localhost/` |
-| `forgejo` | dépôts Git et registre d'images de l'organisation `di` | `http://localhost:3000/` |
+| Container | Role | Local address |
+|-----------|------|---------------|
+| `caddy` | single entry point (port 80): Studio and applications | — |
+| `studio` | MaranSoft Studio (`UNFABRIC_MODE=server`): creates, builds and runs the applications | `http://studio.localhost/` |
+| `forgejo` | Git repositories and image registry of the `di` organisation | `http://localhost:3000/` |
 
 ```
-python deploy/unfabric.py up       # démarre tout (1re fois : compte unfabric-admin, jeton, construction)
-python deploy/unfabric.py status   # état des conteneurs
-python deploy/unfabric.py down     # arrête (données conservées dans les volumes Docker)
-python deploy/unfabric.py user add marie.dupont --email marie.dupont@exemple.ch --name "Marie Dupont" [--admin]
+python deploy/unfabric.py up       # starts everything (first time: unfabric-admin account, token, build)
+python deploy/unfabric.py status   # container status
+python deploy/unfabric.py down     # stops (data kept in the Docker volumes)
+python deploy/unfabric.py user add jane.doe --email jane.doe@example.com --name "Jane Doe" [--admin]
 ```
 
-**Créer une application** en mode serveur : scaffold, installation, contrôles qualité, puis
-- option « Dépôt Git » : dépôt privé `di/<slug>` créé dans Forgejo, premier commit poussé sur `main` ;
-- option « Déployer » : image `localhost:3000/di/<préfixe>-<slug>:<version>` (et `:latest`) construite et publiée dans
-  le registre Forgejo, conteneur `<préfixe>-<slug>` lancé, puis tests de fumée **à travers Caddy**. L'application
-  répond sur `http://<préfixe>-<slug>.localhost/`.
+**Creating an application** in server mode: scaffold, installation, quality checks, then
+- "Git repository" option: private repository `di/<slug>` created in Forgejo, first commit pushed to `main`;
+- "Deploy" option: image `localhost:3000/di/<prefix>-<slug>:<version>` (and `:latest`) built and published in the
+  Forgejo registry, container `<prefix>-<slug>` started, then smoke tests **through Caddy**. The application
+  answers on `http://<prefix>-<slug>.localhost/`.
 
-Les cartes « Mes applications » proposent « Ouvrir », « Arrêter / Lancer », « Dépôt ↗ » et « Copier git clone ».
+The "My applications" cards offer "Open", "Stop / Start", "Repository ↗" and "Copy git clone".
 
-**Connexion et droits** : on se connecte au Studio avec son compte Forgejo (OAuth2 avec PKCE). La première fois,
-Forgejo demande d'autoriser l'application « MaranSoft Studio » ; le Studio ne garde que l'identité (nom, e-mail),
-pas le jeton. Le rôle est recalculé à chaque connexion :
+**Sign-in and rights**: you sign in to the Studio with your Forgejo account (OAuth2 with PKCE). The first time,
+Forgejo asks to authorise the "MaranSoft Studio" application; the Studio only keeps the identity (name, email),
+not the token. The role is recomputed at each sign-in:
 
-| Dans Forgejo (organisation `di`) | Dans le Studio |
-|----------------------------------|----------------|
-| équipe `studio` | **utilisateur** : crée des applications, pilote les siennes, voit et ouvre toutes les autres |
-| équipe `Owners`, ou administrateur Forgejo | **administrateur** : pilote toutes les applications, écran « Administration » |
-| aucune de ces équipes | accès refusé, avec un message qui indique l'équipe à demander |
+| In Forgejo (`di` organisation) | In the Studio |
+|--------------------------------|---------------|
+| `studio` team | **user**: creates applications, drives their own, sees and opens all the others |
+| `Owners` team, or Forgejo administrator | **administrator**: drives all applications, "Administration" screen |
+| none of these teams | access refused, with a message naming the team to ask for |
 
-- Ajouter une personne : `python deploy/unfabric.py user add <login> --email <adresse> --name "Prénom Nom"`
-  (`--admin` pour l'équipe Owners). Le mot de passe provisoire affiché est à changer à la première connexion. Pour un
-  compte existant, la commande ne fait que l'ajouter à l'équipe. On peut aussi gérer les équipes dans Forgejo
-  (Organisation `di` > Équipes) ; retirer quelqu'un de l'équipe lui ferme le Studio à sa prochaine connexion.
-- Chaque application garde son créateur (affiché sur la carte) ; son premier commit est signé de son nom et de son
-  e-mail. L'équipe `studio` a accès en écriture à tous les dépôts de l'organisation.
-- Sessions de 8 h, en mémoire : un redémarrage du Studio demande de se reconnecter. « Se déconnecter » ferme la
-  session du Studio ; la session Forgejo reste ouverte (à fermer dans Forgejo sur un poste partagé).
-- L'administration (Réglages, Comptes, Connexions) ne demande plus de mot de passe sur le serveur : elle est réservée
-  au rôle administrateur, et n'apparaît pas dans la barre latérale des utilisateurs.
+- Adding a person: `python deploy/unfabric.py user add <login> --email <address> --name "First Last"`
+  (`--admin` for the Owners team). The temporary password shown must be changed at first sign-in. For an existing
+  account, the command only adds it to the team. Teams can also be managed in Forgejo
+  (`di` organisation > Teams); removing someone from the team closes the Studio to them at their next sign-in.
+- Each application keeps its creator (shown on the card); its first commit is signed with their name and email.
+  The `studio` team has write access to all the repositories of the organisation.
+- 8-hour sessions, in memory: a Studio restart requires signing in again. "Sign out" closes the Studio session;
+  the Forgejo session stays open (close it in Forgejo on a shared workstation).
+- Administration (Settings, Accounts, Connections) no longer asks for a password on the server: it is reserved for
+  the administrator role, and does not appear in the users' side bar.
 
-**Comptes** : page de la barre latérale (administrateurs, serveur) qui gère les comptes Forgejo locaux (identifiant et mot de
-passe), sans passer par la ligne de commande :
-- créer un compte (identifiant, nom, e-mail, rôle) : le mot de passe provisoire s'affiche **une seule fois**, à
-  transmettre à la personne, qui le change à sa première connexion ;
-- changer le rôle (Utilisateur, Administrateur, Aucun accès), donner un nouveau mot de passe provisoire, désactiver ou
-  réactiver un compte (un compte désactivé ne peut plus se connecter, ni au Studio ni à Forgejo) ;
-- chaque changement ferme les sessions ouvertes de la personne ; on ne peut pas modifier son propre compte.
+**Accounts**: side-bar page (administrators, server) that manages the local Forgejo accounts (username and
+password) without the command line:
+- create an account (username, name, email, role): the temporary password is shown **only once**, to be given to
+  the person, who changes it at first sign-in;
+- change the role (User, Administrator, No access), give a new temporary password, disable or re-enable an account
+  (a disabled account can no longer sign in, neither to the Studio nor to Forgejo);
+- each change closes the person's open sessions; you cannot change your own account.
 
-Le jeton du Studio a pour cela le droit `write:admin` ; `unfabric.py up` renouvelle un ancien jeton qui ne l'a pas.
+For this the Studio token has the `write:admin` scope; `unfabric.py up` renews an old token that lacks it.
 
-**Connexions (étape 3)** : section de l'écran « Administration », réservée aux administrateurs. Chaque outil
-externe de votre organisation est facultatif et désactivé par défaut ; désactivé, le Studio fonctionne seul.
+**Connections (step 3)**: section of the "Administration" screen, reserved for administrators. Each external tool
+of your organisation is optional and disabled by default; when disabled, the Studio works on its own.
 
-| Connexion | État | Effet une fois activée |
-|-----------|------|------------------------|
-| JFrog | disponible, **non branchée** | option « Publier l'image (JFrog) » à l'étape 3 : l'image déjà publiée dans Forgejo (ou construite pour l'occasion) est aussi poussée en `<registre>/<dépôt>/<préfixe>-<slug>:<version>` et `:latest` ; la carte de l'application l'indique |
-| Azure DevOps | disponible, **non branchée** | option « Publier le code dans Azure DevOps » : dépôt `<slug>` créé dans le projet configuré, même commit que dans Forgejo (signé par son auteur) ; si « Créer le pipeline » est coché, `azure-pipelines.yml` (ruff, mypy, pytest puis image Docker) est ajouté à l'application et le pipeline est créé dans le dossier « MaranSoft Studio ». La carte propose « Azure DevOps ↗ » et « Pipeline ↗ » |
-| Kubernetes | disponible, **non branchée** | option « Déployer dans Kubernetes » (exige l'option JFrog : le cluster télécharge l'image depuis JFrog) : Deployment, Service et Ingress `<préfixe>-<slug>` appliqués dans l'espace de noms, puis attente d'un pod prêt ; l'application répond sur `https://<nom>.<domaine>`. La carte propose « Kubernetes ↗ » |
+| Connection | Status | Effect once enabled |
+|------------|--------|---------------------|
+| JFrog | available, **not wired** | "Publish the image (JFrog)" option in step 3: the image already published in Forgejo (or built for the occasion) is also pushed as `<registry>/<repository>/<prefix>-<slug>:<version>` and `:latest`; the application card shows it |
+| Azure DevOps | available, **not wired** | "Publish the code to Azure DevOps" option: repository `<slug>` created in the configured project, same commit as in Forgejo (signed by its author); when "Create the pipeline" is ticked, `azure-pipelines.yml` (ruff, mypy, pytest then Docker image) is added to the application and the pipeline is created in the "MaranSoft Studio" folder. The card offers "Azure DevOps ↗" and "Pipeline ↗" |
+| Kubernetes | available, **not wired** | "Deploy to Kubernetes" option (requires the JFrog option: the cluster pulls the image from JFrog): Deployment, Service and Ingress `<prefix>-<slug>` applied in the namespace, then wait for a ready pod; the application answers on `https://<name>.<domain>`. The card offers "Kubernetes ↗" |
 
-Azure DevOps : adresse de l'organisation (`https://dev.azure.com/<organisation>`) ou de la collection d'un serveur
-interne, projet, et jeton d'accès personnel (droits Code : lecture et écriture ; Build : lecture et exécution).
-Le jeton est vérifié à l'enregistrement (lecture du projet), puis conservé à part dans le volume du Studio
-(`/data/secrets/azure-devops-pat`, droits 600) : jamais dans les réglages, jamais renvoyé au navigateur, jamais sur
-une ligne de commande (git le reçoit en en-tête HTTP). Le pipeline généré utilise les agents hébergés
-(`vmImage: ubuntu-latest`) : à adapter au pool d'agents de votre organisation au moment du branchement.
+Azure DevOps: address of the organisation (`https://dev.azure.com/<organisation>`) or of the collection of an
+internal server, project, and personal access token (Code scope: read and write; Build: read and execute).
+The token is checked when saved (reading the project), then kept separately in the Studio volume
+(`/data/secrets/azure-devops-pat`, mode 600): never in the settings, never sent back to the browser, never on a
+command line (git receives it as an HTTP header). The generated pipeline uses hosted agents
+(`vmImage: ubuntu-latest`): adapt it to your organisation's agent pool when wiring it.
 
-Kubernetes : adresse de l'API du cluster, espace de noms, domaine des applications (DNS joker vers l'ingress), et
-en option la classe d'ingress, le secret Kubernetes qui permet de télécharger les images JFrog, le secret TLS du
-domaine et le certificat de l'autorité du cluster. Le jeton du compte de service (droits sur les Deployments,
-Services et Ingresses de l'espace de noms) est vérifié à l'enregistrement puis conservé à part
-(`/data/secrets/kube-token`, droits 600). Le Studio parle directement à l'API du cluster (server-side apply,
-gestionnaire `unfabric_studio`) : pas de kubectl ; recréer une application met simplement ses objets à jour.
+Kubernetes: address of the cluster API, namespace, application domain (wildcard DNS to the ingress), and
+optionally the ingress class, the Kubernetes secret used to pull the JFrog images, the domain's TLS secret and the
+cluster's certificate authority. The service-account token (rights on the namespace's Deployments, Services and
+Ingresses) is checked when saved, then kept separately (`/data/secrets/kube-token`, mode 600). The Studio talks
+directly to the cluster API (server-side apply, field manager `unfabric_studio`): no kubectl; re-creating an
+application simply updates its objects.
 
-Le jeton JFrog sert à `docker login` (vérifié à l'enregistrement) ; la connexion est conservée dans le volume du
-Studio (`/data/docker-config`) et survit aux redémarrages. Le parcours a été vérifié avec un registre local jetable
-à la place de JFrog, un faux Azure DevOps (API REST et dépôts Git réels) et un faux cluster Kubernetes (API REST) ; les
-branchements sur les vrais services de votre organisation restent à faire (adresses, projet, comptes techniques et jetons).
+The JFrog token is used for `docker login` (checked when saved); the login is kept in the Studio volume
+(`/data/docker-config`) and survives restarts. The flow was checked with a throw-away local registry instead of
+JFrog, a fake Azure DevOps (REST API and real Git repositories) and a fake Kubernetes cluster (REST API); wiring
+to your organisation's real services is still to do (addresses, project, technical accounts and tokens).
 
-**Sécurité**
-- Le jeton Forgejo du compte technique est généré par `unfabric.py` dans `deploy/secrets/` (ignoré par Git) et transmis
-  au Studio comme secret Docker. Il n'apparaît jamais dans une ligne de commande : Git le reçoit par variables
-  d'environnement, `docker login` par l'entrée standard. Le mot de passe de `unfabric-admin` est dans
+**Security**
+- The Forgejo token of the technical account is generated by `unfabric.py` in `deploy/secrets/` (ignored by Git)
+  and passed to the Studio as a Docker secret. It never appears on a command line: Git receives it through
+  environment variables, `docker login` through standard input. The `unfabric-admin` password is in
   `deploy/secrets/forgejo-admin-password`.
-- Les applications sont sur le réseau `unfabric-apps`, avec Caddy seulement : elles ne peuvent joindre ni le Studio
-  ni Forgejo. Un nom d'hôte inconnu reçoit 404 ; une application arrêtée, 502.
-- Le Studio monte `/var/run/docker.sock` : c'est l'équivalent de droits administrateur sur le serveur. Réservez ce
-  serveur à MaranSoft Studio.
-- Le Studio n'accepte que les noms d'hôte de `UNFABRIC_STUDIO_HOSTS`. Chaque appel exige le cookie de session
-  (HttpOnly, SameSite=Lax, Secure en HTTPS) **et** le jeton anti-CSRF propre à cette session.
-- L'application OAuth est créée par `unfabric.py` (identifiants dans `deploy/secrets/unfabric-oauth.json`, secret
-  Docker `unfabric_oauth`) avec l'adresse de retour `http://studio.localhost/auth/callback`. Sur un serveur, lancer
-  `unfabric.py` avec `UNFABRIC_STUDIO_URL=https://studio.exemple.ch/` et `UNFABRIC_FORGEJO_URL` pour la mettre à jour.
-- Hors d'un réseau de confiance, passez d'abord en HTTPS : sinon les cookies et les mots de passe circulent en clair.
+- Applications are on the `unfabric-apps` network, with Caddy only: they can reach neither the Studio nor Forgejo.
+  An unknown host name gets 404; a stopped application, 502.
+- The Studio mounts `/var/run/docker.sock`: this is equivalent to administrator rights on the server. Dedicate this
+  server to MaranSoft Studio.
+- The Studio only accepts the host names in `UNFABRIC_STUDIO_HOSTS`. Each call requires the session cookie
+  (HttpOnly, SameSite=Lax, Secure over HTTPS) **and** the anti-CSRF token of that session.
+- The OAuth application is created by `unfabric.py` (credentials in `deploy/secrets/unfabric-oauth.json`, Docker
+  secret `unfabric_oauth`) with the redirect address `http://studio.localhost/auth/callback`. On a server, run
+  `unfabric.py` with `UNFABRIC_STUDIO_URL=https://studio.example.com/` and `UNFABRIC_FORGEJO_URL` to update it.
+- Outside a trusted network, switch to HTTPS first: otherwise cookies and passwords travel in plain text.
 
-**Passer de la machine locale à un vrai serveur** : modifier les variables du service `studio` dans
+**Moving from the local machine to a real server**: change the variables of the `studio` service in
 `deploy/docker-compose.yml`.
 
-| Variable | Par défaut | À régler |
-|----------|------------|----------|
-| `UNFABRIC_STUDIO_HOSTS` | `studio.localhost` | nom(s) DNS du Studio, séparés par des virgules |
-| `UNFABRIC_APPS_DOMAIN` | `localhost` | domaine des applications (DNS joker `*.apps.exemple.ch`) |
-| `UNFABRIC_PUBLIC_SCHEME` / `UNFABRIC_PUBLIC_PORT` | `http` / `80` | `https` / `443` derrière un certificat |
-| `UNFABRIC_REGISTRY` | `localhost:3000` | nom du registre vu par le moteur Docker (HTTPS hors `localhost`) |
-| `FORGEJO_PUBLIC_URL` | `http://localhost:3000` | adresse de Forgejo pour les utilisateurs |
-| `UNFABRIC_PROXY_URL` | `http://caddy` | Caddy vu depuis le Studio (tests de fumée) |
-| `UNFABRIC_TEAM`, `UNFABRIC_OAUTH_FILE` | `studio`, `/run/secrets/unfabric_oauth` | équipe Forgejo des utilisateurs ; identifiants OAuth |
-| `FORGEJO_URL`, `FORGEJO_ORG`, `FORGEJO_USER` | `http://forgejo:3000`, `di`, `unfabric-admin` | rarement |
+| Variable | Default | To set |
+|----------|---------|--------|
+| `UNFABRIC_STUDIO_HOSTS` | `studio.localhost` | DNS name(s) of the Studio, comma-separated |
+| `UNFABRIC_APPS_DOMAIN` | `localhost` | application domain (wildcard DNS `*.apps.example.com`) |
+| `UNFABRIC_PUBLIC_SCHEME` / `UNFABRIC_PUBLIC_PORT` | `http` / `80` | `https` / `443` behind a certificate |
+| `UNFABRIC_REGISTRY` | `localhost:3000` | registry name as seen by the Docker engine (HTTPS outside `localhost`) |
+| `FORGEJO_PUBLIC_URL` | `http://localhost:3000` | Forgejo address for users |
+| `UNFABRIC_PROXY_URL` | `http://caddy` | Caddy as seen from the Studio (smoke tests) |
+| `UNFABRIC_TEAM`, `UNFABRIC_OAUTH_FILE` | `studio`, `/run/secrets/unfabric_oauth` | Forgejo team of the users; OAuth credentials |
+| `FORGEJO_URL`, `FORGEJO_ORG`, `FORGEJO_USER` | `http://forgejo:3000`, `di`, `unfabric-admin` | rarely |
 
-Côté Caddy, ses variables `UNFABRIC_STUDIO_HOST` et `UNFABRIC_APPS_DOMAIN` (même fichier) doivent suivre les mêmes noms ;
-pour le HTTPS, retirer `auto_https off` et les préfixes `http://`. `unfabric.py up` redémarre Caddy pour relire ce fichier.
+On the Caddy side, its `UNFABRIC_STUDIO_HOST` and `UNFABRIC_APPS_DOMAIN` variables (same file) must follow the same
+names; for HTTPS, remove `auto_https off` and the `http://` prefixes. `unfabric.py up` restarts Caddy to reload this file.
 
-## Fonctionnement
+## How it works
 
-Le dossier `.harness/` du projet contient :
+The project's `.harness/` folder contains:
 
 ```
 .harness/
-  config.json      # gates, stop_gate, secret_guard (versionné)
-  state.json       # fonctionnalité et phase courantes + historique (versionné)
-  specs/ plans/ reviews/   # un fichier <slug>.md par fonctionnalité (versionnés)
-  last_gates.json  # dernier résultat des gates (ignoré par git)
+  config.json      # gates, stop_gate, secret_guard (versioned)
+  state.json       # current feature and phase + history (versioned)
+  specs/ plans/ reviews/   # one <slug>.md file per feature (versioned)
+  last_gates.json  # last gate result (ignored by git)
 ```
 
-**Quality gates** (`scripts/run_gates.py --level fast|standard|full`) :
-- `fast` : lint et format ;
-- `standard` : + types, tests, `docker compose config` ;
-- `full` : + `docker build`.
+**Quality gates** (`scripts/run_gates.py --level fast|standard|full`):
+- `fast`: lint and format;
+- `standard`: + types, tests, `docker compose config`;
+- `full`: + `docker build`.
 
-Elles sont définies dans `config.json`, ou détectées automatiquement (Python/uv, Node, .NET, Go, Docker). Un outil absent ou un daemon Docker arrêté donne `SKIP`, pas un échec.
+They are defined in `config.json`, or detected automatically (Python/uv, Node, .NET, Go, Docker). A missing tool or a
+stopped Docker daemon gives `SKIP`, not a failure.
 
-**Préfixe Docker** : le projet Compose, les conteneurs et l'image d'une application portent le nom
-`<préfixe>-<slug>`, par exemple `app-suivi-rh` (conteneur `app-suivi-rh-api-1`, image `app-suivi-rh:dev`). Ce préfixe :
+**Docker prefix**: the Compose project, the containers and the image of an application are named
+`<prefix>-<slug>`, for example `app-hr-tracking` (container `app-hr-tracking-api-1`, image `app-hr-tracking:dev`).
+This prefix:
 
-- vaut **`app`** par défaut pour les applications créées depuis le Studio. On peut le changer à l'étape 3
-  (« Préfixe Docker ») ou via la variable d'environnement `APP_HARNESS_DOCKER_PREFIX` lue au démarrage du Studio ;
-  une valeur vide supprime le préfixe ;
-- vaut `--docker-prefix` pour `scaffold.py` / `/app-harness:new-app` (défaut : `APP_HARNESS_DOCKER_PREFIX`, sinon aucun) ;
-- est enregistré dans `.harness/config.json` (clé `docker_prefix`) et écrit dans `docker-compose.yml` (`name:` et
-  `image:`). Un `docker compose up` lancé à la main produit donc les mêmes noms que `deploy.py`.
+- is **`app`** by default for applications created from the Studio. It can be changed in step 3
+  ("Docker prefix") or with the `APP_HARNESS_DOCKER_PREFIX` environment variable read when the Studio starts;
+  an empty value removes the prefix;
+- is `--docker-prefix` for `scaffold.py` / `/app-harness:new-app` (default: `APP_HARNESS_DOCKER_PREFIX`, otherwise none);
+- is saved in `.harness/config.json` (`docker_prefix` key) and written into `docker-compose.yml` (`name:` and
+  `image:`). A `docker compose up` run by hand therefore produces the same names as `deploy.py`.
 
-Format : lettres minuscules, chiffres et tirets, 20 caractères au maximum. Le préfixe n'est jamais doublé. Pour une
-application existante, ajoutez la clé dans `.harness/config.json` et mettez à jour `name:`/`image:` du compose, après
-un `deploy.py --down` (sinon les anciens conteneurs, à l'ancien nom, restent démarrés).
+Format: lower-case letters, digits and hyphens, 20 characters at most. The prefix is never doubled. For an
+existing application, add the key to `.harness/config.json` and update `name:`/`image:` in the compose file, after
+a `deploy.py --down` (otherwise the old containers, under the old name, stay running).
 
-**Hooks** (actifs uniquement dans un projet qui a un `.harness/`, sauf le garde-secrets qui s'applique partout) :
+**Hooks** (active only in a project that has a `.harness/`, except the secret guard, which applies everywhere):
 
-| Hook | Effet | Désactiver |
-|------|-------|-----------|
-| PreToolUse Write/Edit | bloque `.env*` (sauf `.example`/`.sample`/`.template`) et les clés, jetons ou mots de passe en dur | `"secret_guard": false` |
-| PostToolUse Write/Edit | `ruff format` + `ruff check --fix` sur les `.py`, renvoie les erreurs restantes à Claude ; valide le JSON ; prettier si installé | — |
-| Stop | relance les gates `stop_gate_level` si des fichiers ont changé, et bloque la fin du tour en cas d'échec (3 fois au plus) | `"stop_gate": false` |
-| SessionStart | annonce le chemin des scripts, la phase et l'état des gates | — |
+| Hook | Effect | Disable |
+|------|--------|---------|
+| PreToolUse Write/Edit | blocks `.env*` (except `.example`/`.sample`/`.template`) and hard-coded keys, tokens or passwords | `"secret_guard": false` |
+| PostToolUse Write/Edit | `ruff format` + `ruff check --fix` on `.py` files, sends the remaining errors back to Claude; validates JSON; prettier if installed | — |
+| Stop | re-runs the `stop_gate_level` gates if files changed, and blocks the end of the turn on failure (3 times at most) | `"stop_gate": false` |
+| SessionStart | announces the scripts path, the phase and the gate status | — |
 
-## Ajouter un template
+## Adding a template
 
-Crée `templates/<nom>/`. Les fichiers peuvent utiliser `{{project_name}}`, `{{project_slug}}`, `{{package_name}}`, `{{year}}`, `{{description}}` et `{{accent}}` ; un segment de chemin `__package__` est renommé avec le nom du package. Ajoute un `.harness/config.json` avec les gates propres à la stack.
+Create `templates/<name>/`. Files can use `{{project_name}}`, `{{project_slug}}`, `{{package_name}}`, `{{year}}`,
+`{{description}}` and `{{accent}}`; a `__package__` path segment is renamed with the package name. Add a
+`.harness/config.json` with the gates specific to the stack.
 
-## Développer le plugin
+## Developing the plugin
 
 ```
 uv run --with pytest pytest unfabric-studio/tests -q
 claude plugin validate unfabric-studio
 ```
+
+## Licence
+
+Apache License 2.0.

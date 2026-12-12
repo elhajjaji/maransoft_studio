@@ -1,4 +1,4 @@
-"""Rend harness_lib importable depuis scripts/hooks/."""
+"""Makes harness_lib importable from scripts/hooks/."""
 
 import sys
 from pathlib import Path

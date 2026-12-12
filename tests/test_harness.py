@@ -1,4 +1,4 @@
-"""Tests des scripts du harnais : python -m pytest unfabric-studio/tests (ou uv run --with pytest pytest ...)."""
+"""Tests of the harness scripts: python -m pytest unfabric-studio/tests (or uv run --with pytest pytest ...)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ sys.path.insert(0, str(SCRIPTS))
 import harness_lib  # noqa: E402
 import scaffold  # noqa: E402
 
-# Valeurs « secrètes » construites à l'exécution pour ne pas en laisser dans le source.
+# "Secret" values built at run time so as not to leave any in the source.
 FAKE_AWS = "AKIA" + "Q7RZ" * 4
 FAKE_GH = "ghp_" + "aB3dE5fG7h" * 4
 
@@ -62,7 +62,7 @@ def test_guard_blocks_real_looking_secrets(tmp_path: Path, content: str) -> None
     'password = "changeme"',
     'api_key = os.environ["API_KEY"]',
     'DB = "postgresql://app:${DB_PASSWORD}@db:5432/app"',
-    'password = "<votre-mot-de-passe>"',
+    'password = "<your-password>"',
     "def secret_santa(): ...",
 ])
 def test_guard_allows_placeholders(tmp_path: Path, content: str) -> None:
@@ -79,7 +79,7 @@ def test_guard_can_be_disabled_per_project(tmp_path: Path) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# état, détection, gates
+# state, detection, gates
 # --------------------------------------------------------------------------- #
 def test_state_transitions_are_recorded(tmp_path: Path) -> None:
     harness_lib.init_harness(tmp_path)
@@ -87,7 +87,7 @@ def test_state_transitions_are_recorded(tmp_path: Path) -> None:
     state = harness_lib.set_phase(tmp_path, "plan")
     assert state["feature"] == "export-csv"
     assert [h["phase"] for h in state["history"]] == ["spec", "plan"]
-    with pytest.raises(ValueError, match="phase inconnue"):
+    with pytest.raises(ValueError, match="unknown phase"):
         harness_lib.set_phase(tmp_path, "deploy")
 
 
@@ -132,7 +132,7 @@ def test_stop_gate_blocks_on_failure_then_gives_up(tmp_path: Path) -> None:
     first = run_hook("stop_gate.py", {"cwd": str(tmp_path), "stop_hook_active": False})
     assert first.returncode == 2
     assert "ko" in first.stderr
-    # Aucune modification depuis : on laisse s'arrêter.
+    # No change since: let it stop.
     assert run_hook("stop_gate.py", {"cwd": str(tmp_path), "stop_hook_active": True}).returncode == 0
 
 
@@ -181,7 +181,7 @@ def test_docker_name_applies_prefix_once(slug: str, prefix: str | None, expected
 
 @pytest.mark.parametrize("prefix", ["hg s", "hgs_", "é", "a" * 21, "hgs/../x"])
 def test_docker_prefix_rejects_invalid_values(prefix: str) -> None:
-    with pytest.raises(ValueError, match="préfixe Docker"):
+    with pytest.raises(ValueError, match="Docker prefix"):
         harness_lib.normalize_docker_prefix(prefix)
 
 
@@ -211,7 +211,7 @@ def test_scaffold_without_prefix_keeps_plain_names(tmp_path: Path) -> None:
 def test_deploy_reports_invalid_prefix(tmp_path: Path) -> None:
     import deploy
 
-    harness_lib.init_harness(tmp_path, {"docker_prefix": "Pas valide!"})
+    harness_lib.init_harness(tmp_path, {"docker_prefix": "Not valid!"})
     report = deploy.deploy(tmp_path, log=lambda _line: None)
     assert not report.ok
     assert "docker_prefix" in report.error
@@ -224,18 +224,18 @@ def test_scaffold_escapes_project_name_in_html(tmp_path: Path) -> None:
 
 
 def test_scaffold_long_name_stays_within_line_length(tmp_path: Path) -> None:
-    scaffold.scaffold("Suivi des interventions prestataires externes", "python-api", tmp_path / "app")
+    scaffold.scaffold("Tracking of external contractor interventions", "python-api", tmp_path / "app")
     for py in (tmp_path / "app").rglob("*.py"):
         for number, line in enumerate(py.read_text(encoding="utf-8").splitlines(), 1):
-            assert len(line) <= 100, f"{py.name}:{number} ({len(line)} caractères)"
+            assert len(line) <= 100, f"{py.name}:{number} ({len(line)} characters)"
 
 
 def test_scaffold_applies_description_and_accent(tmp_path: Path) -> None:
-    scaffold.scaffold("Demo", "python-api", tmp_path / "app", description="Suivi des congés.", accent="prune")
+    scaffold.scaffold("Demo", "python-api", tmp_path / "app", description="Leave tracking.", accent="prune")
     page = (tmp_path / "app" / "src" / "demo" / "web" / "static" / "index.html").read_text(encoding="utf-8")
     assert 'data-default-accent="prune"' in page
-    assert "Suivi des congés." in page
-    with pytest.raises(ValueError, match="couleur"):
+    assert "Leave tracking." in page
+    with pytest.raises(ValueError, match="colour"):
         scaffold.variables("Demo", accent="fuchsia")
 
 
@@ -246,9 +246,9 @@ def test_scaffold_refuses_non_empty_destination(tmp_path: Path) -> None:
 
 
 def test_scaffold_signs_the_app_with_the_organization(tmp_path: Path) -> None:
-    scaffold.scaffold("Suivi RH", "python-api", tmp_path / "a", organization="Ville de Démo")
+    scaffold.scaffold("Suivi RH", "python-api", tmp_path / "a", organization="Demo City")
     scaffold.scaffold("Suivi RH", "python-api", tmp_path / "b")
     page_a = next((tmp_path / "a").rglob("static/index.html")).read_text(encoding="utf-8")
     page_b = next((tmp_path / "b").rglob("static/index.html")).read_text(encoding="utf-8")
-    assert "<b>Ville de Démo</b>" in page_a and "<b>Mon organisation</b>" in page_b
+    assert "<b>Demo City</b>" in page_a and "<b>My organisation</b>" in page_b
     assert "DirSIN" not in page_a + page_b

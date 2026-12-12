@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Génère une nouvelle application à partir d'un template du plugin.
+"""Generates a new application from a plugin template.
 
 Usage :
-    python scaffold.py <nom> [--template python-api] [--dest DOSSIER] [--docker-prefix app] [--list]
+    python scaffold.py <name> [--template python-api] [--dest FOLDER] [--docker-prefix app] [--list]
 
-Variables remplacées dans les fichiers : {{project_name}}, {{project_slug}},
+Variables replaced in the files: {{project_name}}, {{project_slug}},
 {{package_name}}, {{year}}, {{description}}, {{accent}}, {{docker_prefix}}, {{docker_name}}.
-`{{docker_name}}` vaut « <préfixe>-<slug> » (projet Compose, conteneurs, image) ; le préfixe est enregistré dans
-`.harness/config.json` (clé `docker_prefix`) et vient de --docker-prefix ou de APP_HARNESS_DOCKER_PREFIX. Le segment de chemin `__package__` devient le nom
-du package Python.
+`{{docker_name}}` is "<prefix>-<slug>" (Compose project, containers, image); the prefix is saved in
+`.harness/config.json` (`docker_prefix` key) and comes from --docker-prefix or APP_HARNESS_DOCKER_PREFIX. The path segment `__package__` becomes the name
+of the Python package.
 """
 
 from __future__ import annotations
@@ -28,9 +28,9 @@ from harness_lib import DOCKER_PREFIX_ENV, docker_name, init_harness, normalize_
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".zip"}
 ACCENTS = ("petrole", "prusse", "brique", "prune", "encre")
-DEFAULT_ORGANIZATION = "Mon organisation"  # signature des applications ; réglable dans le Studio
+DEFAULT_ORGANIZATION = "My organisation"  # signature of the applications; can be set in the Studio
 DEFAULT_DESCRIPTION = (
-    "Le registre de suivi des sujets de l'équipe. Chaque sujet avance à son rythme, du brouillon à la validation."
+    "The team's register for tracking topics. Each topic moves at its own pace, from draft to approval."
 )
 
 
@@ -38,21 +38,21 @@ def slugify(name: str) -> str:
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")
     if not slug:
-        raise ValueError(f"nom d'application invalide : {name!r}")
+        raise ValueError(f"invalid application name: {name!r}")
     return slug
 
 
-# Mots sans valeur dans un nom technique : « Application de gestion des frais » → gestion_frais.
+# Words with no value in a technical name: "Expense management application" → expense_management.
 STOPWORDS = frozenset(
-    "a au aux avec app appli application applications d de des du en et l la le les logiciel outil "
-    "par pour sur un une".split()
+    "a an and au aux avec app appli application applications d de des du en et for l la le les logiciel of outil "
+    "par pour sur the to tool un une with".split()
 )
 TECH_NAME = re.compile(r"^[a-z][a-z0-9_]{1,59}$")
 TECH_MAX = 40
 
 
 def trigram_from(person: str) -> str:
-    """Trigramme d'une personne : 1re lettre du prénom + 2 premières du nom (Jeanne Dupont → JDU)."""
+    """A person's trigram: 1st letter of the first name + first 2 of the last name (Jane Doe → JDO)."""
     words = re.findall(r"[A-Za-z]+", unicodedata.normalize("NFKD", person or "").encode("ascii", "ignore").decode())
     if len(words) < 2:
         return ""
@@ -60,21 +60,21 @@ def trigram_from(person: str) -> str:
 
 
 def normalize_trigram(value: str | None) -> str:
-    """Trigramme valide (2 à 4 lettres, majuscules) ou chaîne vide."""
+    """Valid trigram (2 to 4 letters, uppercase) or empty string."""
     text = (value or "").strip().upper()
     return text if re.fullmatch(r"[A-Z]{2,4}", text) else ""
 
 
 def technical_name(name: str, trigram: str | None = None) -> str:
-    """Nom technique d'une application (dossier, package Python) : « ael_gestion_frais ».
+    """Technical name of an application (folder, Python package): "ael_gestion_frais".
 
-    Minuscules sans accents, mots vides retirés (application, de, des…), mots joints par « _ »,
-    40 caractères au maximum, préfixé par le trigramme de la personne qui demande la génération.
+    Lowercase without accents, stop words removed (application, of, the…), words joined by "_",
+    40 characters at most, prefixed with the trigram of the person requesting the generation.
     """
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii").lower()
     words = re.findall(r"[a-z0-9]+", ascii_name)
     if not words:
-        raise ValueError(f"nom d'application invalide : {name!r}")
+        raise ValueError(f"invalid application name: {name!r}")
     kept = [w for w in words if w not in STOPWORDS] or words
     prefix = normalize_trigram(trigram).lower()
     if prefix and kept[0] == prefix:
@@ -96,10 +96,10 @@ def variables(
     tech: str | None = None,
     organization: str | None = None,
 ) -> dict[str, str]:
-    """`tech` : nom technique choisi (dossier) ; il donne le package et, avec des tirets, le slug Docker/URL."""
+    """`tech`: chosen technical name (folder); it gives the package and, with hyphens, the Docker/URL slug."""
     if tech:
         if not TECH_NAME.match(tech):
-            raise ValueError(f"nom technique invalide : {tech!r}")
+            raise ValueError(f"invalid technical name: {tech!r}")
         slug, package = tech.replace("_", "-"), tech
     else:
         slug = slugify(name)
@@ -107,7 +107,7 @@ def variables(
     if package[0].isdigit():
         package = f"app_{package}"
     if accent not in ACCENTS:
-        raise ValueError(f"couleur du bandeau inconnue '{accent}'. Disponibles : {', '.join(ACCENTS)}")
+        raise ValueError(f"unknown banner colour '{accent}'. Available: {', '.join(ACCENTS)}")
     return {
         "project_name": name,
         "project_slug": slug,
@@ -144,10 +144,10 @@ def scaffold(
 ) -> list[Path]:
     src = TEMPLATES_DIR / template
     if not src.is_dir() or template.startswith("_"):
-        raise ValueError(f"template inconnu '{template}'. Disponibles : {', '.join(available_templates())}")
+        raise ValueError(f"unknown template '{template}'. Available: {', '.join(available_templates())}")
     values = variables(name, description, accent, docker_prefix, tech, organization)
     if dest.exists() and any(p.name not in {".git", ".harness"} for p in dest.iterdir()):
-        raise FileExistsError(f"{dest} existe et n'est pas vide : choisis un autre --dest")
+        raise FileExistsError(f"{dest} exists and is not empty: choose another --dest")
     created: list[Path] = []
     for path in sorted(src.rglob("*")):
         if path.is_dir() or "__pycache__" in path.parts:
@@ -170,21 +170,21 @@ def scaffold(
 def main(argv: list[str] | None = None) -> int:
     utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("name", nargs="?", help="nom de l'application (ex. « Suivi des dossiers »)")
+    parser.add_argument("name", nargs="?", help="application name (e.g. “Case tracking”)")
     parser.add_argument("--template", default="python-api")
-    parser.add_argument("--dest", help="dossier cible (défaut : ./<slug>)")
-    parser.add_argument("--description", help="phrase d'accroche affichée sous le titre")
-    parser.add_argument("--accent", default="petrole", choices=ACCENTS, help="couleur du bandeau par défaut")
+    parser.add_argument("--dest", help="target folder (default: ./<slug>)")
+    parser.add_argument("--description", help="tagline shown under the title")
+    parser.add_argument("--accent", default="petrole", choices=ACCENTS, help="default banner colour")
     parser.add_argument(
         "--docker-prefix",
         default=os.environ.get(DOCKER_PREFIX_ENV, ""),
-        help=f"préfixe des noms Docker, ex. app (défaut : variable {DOCKER_PREFIX_ENV}, sinon aucun)",
+        help=f"prefix of Docker names, e.g. app (default: {DOCKER_PREFIX_ENV} variable, otherwise none)",
     )
-    parser.add_argument("--list", action="store_true", help="liste les templates")
+    parser.add_argument("--list", action="store_true", help="lists the templates")
     args = parser.parse_args(argv)
 
     if args.list or not args.name:
-        print("Templates disponibles : " + ", ".join(available_templates()))
+        print("Available templates: " + ", ".join(available_templates()))
         return 0 if args.list else 2
     dest = Path(args.dest or slugify(args.name)).resolve()
     try:
@@ -197,9 +197,9 @@ def main(argv: list[str] | None = None) -> int:
             docker_prefix=args.docker_prefix,
         )
     except (ValueError, FileExistsError) as exc:
-        print(f"Erreur : {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
-    print(f"Application créée dans {dest} ({len(created)} fichiers, template {args.template})")
+    print(f"Application created in {dest} ({len(created)} files, template {args.template})")
     for p in created:
         print(f"  {p.relative_to(dest).as_posix()}")
     return 0

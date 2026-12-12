@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Hook PreToolUse (Write|Edit|MultiEdit) : bloque l'écriture de secrets.
+"""PreToolUse hook (Write|Edit|MultiEdit): blocks writing secrets.
 
-- refuse d'écrire dans .env / .env.<env> (mais autorise .env.example, .sample, .template) ;
-- refuse un contenu contenant une clé/jeton/mot de passe qui ne ressemble pas à un exemple.
+- refuses to write to .env / .env.<env> (but allows .env.example, .sample, .template);
+- refuses content containing a key/token/password that does not look like an example.
 
-Exit 2 = blocage, le message stderr est renvoyé à Claude.
-Désactivable par projet : "secret_guard": false dans .harness/config.json.
+Exit 2 = block, the stderr message is sent back to Claude.
+Can be disabled per project: "secret_guard": false in .harness/config.json.
 """
 
 from __future__ import annotations
@@ -20,14 +20,14 @@ from harness_lib import load_config, project_root, read_hook_input, utf8_stdio
 ALLOWED_ENV_SUFFIXES = (".example", ".sample", ".template", ".dist", ".defaults")
 
 PATTERNS: list[tuple[str, re.Pattern[str], int]] = [
-    ("clé d'accès AWS", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), 0),
-    ("clé privée", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP |ENCRYPTED )?PRIVATE KEY-----"), 0),
-    ("jeton GitHub", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"), 0),
-    ("jeton GitLab", re.compile(r"\bglpat-[A-Za-z0-9_\-]{20,}\b"), 0),
-    ("jeton Slack", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}"), 0),
-    ("clé API Google", re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b"), 0),
-    ("clé API (sk-…)", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_\-]{24,}"), 0),
-    ("mot de passe dans une URL de connexion",
+    ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), 0),
+    ("private key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP |ENCRYPTED )?PRIVATE KEY-----"), 0),
+    ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b"), 0),
+    ("GitLab token", re.compile(r"\bglpat-[A-Za-z0-9_\-]{20,}\b"), 0),
+    ("Slack token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}"), 0),
+    ("Google API key", re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b"), 0),
+    ("API key (sk-…)", re.compile(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_\-]{24,}"), 0),
+    ("password in a connection URL",
      re.compile(r"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|amqps?|mssql)://[^:\s/@]+:([^@\s]+)@"), 1),
     ("secret en dur",
      re.compile(r"(?i)\b(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key)"
@@ -78,9 +78,9 @@ def main() -> int:
 
     if file_path and env_file_blocked(file_path):
         print(
-            f"[app-harness] Écriture dans '{Path(file_path).name}' bloquée : les fichiers .env contiennent des secrets "
-            "réels et ne doivent pas être produits par l'agent. Documente les variables (nom, rôle, valeur "
-            "d'exemple factice) dans la section « Configuration » du README et laisse l'utilisateur renseigner .env.",
+            f"[app-harness] Write to '{Path(file_path).name}' blocked: .env files contain real secrets "
+            "and must not be produced by the agent. Document the variables (name, role, fake example "
+            "value) in the \"Configuration\" section of the README and let the user fill in .env.",
             file=sys.stderr,
         )
         return 2
@@ -88,9 +88,9 @@ def main() -> int:
         label = find_secret(text)
         if label:
             print(
-                f"[app-harness] Écriture bloquée dans '{file_path}' : {label} détecté(e). Ne mets jamais de secret "
-                "en dur : lis-le depuis l'environnement (pydantic-settings / os.environ) et documente la variable "
-                "dans la section « Configuration » du README, avec une valeur factice (ex. 'changeme').",
+                f"[app-harness] Write blocked in '{file_path}': {label} detected. Never hard-code a secret: "
+                "read it from the environment (pydantic-settings / os.environ) and document the variable "
+                "in the \"Configuration\" section of the README, with a fake value (e.g. 'changeme').",
                 file=sys.stderr,
             )
             return 2

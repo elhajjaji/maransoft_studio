@@ -1,20 +1,20 @@
 ---
-description: Ouvre le Studio, l'interface graphique de création d'applications (assistant en 4 étapes)
-argument-hint: "[dossier parent des nouvelles applications]"
+description: Opens the Studio, the graphical interface for creating applications (4-step wizard)
+argument-hint: "[parent folder of the new applications]"
 allowed-tools: Bash
 ---
 
-Ouvre **UnFabric Studio** dans le navigateur : un assistant graphique (Nommer → Choisir → Configurer → Créer)
-au visuel du design system UnFabric, qui génère l'application, installe les dépendances, lance les contrôles qualité et liste
-les applications déjà créées (lancer, ouvrir le dossier, VS Code).
+Open **MaranSoft Studio** in the browser: a graphical wizard (Idea → Template → Look → Create)
+in the UnFabric design system look, which generates the application, installs the dependencies, runs the quality checks
+and lists the applications already created (start, open the folder, VS Code). The interface is available in 9 languages.
 
-1. Dossier parent proposé : `$ARGUMENTS` s'il est fourni, sinon le dossier courant.
-2. Lance le serveur **en arrière-plan** (il tourne jusqu'à l'arrêt de la tâche) :
-   `python "${CLAUDE_PLUGIN_ROOT}/studio/server.py" --open --parent "<dossier parent>"`
-3. Lis la première ligne de sortie (`UnFabric Studio : http://127.0.0.1:<port>/`) et donne l'URL à l'utilisateur
-   en précisant que le navigateur s'ouvre automatiquement et que le Studio n'est accessible que depuis ce poste.
-4. Ne crée pas l'application toi-même : l'utilisateur la crée dans l'interface. Ensuite, propose
-   `/app-harness:spec` dans le dossier de la nouvelle application pour démarrer la première fonctionnalité.
+1. Proposed parent folder: `$ARGUMENTS` if given, otherwise the current folder.
+2. Start the server **in the background** (it runs until the task is stopped):
+   `python "${CLAUDE_PLUGIN_ROOT}/studio/server.py" --open --parent "<parent folder>"`
+3. Read the first output line (`MaranSoft Studio: http://127.0.0.1:<port>/`) and give the URL to the user,
+   explaining that the browser opens automatically and that the Studio is only reachable from this workstation.
+4. Do not create the application yourself: the user creates it in the interface. Afterwards, suggest
+   `/app-harness:spec` in the new application's folder to start the first feature.
 
-Hors de Claude Code, le Studio s'ouvre aussi par double-clic sur `studio/Studio.cmd` (Windows)
-ou avec `python studio/server.py --open`.
+Outside Claude Code, the Studio also opens by double-clicking `studio/Studio.cmd` (Windows)
+or with `python studio/server.py --open`.

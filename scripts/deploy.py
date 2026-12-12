@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Déploie l'application avec Docker Compose puis vérifie qu'elle répond (test de fumée).
+"""Deploys the application with Docker Compose, then checks that it answers (smoke test).
 
 Usage :
-    python deploy.py [--root PROJET] [--port 8000] [--json]   # construit, démarre, attend /health, teste
-    python deploy.py --smoke-only --url http://127.0.0.1:8000  # teste une instance déjà déployée
-    python deploy.py --down                                     # arrête et supprime les conteneurs
+    python deploy.py [--root PROJECT] [--port 8000] [--json]   # builds, starts, waits for /health, tests
+    python deploy.py --smoke-only --url http://127.0.0.1:8000  # tests an already deployed instance
+    python deploy.py --down                                     # stops and removes the containers
 
-Test de fumée : /health, page d'accueil, /openapi.json, puis chaque route GET de l'API sans paramètre de
-chemin (lue dans OpenAPI) doit répondre 2xx. Résultat dans `.harness/last_deploy.json`.
+Smoke test: /health, home page, /openapi.json, then every GET route of the API without path
+parameters (read from OpenAPI) must answer 2xx. Result in `.harness/last_deploy.json`.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ class DeployReport:
     error: str = ""
 
 
-# Ports choisis par un déploiement pas encore démarré : deux déploiements simultanés (Studio) ne prennent pas le même.
+# Ports chosen by a deployment not started yet: two simultaneous deployments (Studio) do not take the same one.
 _RESERVED: set[int] = set()
 _RESERVED_LOCK = threading.Lock()
 
@@ -81,7 +81,7 @@ def _free_port(preferred: int, reserved: set[int]) -> int:
 
 
 def previous_port(root: Path) -> int | None:
-    """Port du dernier déploiement de CE projet s'il tourne encore : un redéploiement le réutilise."""
+    """Port of THIS project's last deployment if it is still running: a redeployment reuses it."""
     try:
         data = json.loads((root / ".harness" / LAST_DEPLOY).read_text(encoding="utf-8"))
         port = int(str(data.get("url", "")).rstrip("/").rsplit(":", 1)[1])
@@ -91,7 +91,7 @@ def previous_port(root: Path) -> int | None:
     if not docker or data.get("project") != project_name(root):
         return None
     try:
-        running = subprocess.run(  # noqa: S603 - exécutable résolu, arguments fixes
+        running = subprocess.run(  # noqa: S603 - resolved executable, fixed arguments
             [docker, "compose", "-p", project_name(root), "ps", "-q"],
             cwd=root, capture_output=True, text=True, timeout=30, check=False, creationflags=NO_WINDOW,
         )
@@ -101,8 +101,8 @@ def previous_port(root: Path) -> int | None:
 
 
 def project_name(root: Path) -> str:
-    """Nom du projet Compose : « <docker_prefix>-<dossier> » si .harness/config.json définit un préfixe."""
-    # « ael_gestion_frais » → « ael-gestion-frais » : même identifiant que le Studio (app_slug).
+    """Compose project name: "<docker_prefix>-<folder>" if .harness/config.json defines a prefix."""
+    # "ael_gestion_frais" → "ael-gestion-frais": same identifier as the Studio (app_slug).
     slug = "".join(c if c.isalnum() or c == "-" else "-" for c in root.name.lower()).strip("-") or "app"
     return docker_name(slug, load_config(root).get("docker_prefix"))
 
@@ -112,10 +112,10 @@ def compose(
 ) -> int:
     docker = shutil.which("docker")
     if not docker:
-        raise RuntimeError("Docker n'est pas installé.")
+        raise RuntimeError("Docker is not installed.")
     cmd = [docker, "compose", "-p", project_name(root), *args]
     log("$ docker " + " ".join(cmd[1:]))
-    proc = subprocess.Popen(  # noqa: S603 - exécutable résolu, arguments fixes
+    proc = subprocess.Popen(  # noqa: S603 - resolved executable, fixed arguments
         cmd,
         cwd=root,
         stdout=subprocess.PIPE,
@@ -138,11 +138,11 @@ def compose(
 
 
 def fetch(url: str, timeout: float = 5, host: str | None = None) -> tuple[int, bytes, int]:
-    """GET ; `host` force l'en-tête Host (test d'une application à travers le proxy du mode serveur)."""
+    """GET; `host` forces the Host header (testing an application through the server-mode proxy)."""
     start = time.perf_counter()
-    request = urllib.request.Request(url, headers={"Host": host} if host else {})  # noqa: S310 - URL construite ici
+    request = urllib.request.Request(url, headers={"Host": host} if host else {})  # noqa: S310 - URL built here
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as resp:  # noqa: S310 - URL locale construite ici
+        with urllib.request.urlopen(request, timeout=timeout) as resp:  # noqa: S310 - local URL built here
             return resp.status, resp.read(), int((time.perf_counter() - start) * 1000)
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read(), int((time.perf_counter() - start) * 1000)
@@ -177,14 +177,14 @@ def smoke(url: str, host: str | None = None) -> list[Check]:
     def ok_2xx(status: int, _body: bytes) -> str | None:
         return None if 200 <= status < 300 else f"HTTP {status}"
 
-    check("Santé GET /health", "/health", lambda s, b: None if s == 200 and b"ok" in b else f"HTTP {s} {b[:80]!r}")
-    check("Interface GET /", "/", lambda s, b: None if s == 200 and b"<title>" in b else f"HTTP {s}, page sans <title>")
-    raw = check("Contrat GET /openapi.json", "/openapi.json", ok_2xx)
+    check("Health GET /health", "/health", lambda s, b: None if s == 200 and b"ok" in b else f"HTTP {s} {b[:80]!r}")
+    check("Interface GET /", "/", lambda s, b: None if s == 200 and b"<title>" in b else f"HTTP {s}, page without <title>")
+    raw = check("Contract GET /openapi.json", "/openapi.json", ok_2xx)
     try:
         spec = json.loads(raw or b"{}")
     except ValueError:
         spec = {}
-    def answered(status: int, _body: bytes) -> str | None:  # route protégée : refuser sans identité est la bonne réponse
+    def answered(status: int, _body: bytes) -> str | None:  # protected route: refusing without identity is the right answer
         return None if 200 <= status < 300 or status in (401, 403) else f"HTTP {status}"
 
     for path, methods in sorted(spec.get("paths", {}).items()):
@@ -193,7 +193,7 @@ def smoke(url: str, host: str | None = None) -> list[Check]:
             continue
         params = [*(methods.get("parameters") or []), *(get.get("parameters") or [])]
         if any(isinstance(p, dict) and p.get("required") for p in params):
-            continue  # paramètres obligatoires : un appel à nu ne dit rien de la santé de la route
+            continue  # required parameters: a bare call says nothing about the route's health
         check(f"API GET {path}", path, answered)
     return checks
 
@@ -210,26 +210,26 @@ def deploy(root: Path, port: int = 8000, log: Callable[[str], None] = print) -> 
     try:
         report.project = project_name(root)
     except ValueError as exc:
-        report.error = f"{exc} : corrigez la clé docker_prefix de .harness/config.json."
+        report.error = f"{exc}: fix the docker_prefix key in .harness/config.json."
         return report
     if not any((root / name).exists() for name in ("docker-compose.yml", "compose.yaml", "compose.yml")):
-        report.error = "Aucun fichier docker-compose.yml dans le projet."
+        report.error = "No docker-compose.yml file in the project."
         return report
     chosen = previous_port(root) or free_port(port)
     report.url = f"http://127.0.0.1:{chosen}/"
     try:
         up = compose(root, ["up", "-d", "--build", "--wait", "--wait-timeout", "180"], log, {"APP_PORT": str(chosen)})
-        with _RESERVED_LOCK:  # désormais tenu par Docker (ou libre si l'échec l'a relâché)
+        with _RESERVED_LOCK:  # now held by Docker (or free if the failure released it)
             _RESERVED.discard(chosen)
         if up != 0:
-            report.error = "docker compose up a échoué : voir le journal."
+            report.error = "docker compose up failed: see the log."
         elif not wait_healthy(report.url):
-            report.error = "L'application ne répond pas sur /health."
+            report.error = "The application does not answer on /health."
         else:
             report.checks = smoke(report.url)
             report.ok = all(c.ok for c in report.checks)
             if not report.ok:
-                report.error = "Test de fumée en échec : " + ", ".join(c.name for c in report.checks if not c.ok)
+                report.error = "Smoke test failing: " + ", ".join(c.name for c in report.checks if not c.ok)
     except (RuntimeError, OSError) as exc:
         report.error = str(exc)
     report.seconds = round(time.monotonic() - start, 1)
@@ -238,7 +238,7 @@ def deploy(root: Path, port: int = 8000, log: Callable[[str], None] = print) -> 
 
 
 def format_deploy(report: DeployReport) -> str:
-    head = f"Déploiement {'OK' if report.ok else 'EN ÉCHEC'} : {report.url or '-'} (projet {report.project}, {report.seconds} s)"
+    head = f"Deployment {'OK' if report.ok else 'FAILED'}: {report.url or '-'} (project {report.project}, {report.seconds} s)"
     lines = [head]
     for c in report.checks:
         lines.append(f"  {'OK  ' if c.ok else 'FAIL'} {c.name:<36} {c.status or '-':>4} {c.ms:>5} ms {c.detail}")
@@ -251,9 +251,9 @@ def main(argv: list[str] | None = None) -> int:
     utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--port", type=int, default=8000, help="port souhaité (le suivant libre sinon)")
+    parser.add_argument("--port", type=int, default=8000, help="desired port (otherwise the next free one)")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--down", action="store_true", help="arrête et supprime les conteneurs")
+    parser.add_argument("--down", action="store_true", help="stops and removes the containers")
     parser.add_argument("--smoke-only", action="store_true", help="teste seulement --url")
     parser.add_argument("--url", default="http://127.0.0.1:8000/")
     args = parser.parse_args(argv)
@@ -263,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             return compose(root, ["down", "--remove-orphans"], print)
         except (RuntimeError, ValueError) as exc:
-            print(f"Erreur : {exc}", file=sys.stderr)
+            print(f"Error: {exc}", file=sys.stderr)
             return 1
     if args.smoke_only:
         report = DeployReport(False, args.url, project_name(root), 0, checks=smoke(args.url))

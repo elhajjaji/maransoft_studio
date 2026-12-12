@@ -1,4 +1,4 @@
-"""Tests de l'import de documents de cadrage (extract_doc) et du test de fumée de déploiement (deploy)."""
+"""Tests of importing framing documents (extract_doc) and of the deployment smoke test (deploy)."""
 
 from __future__ import annotations
 
@@ -48,9 +48,9 @@ def test_extract_xlsx_renders_each_sheet(tmp_path: Path) -> None:
     path = make_xlsx(tmp_path / "sla.xlsx", {"SLA": [["Priorité", "Heures"], ["P1", 4], ["P2", 24]], "Sites": [["Code"], ["GE-01"]]})
     result = extract_doc.extract(path)
     assert result.status == "ok"
-    assert "## Feuille « SLA »" in result.text
+    assert "## Sheet “SLA”" in result.text
     assert "| P2 | 24 |" in result.text
-    assert "## Feuille « Sites »" in result.text
+    assert "## Sheet “Sites”" in result.text
 
 
 @pytest.mark.parametrize(
@@ -94,7 +94,7 @@ def test_images_and_binaries_are_left_to_the_agent(tmp_path: Path) -> None:
 
 def test_corrupted_office_file_never_raises(tmp_path: Path) -> None:
     broken = tmp_path / "casse.docx"
-    broken.write_bytes(b"PK\x03\x04 pas vraiment un zip")
+    broken.write_bytes(b"PK\x03\x04 not really a zip")
     assert extract_doc.extract(broken).status == "a-lire"
 
 
@@ -120,7 +120,7 @@ def test_cli_stdout_mode(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     assert "Contexte" in capsys.readouterr().out
 
 
-# --------------------------------------------------------------------------- test de fumée
+# --------------------------------------------------------------------------- smoke test
 
 
 class FakeApp(BaseHTTPRequestHandler):
@@ -137,7 +137,7 @@ class FakeApp(BaseHTTPRequestHandler):
                 "/api/planning": {"get": {"parameters": [{"name": "du", "in": "query", "required": True}]}},
             }}).encode()),
             "/api/items": (500, b"boom") if self.broken else (200, b"[]"),
-            "/api/me": (401, b'{"detail":"profil requis"}'),
+            "/api/me": (401, b'{"detail":"profile required"}'),
             "/api/planning": (422, b"{}"),
         }
         status, body = routes.get(self.path, (404, b""))
@@ -165,8 +165,8 @@ def fake_app() -> Iterator[tuple[str, type[FakeApp]]]:
 def test_smoke_checks_health_ui_contract_and_api(fake_app: tuple[str, type[FakeApp]]) -> None:
     url, _ = fake_app
     checks = deploy.smoke(url)
-    # /api/me (401, route protégée) compte comme répondue ; /api/planning (paramètre obligatoire) n'est pas appelée.
-    assert [c.name for c in checks] == ["Santé GET /health", "Interface GET /", "Contrat GET /openapi.json", "API GET /api/items", "API GET /api/me"]
+    # /api/me (401, protected route) counts as answered; /api/planning (required parameter) is not called.
+    assert [c.name for c in checks] == ["Health GET /health", "Interface GET /", "Contract GET /openapi.json", "API GET /api/items", "API GET /api/me"]
     assert all(c.ok for c in checks)
     assert deploy.wait_healthy(url, timeout=5)
 
@@ -192,8 +192,8 @@ def test_free_port_skips_busy_port(fake_app: tuple[str, type[FakeApp]]) -> None:
 def test_previous_port_requires_matching_project(tmp_path: Path) -> None:
     harness = tmp_path / ".harness"
     harness.mkdir()
-    assert deploy.previous_port(tmp_path) is None  # aucun déploiement
+    assert deploy.previous_port(tmp_path) is None  # no deployment
     (harness / "last_deploy.json").write_text('{"url": "http://127.0.0.1:8123/", "project": "autre"}', encoding="utf-8")
-    assert deploy.previous_port(tmp_path) is None  # autre projet
-    (harness / "last_deploy.json").write_text("pas du json", encoding="utf-8")
+    assert deploy.previous_port(tmp_path) is None  # another project
+    (harness / "last_deploy.json").write_text("not json", encoding="utf-8")
     assert deploy.previous_port(tmp_path) is None

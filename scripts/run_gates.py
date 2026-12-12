@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Exécute les quality gates du projet (lint, format, types, tests, docker).
+"""Runs the project's quality gates (lint, format, types, tests, docker).
 
 Usage :
     python run_gates.py [--level fast|standard|full] [--only ruff-lint pytest] [--json] [--root DIR]
 
-Code retour 0 si toutes les gates passent, 1 sinon.
+Exit code 0 if all gates pass, 1 otherwise.
 """
 
 from __future__ import annotations
@@ -24,9 +24,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--level", choices=["fast", "standard", "full"], default="standard",
                         help="fast = lint/format, standard = + types/tests, full = + build Docker")
-    parser.add_argument("--only", nargs="*", help="noms des gates à exécuter")
-    parser.add_argument("--json", action="store_true", help="sortie JSON")
-    parser.add_argument("--root", help="racine du projet (défaut : détectée)")
+    parser.add_argument("--only", nargs="*", help="names of the gates to run")
+    parser.add_argument("--json", action="store_true", help="JSON output")
+    parser.add_argument("--root", help="project root (default: detected)")
     args = parser.parse_args(argv)
 
     report = run_gates(project_root(args.root), args.level, args.only)

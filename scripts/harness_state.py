@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Gère l'état du cycle de développement (.harness/state.json).
+"""Manages the development cycle state (.harness/state.json).
 
 Usage :
-    python harness_state.py init                       # équipe un projet existant
-    python harness_state.py show [--json]              # état courant + prochaine étape
+    python harness_state.py init                       # equips an existing project
+    python harness_state.py show [--json]              # current state + next step
     python harness_state.py set --phase plan [--feature slug] [--note "..."]
 """
 
@@ -23,7 +23,7 @@ from harness_lib import (  # noqa: E402
 
 def cmd_show(root: Path, as_json: bool) -> int:
     if not harness_enabled(root):
-        print(f"Projet non harnaché : {root}\n→ python harness_state.py init  (ou /app-harness:new-app)")
+        print(f"Project without harness: {root}\n→ python harness_state.py init  (or /app-harness:new-app)")
         return 1
     state = load_state(root)
     gates = last_gates(root)
@@ -32,8 +32,8 @@ def cmd_show(root: Path, as_json: bool) -> int:
                           "next": NEXT_STEP.get(state.get("phase"))}, ensure_ascii=False, indent=2))
         return 0
     feature, phase = state.get("feature"), state.get("phase")
-    print(f"Projet        : {root}")
-    print(f"Fonctionnalité: {feature or '—'}")
+    print(f"Project       : {root}")
+    print(f"Feature       : {feature or '—'}")
     print(f"Phase         : {phase or '—'}   ({' → '.join(PHASES)})")
     if feature:
         for kind in ("specs", "plans", "reviews"):
@@ -44,41 +44,41 @@ def cmd_show(root: Path, as_json: bool) -> int:
             text = plan.read_text(encoding="utf-8")
             done, todo = text.count("- [x]"), text.count("- [ ]")
             if done + todo:
-                print(f"  avancement: {done}/{done + todo} étapes du plan")
+                print(f"  progress: {done}/{done + todo} plan steps")
     if gates:
-        status = "OK" if gates.get("ok") else "ÉCHEC"
+        status = "OK" if gates.get("ok") else "FAILED"
         failed = [r["name"] for r in gates.get("results", []) if not r.get("ok")]
-        print(f"Dernières gates ({gates.get('level')}) : {status}" + (f" — {', '.join(failed)}" if failed else ""))
-    print(f"Prochaine étape : {NEXT_STEP.get(phase)}")
+        print(f"Last gates ({gates.get('level')}): {status}" + (f" — {', '.join(failed)}" if failed else ""))
+    print(f"Next step: {NEXT_STEP.get(phase)}")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--root", help="racine du projet (défaut : détectée)")
+    parser.add_argument("--root", help="project root (default: detected)")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("init", help="crée .harness/ dans le projet")
-    p_show = sub.add_parser("show", help="affiche l'état")
+    sub.add_parser("init", help="creates .harness/ in the project")
+    p_show = sub.add_parser("show", help="shows the state")
     p_show.add_argument("--json", action="store_true")
-    p_set = sub.add_parser("set", help="change la phase")
+    p_set = sub.add_parser("set", help="changes the phase")
     p_set.add_argument("--phase", required=True, choices=PHASES)
-    p_set.add_argument("--feature", help="slug de la fonctionnalité (kebab-case)")
+    p_set.add_argument("--feature", help="feature slug (kebab-case)")
     p_set.add_argument("--note")
     args = parser.parse_args(argv)
 
     root = project_root(args.root)
     if args.cmd == "init":
         hdir = init_harness(root)
-        print(f"Harnais initialisé : {hdir}")
-        print(f"Stack détectée : {json.dumps(detect_stack(root), ensure_ascii=False)}")
+        print(f"Harness initialised: {hdir}")
+        print(f"Detected stack: {json.dumps(detect_stack(root), ensure_ascii=False)}")
         return 0
     if args.cmd == "show":
         return cmd_show(root, args.json)
     if not harness_enabled(root):
         init_harness(root)
     state = set_phase(root, args.phase, args.feature, args.note)
-    print(f"Phase = {state['phase']} | fonctionnalité = {state.get('feature')} | ensuite : {NEXT_STEP.get(state['phase'])}")
+    print(f"Phase = {state['phase']} | feature = {state.get('feature')} | next: {NEXT_STEP.get(state['phase'])}")
     return 0
 
 

@@ -1,4 +1,4 @@
-"""Routes du registre de suivi (consommées par l'interface web)."""
+"""Routes of the tracking register (used by the web interface)."""
 
 from typing import Annotated
 
@@ -17,7 +17,7 @@ from {{package_name}}.schemas import (
 )
 from {{package_name}}.services.subjects import SubjectService
 
-router = APIRouter(prefix="/api", tags=["registre"])
+router = APIRouter(prefix="/api", tags=["register"])
 
 
 def get_service(request: Request) -> SubjectService:
@@ -34,7 +34,7 @@ def meta() -> Meta:
     return Meta(categories=list(CATEGORIES), statuses=statuses)
 
 
-@router.get("/sujets")
+@router.get("/subjects")
 def list_subjects(
     service: Service,
     q: Annotated[str | None, Query(max_length=100)] = None,
@@ -43,22 +43,22 @@ def list_subjects(
     return service.search(q=q, category=category)
 
 
-@router.post("/sujets", status_code=status.HTTP_201_CREATED)
+@router.post("/subjects", status_code=status.HTTP_201_CREATED)
 def create_subject(data: SubjectCreate, service: Service) -> Subject:
     return service.create(data)
 
 
-@router.get("/sujets/{subject_id}")
+@router.get("/subjects/{subject_id}")
 def get_subject(subject_id: str, service: Service) -> Subject:
     return service.get(subject_id)
 
 
-@router.patch("/sujets/{subject_id}")
+@router.patch("/subjects/{subject_id}")
 def update_subject(subject_id: str, data: SubjectUpdate, service: Service) -> Subject:
     return service.update(subject_id, data)
 
 
-@router.delete("/sujets/{subject_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/subjects/{subject_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_subject(subject_id: str, service: Service) -> None:
     service.delete(subject_id)
 

@@ -1,25 +1,27 @@
 ---
-description: Analyse un cahier des charges ou tout document de cadrage (PDF, Word, Excel, PowerPoint, e-mail, image…) et en tire exigences, questions et découpage
-argument-hint: "[fichiers ou dossier ; défaut : .harness/specs/sources/]"
+description: Analyses a specification or any scoping document (PDF, Word, Excel, PowerPoint, email, image…) and derives requirements, questions and a breakdown
+argument-hint: "[files or folder; default: .harness/specs/sources/]"
 allowed-tools: Bash, Read, Write, Glob, Grep, AskUserQuestion, Agent
 ---
 
-# Analyse des documents de cadrage
+# Analysing the scoping documents
 
-Documents : $ARGUMENTS
+Documents: $ARGUMENTS
 
-1. **Importer** : si des fichiers ou un dossier sont fournis, importe-les (copie, extraction Markdown, index) :
-   `python "${CLAUDE_PLUGIN_ROOT}/scripts/extract_doc.py" <fichiers…> --root .`
-   Sans argument, utilise ce qui est déjà dans `.harness/specs/sources/` (par exemple déposé via le Studio).
-   Lis aussi la **description de l'application** écrite dans UnFabric Studio, si elle existe :
-   `.harness/specs/besoin.md` (version en cours) et `.harness/specs/besoin-historique.md` (versions précédentes, contexte).
-   Ni description ni document : demande-les, ou propose `/app-harness:spec <description>`.
-2. **Analyser** : délègue à l'agent `requirements-analyst` en lui donnant la description (si présente), la liste des
-   documents et l'état de chacun (lu dans `INDEX.md`). Il écrit `.harness/specs/analyse-cdc.md`.
-3. **Contrôler** toi-même : chaque exigence a une source ; les annexes (tableaux, grilles) sont reprises ;
-   aucune exigence « Must » n'est absente du découpage.
-4. **Questions ouvertes** : si des questions changent le périmètre ou une règle métier, pose les plus importantes
-   (3 au maximum, groupées). Les autres gardent leur hypothèse par défaut ; reporte les réponses dans l'analyse.
-5. **Phase** : `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" set --phase spec --note "analyse du CDC"`.
-6. **Restituer** : synthèse, exigences par priorité, questions, découpage proposé. Suite :
-   `/app-harness:spec <slug de la première fonctionnalité>` ; la spec reprend les EX concernés.
+1. **Import**: if files or a folder are given, import them (copy, Markdown extraction, index):
+   `python "${CLAUDE_PLUGIN_ROOT}/scripts/extract_doc.py" <files…> --root .`
+   Without an argument, use what is already in `.harness/specs/sources/` (for example uploaded through the Studio).
+   Also read the **application description** written in MaranSoft Studio, if it exists:
+   `.harness/specs/besoin.md` (current version) and `.harness/specs/besoin-historique.md` (previous versions, context).
+   No description and no document: ask for them, or suggest `/app-harness:spec <description>`.
+2. **Analyse**: delegate to the `requirements-analyst` agent, giving it the description (if any), the list of
+   documents and the status of each one (read from `INDEX.md`). It writes `.harness/specs/analyse-cdc.md`.
+3. **Check** it yourself: each requirement has a source; the appendices (tables, grids) are covered;
+   no "Must" requirement is missing from the breakdown.
+4. **Open questions**: if questions change the scope or a business rule, ask the most important ones
+   (3 at most, grouped). The others keep their default assumption; record the answers in the analysis.
+5. **Phase**: `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" set --phase spec --note "requirements analysis"`.
+6. **Report**: summary, requirements per priority, questions, proposed breakdown. Next step:
+   `/app-harness:spec <slug of the first feature>`; the spec reuses the relevant EX.
+
+Answer in the user's language; the documents produced follow the language of the description.

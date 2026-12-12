@@ -1,7 +1,7 @@
-"""Bibliothèque partagée du harnais app-harness (stdlib uniquement).
+"""Shared library of the app-harness harness (stdlib only).
 
-Fournit : localisation du projet, état du cycle de dev, détection de stack
-et définition des « quality gates ».
+Provides: project location, dev cycle state, stack detection
+and the definition of the quality gates.
 """
 
 from __future__ import annotations
@@ -24,13 +24,13 @@ LAST_GATES_FILE = "last_gates.json"
 PHASES = ["spec", "plan", "implement", "review", "ship", "done"]
 
 NEXT_STEP = {
-    None: "/app-harness:spec <description de la fonctionnalité>",
-    "spec": "faire valider la spec, puis /app-harness:plan",
-    "plan": "faire valider le plan, puis /app-harness:implement",
+    None: "/app-harness:spec <feature description>",
+    "spec": "get the spec approved, then /app-harness:plan",
+    "plan": "get the plan approved, then /app-harness:implement",
     "implement": "/app-harness:review",
-    "review": "corriger les points bloquants, puis /app-harness:ship",
-    "ship": "/app-harness:ship (finaliser le commit)",
-    "done": "/app-harness:spec <prochaine fonctionnalité>",
+    "review": "fix the blocking points, then /app-harness:ship",
+    "ship": "/app-harness:ship (finalise the commit)",
+    "done": "/app-harness:spec <next feature>",
 }
 
 DEFAULT_CONFIG = {"stop_gate": True, "stop_gate_level": "standard", "secret_guard": True, "gates": []}
@@ -43,10 +43,10 @@ IGNORED_DIRS = {
 
 
 # --------------------------------------------------------------------------- #
-# Projet et fichiers d'état
+# Project and state files
 # --------------------------------------------------------------------------- #
 def project_root(start: str | os.PathLike | None = None) -> Path:
-    """Remonte depuis `start` jusqu'au dossier contenant .harness ou .git."""
+    """Walks up from `start` to the folder containing .harness or .git."""
     here = Path(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
     for candidate in (here, *here.parents):
         if (candidate / HARNESS_DIR).is_dir() or (candidate / ".git").exists():
@@ -81,17 +81,17 @@ _DOCKER_PREFIX = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,18}[a-z0-9])?$")
 
 
 def normalize_docker_prefix(prefix: str | None) -> str:
-    """Préfixe des noms Docker (projet Compose, conteneurs, image) : vide ou 1 à 20 caractères a-z, 0-9, tiret."""
+    """Prefix of Docker names (Compose project, containers, image): empty or 1 to 20 characters a-z, 0-9, hyphen."""
     value = (prefix or "").strip().lower().strip("-")
     if value and not _DOCKER_PREFIX.match(value):
         raise ValueError(
-            f"préfixe Docker invalide : {prefix!r} (lettres minuscules, chiffres et tirets, 20 caractères au maximum)"
+            f"invalid Docker prefix: {prefix!r} (lowercase letters, digits and hyphens, 20 characters at most)"
         )
     return value
 
 
 def docker_name(slug: str, prefix: str | None) -> str:
-    """Nom Docker d'une application : « <préfixe>-<slug> », sans doubler un préfixe déjà présent."""
+    """Docker name of an application: "<prefix>-<slug>", without doubling a prefix already present."""
     value = normalize_docker_prefix(prefix)
     if not value or slug == value or slug.startswith(value + "-"):
         return slug
@@ -108,7 +108,7 @@ def save_state(root: Path, state: dict) -> None:
 
 
 def init_harness(root: Path, config: dict | None = None) -> Path:
-    """Crée .harness/ (config, état, dossiers specs/plans/reviews) sans écraser l'existant."""
+    """Creates .harness/ (config, state, specs/plans/reviews folders) without overwriting what exists."""
     hdir = root / HARNESS_DIR
     for sub in ("specs", "plans", "reviews"):
         (hdir / sub).mkdir(parents=True, exist_ok=True)
@@ -127,7 +127,7 @@ def init_harness(root: Path, config: dict | None = None) -> Path:
 
 def set_phase(root: Path, phase: str, feature: str | None = None, note: str | None = None) -> dict:
     if phase not in PHASES:
-        raise ValueError(f"phase inconnue '{phase}', attendu : {', '.join(PHASES)}")
+        raise ValueError(f"unknown phase '{phase}', expected: {', '.join(PHASES)}")
     state = load_state(root)
     if feature:
         state["feature"] = feature
@@ -142,10 +142,10 @@ def set_phase(root: Path, phase: str, feature: str | None = None, note: str | No
 
 
 # --------------------------------------------------------------------------- #
-# Détection de stack
+# Stack detection
 # --------------------------------------------------------------------------- #
 def detect_stack(root: Path) -> dict:
-    """Retourne les technologies présentes à la racine du projet."""
+    """Returns the technologies present at the project root."""
     def has(*names: str) -> bool:
         return any((root / n).exists() for n in names)
 
@@ -251,7 +251,7 @@ def default_gates(root: Path) -> list[Gate]:
 
 
 def configured_gates(root: Path) -> list[Gate]:
-    """Gates définies dans .harness/config.json, sinon détection automatique."""
+    """Gates defined in .harness/config.json, otherwise automatic detection."""
     cfg = load_config(root).get("gates")
     if not cfg:
         return default_gates(root)
@@ -271,7 +271,7 @@ def run_gates(root: Path, level: str = "standard", only: list[str] | None = None
             continue
         exe = shutil.which(gate.cmd[0])
         if exe is None:
-            results.append(GateResult(gate.name, " ".join(gate.cmd), True, 0.0, f"'{gate.cmd[0]}' introuvable : gate ignorée", skipped=True))
+            results.append(GateResult(gate.name, " ".join(gate.cmd), True, 0.0, f"'{gate.cmd[0]}' not found: gate skipped", skipped=True))
             continue
         start = time.time()
         try:
@@ -281,10 +281,10 @@ def run_gates(root: Path, level: str = "standard", only: list[str] | None = None
             )
             ok, out = proc.returncode == 0, (proc.stdout + proc.stderr).strip()
         except subprocess.TimeoutExpired:
-            ok, out = False, f"timeout après {gate.timeout}s"
+            ok, out = False, f"timeout after {gate.timeout}s"
         skipped = False
         if not ok and gate.cmd[0] == "docker" and any(m in out for m in DOCKER_DOWN_MARKERS):
-            ok, skipped, out = True, True, "daemon Docker indisponible : gate ignorée (démarre Docker pour la vérifier)"
+            ok, skipped, out = True, True, "Docker daemon unavailable: gate skipped (start Docker to check it)"
         results.append(GateResult(gate.name, " ".join(gate.cmd), ok, round(time.time() - start, 1), out[-4000:], skipped))
     report = GatesReport(all(r.ok for r in results), level, time.time(), results)
     if harness_enabled(root):
@@ -310,8 +310,8 @@ def newest_source_mtime(root: Path) -> float:
 
 def format_report(report: GatesReport) -> str:
     if not report.results:
-        return "Aucune quality gate détectée : définis-les dans .harness/config.json (clé \"gates\")."
-    lines = [f"Quality gates ({report.level}) : {'OK' if report.ok else 'ÉCHEC'}"]
+        return "No quality gate detected: define them in .harness/config.json (\"gates\" key)."
+    lines = [f"Quality gates ({report.level}): {'OK' if report.ok else 'FAILED'}"]
     for r in report.results:
         mark = "SKIP" if r.skipped else ("OK  " if r.ok else "FAIL")
         lines.append(f"  [{mark}] {r.name:<16} {r.seconds:>6.1f}s  {r.cmd}")
@@ -319,12 +319,12 @@ def format_report(report: GatesReport) -> str:
         if not r.ok:
             lines.append(f"\n--- {r.name} ---\n{r.output}")
         elif r.skipped:
-            lines.append(f"  (SKIP {r.name} : {r.output})")
+            lines.append(f"  (SKIP {r.name}: {r.output})")
     return "\n".join(lines)
 
 
 def utf8_stdio() -> None:
-    """Évite les UnicodeEncodeError sur les consoles Windows (cp1252)."""
+    """Avoids UnicodeEncodeError on Windows consoles (cp1252)."""
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")

@@ -1,35 +1,35 @@
 ---
-description: Crée une nouvelle application (Python/FastAPI + Docker par défaut) et l'équipe du harnais
-argument-hint: <nom de l'application> [type ou description courte]
+description: Creates a new application (Python/FastAPI + Docker by default) and equips it with the harness
+argument-hint: <application name> [type or short description]
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion, Agent
 ---
 
-# Nouvelle application
+# New application
 
-Demande : $ARGUMENTS
+Request: $ARGUMENTS
 
-Scripts du harnais : `${CLAUDE_PLUGIN_ROOT}/scripts` (s'il n'est pas résolu, utilise le chemin annoncé par `[app-harness]` en début de session).
+Harness scripts: `${CLAUDE_PLUGIN_ROOT}/scripts` (if it is not resolved, use the path announced by `[app-harness]` at the start of the session).
 
-## 1. Cadrer
-- Si l'utilisateur préfère une interface graphique (ou ne sait pas par où commencer), propose `/app-harness:studio` : même résultat, via un assistant en 4 étapes dans le navigateur.
-- Si le nom manque, ou si le type d'application n'est pas clair, pose **une seule** question groupée (AskUserQuestion) : nom, type (API web, worker/batch, CLI, front + API), base de données (aucune, PostgreSQL, SQLite), dossier cible.
-- Liste les templates : `python "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.py" --list`.
+## 1. Scope
+- If the user prefers a graphical interface (or does not know where to start), suggest `/app-harness:studio`: same result, through a 4-step wizard in the browser.
+- If the name is missing, or the type of application is unclear, ask **a single** grouped question (AskUserQuestion): name, type (web API, worker/batch, CLI, front end + API), database (none, PostgreSQL, SQLite), target folder.
+- List the templates: `python "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.py" --list`.
 
-## 2. Générer
-- **Application web Python** (cas par défaut) : API FastAPI + interface interactive au visuel du design system UnFabric, avec sélecteur de thème ; voir le skill `ui-design-system`.
-  `python "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.py" "<nom>" --template python-api --dest "<dossier>"`
-  (ajoute `--docker-prefix <préfixe>` si l'utilisateur en demande un, ex. `hgs` : noms Docker `hgs-<slug>`)
-- **Autre stack, sans template** : crée la structure à la main en suivant le skill `project-conventions` (même niveau d'exigence : lint, types, tests, Dockerfile multi-stage non root, CI), puis exécute `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" --root "<dossier>" init` et renseigne les commandes de vérification dans `.harness/config.json` (clé `gates`).
+## 2. Generate
+- **Python web application** (default case): FastAPI API + interactive interface in the UnFabric design system look, with a theme selector; see the `ui-design-system` skill.
+  `python "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.py" "<name>" --template python-api --dest "<folder>"`
+  (add `--docker-prefix <prefix>` if the user asks for one, e.g. `hgs`: Docker names `hgs-<slug>`)
+- **Other stack, without a template**: create the structure by hand following the `project-conventions` skill (same level of rigour: lint, types, tests, multi-stage non-root Dockerfile, CI), then run `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" --root "<folder>" init` and fill in the check commands in `.harness/config.json` (`gates` key).
 
-## 3. Installer et vérifier
-Dans le dossier créé :
-1. `git init` (si ce n'est pas déjà un dépôt) ;
-2. `uv lock && uv sync` (projet Python) ;
-3. `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level standard` : tout doit être vert. Corrige sinon ;
-4. si Docker tourne : `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level full --only docker-build`.
+## 3. Install and check
+In the created folder:
+1. `git init` (if it is not already a repository);
+2. `uv lock && uv sync` (Python project);
+3. `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level standard`: everything must be green. Fix otherwise;
+4. if Docker is running: `python "${CLAUDE_PLUGIN_ROOT}/scripts/run_gates.py" --level full --only docker-build`.
 
-## 4. Compléments demandés
-Pour une base de données, un cache ou un reverse proxy, délègue à l'agent `devops-engineer` (services docker-compose, healthchecks, volumes, variables documentées dans le README) et à `planner` si une couche d'accès aux données est nécessaire (SQLAlchemy 2 + Alembic par défaut).
+## 4. Requested additions
+For a database, a cache or a reverse proxy, delegate to the `devops-engineer` agent (docker-compose services, healthchecks, volumes, variables documented in the README) and to `planner` if a data-access layer is needed (SQLAlchemy 2 + Alembic by default).
 
-## 5. Restituer
-Si un navigateur est pilotable, lance l'app (`uv run uvicorn <package>.main:app`) et contrôle la page d'accueil en thème clair et sombre. Résume en quelques lignes : dossier, stack, résultat des gates, URL et commandes pour lancer l'app, et la suite : `/app-harness:spec <première fonctionnalité>`. Ne commite rien sans accord explicite.
+## 5. Report
+If a browser can be driven, start the app (`uv run uvicorn <package>.main:app`) and check the home page in light and dark theme. Summarise in a few lines: folder, stack, gate results, URL and commands to start the app, and the next step: `/app-harness:spec <first feature>`. Commit nothing without explicit agreement.

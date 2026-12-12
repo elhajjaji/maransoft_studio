@@ -1,4 +1,4 @@
-"""Export d'une application : image(s) Docker et scripts de déploiement (registre, Docker Compose, Kubernetes)."""
+"""Application export: Docker image(s) and deployment scripts (registry, Docker Compose, Kubernetes)."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def make_app(tmp_path: Path) -> dict[str, Any]:
     root.mkdir()
     (root / "pyproject.toml").write_text('[project]\nname = "ael-gestion-frais"\nversion = "1.4.0"\n', encoding="utf-8")
     (root / "docker-compose.yml").write_text("name: hgs-frais\n", encoding="utf-8")
-    return {"id": "a" * 12, "name": "Gestion des frais", "slug": "ael-gestion-frais", "path": str(root)}
+    return {"id": "a" * 12, "name": "Expense management", "slug": "ael-gestion-frais", "path": str(root)}
 
 
 def test_export_writes_images_scripts_compose_env_and_kube(tmp_path: Path) -> None:
@@ -61,13 +61,13 @@ def test_export_writes_images_scripts_compose_env_and_kube(tmp_path: Path) -> No
     push = (result.folder / "push.sh").read_text(encoding="utf-8")
     assert 'TARGET="${REGISTRY%/}/ael-gestion-frais:$VERSION"' in push and "1.4.0" in push and "docker push" in push
     ps1 = (result.folder / "push.ps1").read_bytes()
-    assert ps1.startswith(b"\xef\xbb\xbf") and b"\r\n" in ps1  # PowerShell 5 : BOM UTF-8, fins de ligne Windows
-    assert "Changez APP_ADMIN_PASSWORD" in (result.folder / "deploy-kube.sh").read_text(encoding="utf-8")
+    assert ps1.startswith(b"\xef\xbb\xbf") and b"\r\n" in ps1  # PowerShell 5: UTF-8 BOM, Windows line endings
+    assert "Change APP_ADMIN_PASSWORD" in (result.folder / "deploy-kube.sh").read_text(encoding="utf-8")
 
     assert result.archive and result.archive.is_file()
     with zipfile.ZipFile(result.archive) as zf:
         entry = zf.getinfo(f"{result.folder.name}/push.sh")
-        assert entry.external_attr >> 16 == 0o100755  # exécutable après décompression sous Linux
+        assert entry.external_attr >> 16 == 0o100755  # executable after unzipping on Linux
         assert f"{result.folder.name}/docker/.env" in zf.namelist()
 
 
@@ -78,7 +78,7 @@ def test_export_without_image_skips_docker_save(tmp_path: Path) -> None:
     )
     assert not any(c[:2] == ["docker", "save"] for c in calls)
     assert not (result.folder / "image").exists()
-    assert "Image non incluse" in (result.folder / "README.md").read_text(encoding="utf-8")
+    assert "Image not included" in (result.folder / "README.md").read_text(encoding="utf-8")
 
 
 def test_yaml_quotes_ambiguous_values() -> None:
@@ -91,20 +91,20 @@ def test_export_settings_fill_the_scripts(tmp_path: Path) -> None:
     values = {
         "export": {"registry": "", "host_port": "9090", "admin_login": "gestion", "replicas": "2", "memory_limit": "1Gi",
                    "namespace": "", "tls_certificate": "apps-tls", "include_image": False},
-        "jfrog": {"registry": "jfrog.exemple.ch", "repository": "di-docker"},
-        "kube": {"namespace": "di-apps", "domain": "apps.exemple.ch", "image_auth": "jfrog-pull"},
+        "jfrog": {"registry": "jfrog.example.com", "repository": "di-docker"},
+        "kube": {"namespace": "di-apps", "domain": "apps.example.com", "image_auth": "jfrog-pull"},
     }
     cfg = export.ExportConfig.from_settings(values)
-    assert cfg.registry == "jfrog.exemple.ch/di-docker" and cfg.namespace == "di-apps" and cfg.image_auth == "jfrog-pull"
+    assert cfg.registry == "jfrog.example.com/di-docker" and cfg.namespace == "di-apps" and cfg.image_auth == "jfrog-pull"
     result = export.export_app(make_app(tmp_path), "hgs-frais", tmp_path / "out", lambda _l: None, run=fake_docker([]), config=cfg)
-    assert not result.included  # réglage « Inclure l'image » désactivé
+    assert not result.included  # "Include the image" setting disabled
     read = lambda rel: (result.folder / rel).read_text(encoding="utf-8-sig")  # noqa: E731
-    assert 'REGISTRY="${1:-jfrog.exemple.ch/di-docker}"' in read("push.sh")
-    assert '[string]$Registry = "jfrog.exemple.ch/di-docker"' in read("push.ps1")
+    assert 'REGISTRY="${1:-jfrog.example.com/di-docker}"' in read("push.sh")
+    assert '[string]$Registry = "jfrog.example.com/di-docker"' in read("push.ps1")
     assert "APP_PORT=9090" in read("docker/.env") and "APP_ADMIN_LOGIN=gestion" in read("docker/.env")
     assert "${APP_PORT:-9090}:8000" in read("docker/docker-compose.yml")
     kube_yaml = read("kube/app.yaml")
     assert "replicas: 2" in kube_yaml and 'memory: "1Gi"' in kube_yaml and "name: jfrog-pull" in kube_yaml
     assert "secretName: apps-tls" in kube_yaml
     assert 'NAMESPACE="${1:-di-apps}"' in read("deploy-kube.sh") and "https://" in read("deploy-kube.sh")
-    assert '[string]$Domain = "apps.exemple.ch"' in read("deploy-kube.ps1")
+    assert '[string]$Domain = "apps.example.com"' in read("deploy-kube.ps1")

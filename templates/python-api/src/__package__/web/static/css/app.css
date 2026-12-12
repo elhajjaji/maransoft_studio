@@ -1,4 +1,4 @@
-/* Composants du design system UnFabric. Couleurs et polices : tokens.css. */
+/* UnFabric design system components. Colours and fonts: tokens.css. */
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { scroll-padding-top: 96px; }
@@ -21,7 +21,7 @@ kbd {
 .stack { display: grid; gap: clamp(36px, 4.5vw, 64px); }
 h2 { font-size: 24px; line-height: 1.15; letter-spacing: -.01em; margin: 0 0 16px; }
 
-/* ---------- Bandeau ---------- */
+/* ---------- Banner ---------- */
 .hero { background: var(--hdr); color: #fff; position: relative; overflow: hidden; transition: background-color .3s; }
 .hero::after, .hero::before { content: ""; position: absolute; border-radius: 50%; transition: background-color .3s; }
 .hero::after { right: -60px; top: -80px; width: 340px; height: 340px; background: var(--deco-1); opacity: .9; }
@@ -45,7 +45,7 @@ h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02e
 .fig span { font-size: 14px; color: rgb(255 255 255 / .85); }
 .fig.bump b { animation: bump .45s ease-out; }
 
-/* ---------- Sélecteur de thème ---------- */
+/* ---------- Theme picker ---------- */
 .theme {
   display: flex; align-items: center; gap: 8px; background: rgb(0 0 0 / .2);
   border-radius: 999px; padding: 4px; backdrop-filter: blur(4px);
@@ -66,7 +66,7 @@ h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02e
 .swatch[aria-checked="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--hdr), 0 0 0 4px #fff; }
 .theme :focus-visible { outline-color: #fff; }
 
-/* ---------- Barre de filtres ---------- */
+/* ---------- Filter bar ---------- */
 .bar {
   position: sticky; top: 0; z-index: 5; padding-block: 12px;
   background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
@@ -94,7 +94,7 @@ h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02e
 }
 .tab i { font-style: normal; opacity: .6; margin-left: 4px; }
 
-/* ---------- Boutons ---------- */
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; gap: 8px; font-size: 15px; padding: 9px 16px;
   border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
@@ -116,7 +116,7 @@ h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02e
 .link { border: 0; background: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .link:hover { color: var(--brick); }
 
-/* ---------- À la une ---------- */
+/* ---------- Featured ---------- */
 .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .sec-head h2 { margin: 0; }
 .feat-nav { display: flex; align-items: center; gap: 10px; }
@@ -156,7 +156,7 @@ h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02e
 .fbody p { margin: 0; color: var(--mu); }
 .btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* Cycle de vie : chaque étape est un bouton. */
+/* Lifecycle: each step is a button. */
 .life { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; font-size: 13px; }
 .life button {
   border: 0; border-top: 6px solid var(--line); border-radius: 3px 3px 0 0; background: none;
@@ -166,7 +166,7 @@ h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02e
 .life .done { border-top-color: var(--green); color: var(--ink); }
 .life .now { border-top-color: var(--brick); color: var(--brick); font-weight: 700; cursor: default; }
 
-/* ---------- Registre ---------- */
+/* ---------- Register ---------- */
 .reg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .col {
   background: color-mix(in srgb, var(--c) 7%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line));
@@ -188,17 +188,17 @@ h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.02e
 .row:hover strong { color: var(--c); }
 .row small { display: flex; gap: 6px 10px; flex-wrap: wrap; color: var(--mu); font-size: 13px; margin-top: 4px; }
 .pill { border-radius: 999px; padding: 0 8px; background: var(--soft); color: var(--ink); }
-.pill.proposition { background: var(--brick); color: var(--on-accent); }
-.pill.en-revue { background: var(--prus); color: var(--on-accent); }
-.pill.valide { background: var(--green); color: var(--on-accent); }
-.pill.archive { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--mu); }
+.pill.proposed { background: var(--brick); color: var(--on-accent); }
+.pill.in-review { background: var(--prus); color: var(--on-accent); }
+.pill.approved { background: var(--green); color: var(--on-accent); }
+.pill.archived { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--mu); }
 .empty {
   border: 1.5px dashed color-mix(in srgb, var(--c) 50%, var(--line)); border-radius: 8px;
   padding: 14px; font-size: 14px; color: var(--mu); margin-top: auto;
 }
 .none { padding: 28px; text-align: center; color: var(--mu); background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; }
 
-/* ---------- Journal et aide ---------- */
+/* ---------- Log and help ---------- */
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
 .tl { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line); }
 .tl li { position: relative; padding: 0 0 18px 22px; animation: rise .3s ease-out both; }
@@ -214,7 +214,7 @@ details ol { margin: 10px 0 0; padding-left: 20px; font-size: 15px; display: gri
 footer { color: var(--mu); font-size: 14px; }
 footer .sig b { color: var(--ink); }
 
-/* ---------- Fiche (dialogue) ---------- */
+/* ---------- Record (dialog) ---------- */
 dialog {
   border: 0; padding: 0; width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
   border-radius: 12px; background: var(--panel); color: var(--ink); border-top: 6px solid var(--c, var(--brick));

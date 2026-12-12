@@ -1,4 +1,4 @@
-"""Contrats d'entrée et de sortie de l'API du registre."""
+"""Input and output contracts of the register API."""
 
 from datetime import datetime
 from enum import StrEnum
@@ -8,21 +8,21 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 
 class Status(StrEnum):
-    """Étapes du cycle de vie d'un sujet, dans l'ordre."""
+    """Lifecycle steps of a topic, in order."""
 
-    BROUILLON = "brouillon"
-    PROPOSITION = "proposition"
-    EN_REVUE = "en-revue"
-    VALIDE = "valide"
-    ARCHIVE = "archive"
+    DRAFT = "draft"
+    PROPOSED = "proposed"
+    IN_REVIEW = "in-review"
+    APPROVED = "approved"
+    ARCHIVED = "archived"
 
 
 STATUS_LABELS: dict[Status, str] = {
-    Status.BROUILLON: "Brouillon",
-    Status.PROPOSITION: "Proposition",
-    Status.EN_REVUE: "En revue",
-    Status.VALIDE: "Validé",
-    Status.ARCHIVE: "Archivé",
+    Status.DRAFT: "Draft",
+    Status.PROPOSED: "Proposed",
+    Status.IN_REVIEW: "In review",
+    Status.APPROVED: "Approved",
+    Status.ARCHIVED: "Archived",
 }
 
 
@@ -36,24 +36,24 @@ class Category(BaseModel):
 
 CATEGORIES: tuple[Category, ...] = (
     Category(
-        slug="projets",
-        label="Projets",
-        description="Projets applicatifs et chantiers en cours.",
+        slug="projects",
+        label="Projects",
+        description="Application projects and ongoing work.",
     ),
     Category(
-        slug="demandes",
-        label="Demandes",
-        description="Besoins exprimés par les métiers, en attente d'arbitrage.",
+        slug="requests",
+        label="Requests",
+        description="Needs expressed by the business, awaiting a decision.",
     ),
     Category(
-        slug="ateliers",
-        label="Ateliers",
-        description="Supports et comptes rendus d'ateliers.",
+        slug="workshops",
+        label="Workshops",
+        description="Workshop materials and minutes.",
     ),
     Category(
-        slug="plateformes",
-        label="Plateformes",
-        description="Plateformes en service : inventaire, cycle de vie, risques.",
+        slug="platforms",
+        label="Platforms",
+        description="Platforms in service: inventory, lifecycle, risks.",
     ),
 )
 CATEGORY_SLUGS = frozenset(c.slug for c in CATEGORIES)
@@ -68,7 +68,7 @@ Tags = Annotated[list[Tag], Field(max_length=8)]
 def check_category(value: str) -> str:
     if value not in CATEGORY_SLUGS:
         expected = ", ".join(sorted(CATEGORY_SLUGS))
-        msg = f"catégorie inconnue, valeurs possibles : {expected}"
+        msg = f"unknown category, possible values: {expected}"
         raise ValueError(msg)
     return value
 
@@ -81,7 +81,7 @@ class SubjectCreate(BaseModel):
     summary: Summary = ""
     tags: Tags = Field(default_factory=list)
     version: Version = "v0.1"
-    status: Status = Status.BROUILLON
+    status: Status = Status.DRAFT
 
     @field_validator("category")
     @classmethod

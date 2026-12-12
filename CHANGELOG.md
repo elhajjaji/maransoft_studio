@@ -1,0 +1,26 @@
+# Changelog
+
+## 1.0.0 (2026-12-12): first stable version
+
+MaranSoft Studio: describe an application in your own words; agents write it, build it and test it, and the
+Studio deploys it.
+
+### Studio
+- Modern interface with a collapsible menu, MaranSoft Studio branding and a redesigned home page.
+- Interface in nine languages: English, French, Arabic (right to left), Spanish, Italian, Portuguese, Russian,
+  Hindi and Chinese. Code base and documentation in English (Apache 2.0 licence).
+- Application names in any script (Arabic, Cyrillic, Devanagari, Chinese…): stable technical name.
+- Docker deployment picks a free port even when another container publishes the default one.
+- Description editor shapes every script correctly (Arabic letters joined).
+
+### Help
+- New demo video, filmed in the nine interface languages, with a male voice and subtitles in each language
+  (fully vowelled Arabic). Voice and subtitles follow the interface language and can be changed under the video;
+  chapters and full transcript are translated.
+
+### Claude Code (Writer and Developer agents)
+- Workstation: the "Claude Code" row of the Workstation card shows the real sign-in state and opens a dialog to
+  install Claude Code or sign in (Claude subscription or Anthropic Console), in the browser.
+- Server: `python deploy/unfabric.py up` signs the Studio container's Claude Code in, in the browser
+  (`unfabric.py claude login` to do it again). When the sign-in expires, the Studio asks its administrators to sign
+  in again, in the browser. An Anthropic API key in `deploy/secrets/anthropic-api-key` still replaces the sign-in.

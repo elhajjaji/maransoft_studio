@@ -1,4 +1,4 @@
-/* UnFabric Studio.
+/* MaranSoft Studio.
    Accueil, applications, administration et aide dans une barre latérale ; création et fiche d'une application
    dans un atelier plein écran (une seule application à l'écran) ; sablier et journaux des agents. */
 import { ACCENTS, initThemePicker } from "/shared/theme.js";
@@ -100,7 +100,7 @@ const AGENTS = {
   publish: ["Publieur JFrog", "#7fd1c7"],
   kube: ["Pilote Kubernetes", "#b39dff"],
 };
-const agentOf = (key) => AGENTS[key] ?? ["UnFabric Studio", "#a8a29a"];
+const agentOf = (key) => AGENTS[key] ?? ["MaranSoft Studio", "#a8a29a"];
 
 const KIND_COLOR = { pdf: "#c4503a", docx: "#1666d8", doc: "#1666d8", xlsx: "#0f9d58", xls: "#0f9d58", pptx: "#d65f45", image: "#6b46c1" };
 const STATUS_ICON = { ok: "✓", warn: "!", fail: "✕", skip: "–" };
@@ -1292,6 +1292,47 @@ $("brief").addEventListener("input", () => {
 });
 mdToggle($("brief"), $("brief-preview"), $("brief-write"), $("brief-show"));
 
+/* ---------- accueil : l'idée s'écrit directement, puis l'assistant s'ouvre avec la description remplie ---------- */
+
+function startFromIdea(text, name = "") {
+  if (text.trim() && !state.job) {
+    $("brief").value = text.trim();
+    $("brief").dispatchEvent(new Event("input"));
+    if (name && !$("name").value.trim()) {
+      $("name").value = name;
+      $("name").dispatchEvent(new Event("input"));
+    }
+  }
+  location.hash = "#/nouvelle";
+}
+$("ask").addEventListener("submit", (event) => {
+  event.preventDefault();
+  startFromIdea($("ask-text").value, $("ask-text").dataset.name);
+  $("ask-text").value = "";
+  delete $("ask-text").dataset.name;
+});
+$("ask-text").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) $("ask").requestSubmit();
+});
+for (const idea of document.querySelectorAll(".fs-idea")) {
+  idea.addEventListener("click", () => {
+    $("ask-text").value = idea.dataset.idea;
+    $("ask-text").dataset.name = idea.dataset.name;
+    $("ask-text").focus();
+    $("ask-text").setSelectionRange($("ask-text").value.length, $("ask-text").value.length);
+  });
+}
+$("ask-text").addEventListener("input", () => delete $("ask-text").dataset.name);
+
+function renderGreeting() {
+  const now = new Date();
+  const hour = now.getHours();
+  const first = (state.env?.user?.name ?? "").trim().split(/\s+/)[0];
+  $("home-title").textContent = `${hour >= 18 || hour < 5 ? "Bonsoir" : "Bonjour"}${first ? ` ${first}` : ""}`;
+  const day = now.toLocaleDateString("fr-CH", { weekday: "long", day: "numeric", month: "long" });
+  $("home-date").textContent = day.charAt(0).toUpperCase() + day.slice(1);
+}
+
 /* ---------- applications : actions ---------- */
 
 function actionButton(label, busyLabel, onRun, attrs = {}) {
@@ -2118,13 +2159,38 @@ function renderEnv() {
 function renderFigs() {
   const t = state.env?.tools;
   const ready = t ? [true, t.uv.ok, t.git.ok, t.docker.ok && t.docker.running].filter(Boolean).length : "…";
+  renderGreeting();
+  const online = state.apps.filter((a) => a.url).length;
+  const tasks = runningTasks().length;
   const figs = [
-    [state.apps.length, state.apps.length > 1 ? "applications" : "application", ""],
-    [state.apps.filter((a) => a.url).length, "en ligne", "ok"],
-    serverMode() ? [state.apps.filter(isMine).length, "créées par vous", ""] : [`${ready}/4`, "outils prêts", ""],
-    [runningTasks().length, "tâches en cours", runningTasks().length ? "run" : ""],
+    [state.apps.length, state.apps.length > 1 ? "applications" : "application", "c-blue", ICONS.apps, "#/apps"],
+    [online, "en ligne", online ? "c-green ok" : "c-green", ICONS.online, "#/apps"],
+    serverMode() ? [state.apps.filter(isMine).length, "créées par vous", "c-violet", ICONS.user, "#/apps"] : [`${ready}/4`, "outils prêts", "c-violet", ICONS.tools, "#/espace"],
+    [tasks, "tâches en cours", tasks ? "c-amber run" : "c-amber", ICONS.tasks, null],
   ];
-  $("figs").replaceChildren(...figs.map(([value, label, kind]) => h("div", { class: `fs-kpi ${kind}` }, h("b", {}, value), h("span", {}, label))));
+  $("figs").replaceChildren(
+    ...figs.map(([value, label, kind, paths, href]) =>
+      h(href ? "a" : "div", { class: `fs-kpi ${kind}`, href }, h("span", { class: "k-ico" }, icon(paths)), h("b", {}, value), h("span", {}, label)),
+    ),
+  );
+}
+
+const ICONS = {
+  apps: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  online: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  tasks: '<path d="M12 3v3M12 18v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M3 12h3M18 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
+};
+
+/** Icône au trait (chemins SVG fixes, écrits dans ce fichier). */
+function icon(paths) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "fs-ico");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = paths;
+  return svg;
 }
 
 /* Serveur : personne connectée (compte Forgejo), déconnexion, administration réservée au rôle « admin ». */
@@ -2303,8 +2369,8 @@ const WRITE_ONLY = new Set(["token", "ca"]); // jamais réaffichés : vide = con
 const savedOn = (iso) => (iso ? dateFormat.format(new Date(iso)) : null);
 const ADMIN_PAGES = {
   reglages: ["Réglages", "Valeurs proposées aux nouvelles applications."],
-  connexions: ["Connexions", "Outils externes, tous facultatifs : désactivés, UnFabric Studio fonctionne seul."],
-  comptes: ["Comptes", "Les personnes qui peuvent se connecter à UnFabric Studio, et leur rôle."],
+  connexions: ["Connexions", "Outils externes, tous facultatifs : désactivés, MaranSoft Studio fonctionne seul."],
+  comptes: ["Comptes", "Les personnes qui peuvent se connecter à MaranSoft Studio, et leur rôle."],
 };
 
 function adminError(id, message) {
@@ -2781,7 +2847,7 @@ function spaceCard(app, biggest) {
 
 $("space-refresh").addEventListener("click", loadSpace);
 
-/* ---------- navigation : pages de UnFabric Studio et atelier d'une application ---------- */
+/* ---------- navigation : pages de MaranSoft Studio et atelier d'une application ---------- */
 
 const SHELL_PAGES = { accueil: "accueil", apps: "apps", espace: "espace", reglages: "admin", connexions: "admin", comptes: "admin", aide: "aide", guide: "guide" };
 const ADMIN_ROUTES = new Set(["reglages", "connexions", "comptes"]);
@@ -2821,11 +2887,11 @@ function route() {
       renderWsTitle();
       renderPreview();
       renderStageTitle();
-      document.title = "Nouvelle application · UnFabric Studio";
+      document.title = "Nouvelle application · MaranSoft Studio";
       if (!state.job) $("name").focus({ preventScroll: true });
     } else {
       renderAppView();
-      document.title = `${state.apps.find((a) => a.id === arg)?.name ?? "Application"} · UnFabric Studio`;
+      document.title = `${state.apps.find((a) => a.id === arg)?.name ?? "Application"} · MaranSoft Studio`;
     }
   } else {
     for (const page of document.querySelectorAll(".fs-page")) page.hidden = page.dataset.page !== SHELL_PAGES[name];
@@ -2833,9 +2899,71 @@ function route() {
     if (name === "espace") loadSpace();
     if (name === "guide") loadGuide();
     const titles = { accueil: "", apps: "Applications · ", espace: "Espace et usage · ", aide: "Aide · ", guide: "Guide d'utilisateur · ", reglages: "Réglages · ", connexions: "Connexions · ", comptes: "Comptes · " };
-    document.title = `${titles[name] ?? ""}UnFabric Studio`;
+    document.title = `${titles[name] ?? ""}MaranSoft Studio`;
   }
   window.scrollTo(0, 0);
+}
+
+/* ---------- menu latéral : déplié ou réduit aux icônes (mémorisé) ; tiroir sur petit écran ---------- */
+
+const narrow = window.matchMedia("(max-width: 900px)");
+const isCollapsed = () => document.documentElement.dataset.nav === "collapsed";
+const drawerOpen = () => document.documentElement.classList.contains("nav-open");
+
+function syncNav() {
+  const collapsed = !narrow.matches && isCollapsed();
+  const label = collapsed ? "Déplier le menu" : "Réduire le menu";
+  const button = $("nav-collapse");
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.title = `${label} (Ctrl+B)`;
+  $("nav-collapse-t").textContent = label;
+  // menu réduit : le libellé de chaque icône s'affiche en infobulle
+  for (const link of document.querySelectorAll(".fs-side .fs-new, .fs-nav a")) {
+    const text = link.querySelector(".fs-txt")?.textContent ?? "";
+    if (collapsed) link.title = text;
+    else link.removeAttribute("title");
+  }
+  const open = drawerOpen();
+  $("nav-toggle").setAttribute("aria-expanded", String(narrow.matches && open));
+  $("side").inert = narrow.matches && !open; // tiroir fermé : ni clic ni tabulation à l'intérieur
+  $("nav-backdrop").hidden = !(narrow.matches && open);
+}
+
+function setCollapsed(collapsed) {
+  const root = document.documentElement;
+  if (collapsed) root.dataset.nav = "collapsed";
+  else delete root.dataset.nav;
+  store.set("nav", collapsed ? "collapsed" : "expanded");
+  syncNav();
+}
+
+function setDrawer(open) {
+  document.documentElement.classList.toggle("nav-open", open);
+  syncNav();
+}
+
+function initNav() {
+  $("nav-collapse").addEventListener("click", () => (narrow.matches ? setDrawer(false) : setCollapsed(!isCollapsed())));
+  $("nav-toggle").addEventListener("click", () => setDrawer(!drawerOpen()));
+  $("nav-backdrop").addEventListener("click", () => setDrawer(false));
+  $("side").addEventListener("click", (event) => {
+    if (narrow.matches && event.target.closest("a")) setDrawer(false); // tiroir : se referme après le choix
+  });
+  narrow.addEventListener("change", () => setDrawer(false));
+  document.addEventListener("keydown", (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "b" || event.altKey || event.shiftKey) return;
+    if (!$("ws").hidden || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    event.preventDefault();
+    if (narrow.matches) setDrawer(!drawerOpen());
+    else setCollapsed(!isCollapsed());
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && narrow.matches && drawerOpen()) {
+      setDrawer(false);
+      $("nav-toggle").focus();
+    }
+  });
+  syncNav();
 }
 
 window.addEventListener("hashchange", route);
@@ -2849,6 +2977,7 @@ document.addEventListener("keydown", (event) => {
 
 async function init() {
   initThemePicker($("theme"));
+  initNav();
   renderSteps();
   renderFooter();
   renderAccents();

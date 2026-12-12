@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UnFabric Studio : interface graphique pour créer des applications.
+"""MaranSoft Studio : interface graphique pour créer des applications.
 
 Usage :
     python server.py [--port 8765] [--parent DOSSIER] [--open]
@@ -88,20 +88,21 @@ APP_BRIEF_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/brief$")
 UPLOAD_REMOVE_PATH = re.compile(r"^/api/uploads/([0-9a-f]{16})/remove$")
 USER_ACTION_PATH = re.compile(r"^/api/admin/users/([A-Za-z0-9][A-Za-z0-9._-]{0,38})/(role|password|active)$")
 ADMIN_PATHS = {"/api/admin/setup", "/api/admin/login", "/api/admin/logout", "/api/admin/settings", "/api/admin/password"}
-STUDIO_NAME = "UnFabric Studio"
+STUDIO_NAME = "MaranSoft Studio"
 AUTH_PAGE = """<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{title} · UnFabric Studio</title>
+  <title>{title} · MaranSoft Studio</title>
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/app.css">
   <link rel="stylesheet" href="/static/studio.css">
+  <link rel="icon" href="/static/maransoft-mark.png" type="image/png">
 </head>
 <body class="auth-page">
   <main class="auth-card">
-    <img src="/static/unfabric-studio-logo.png" alt="UnFabric Studio" width="117" height="56">
+    <img src="/static/maransoft-studio-logo.png" alt="MaranSoft Studio" width="210" height="42">
     <h1>{title}</h1>
     <p>{message}</p>
     <a class="btn main" href="{href}">{label}</a>
@@ -145,8 +146,8 @@ TEMPLATE_INFO: dict[str, dict[str, Any]] = {
 }
 
 CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; "
-    "font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; "
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 )
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -1245,6 +1246,10 @@ class Runner:
         with self.lock:
             entry = self.procs.pop(app_id, None)
         if entry and entry[0].poll() is None:
+            if sys.platform == "win32":
+                # terminate() n'arrête que uv : uvicorn et ses processus Python resteraient en vie (port et fichiers pris)
+                kill_tree(entry[0])
+                return
             entry[0].terminate()
             try:
                 entry[0].wait(10)
@@ -2174,7 +2179,11 @@ class Handler(BaseHTTPRequestHandler):
             user = self.session.user if self.session else None
             self.send_json([j.summary() for j in self.studio.creator.visible(user, bool(self.studio.platform))])
         elif (m := JOB_PATH.match(path)) and (job := self.studio.creator.get(m.group(1))):
-            self.send_json(job.snapshot())
+            user = self.session.user if self.session else None
+            if self.studio.auth and not (user and (user.is_admin or job.owner == user.login)):
+                self.send_problem(HTTPStatus.FORBIDDEN, "Journal réservé à la personne qui a lancé la génération et aux administrateurs.")
+            else:
+                self.send_json(job.snapshot())
         elif (m := JOB_DIAG_PATH.match(path)) and (job := self.studio.creator.get(m.group(1))) and job.diag:
             user = self.session.user if self.session else None
             if self.studio.auth and not (user and (user.is_admin or job.owner == user.login)):

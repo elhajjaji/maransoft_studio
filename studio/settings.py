@@ -1,4 +1,4 @@
-"""Réglages administrateur de UnFabric Studio : accès protégé, Git, JFrog et valeurs par défaut.
+"""Réglages administrateur de MaranSoft Studio : accès protégé, Git, JFrog et valeurs par défaut.
 
 Fichier : `<APP_HARNESS_HOME>/studio-settings.json`, sans aucun secret.
 - Le mot de passe administrateur est conservé sous forme d'empreinte PBKDF2-SHA256 salée.

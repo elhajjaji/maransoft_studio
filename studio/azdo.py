@@ -1,10 +1,10 @@
-"""Connexion Azure DevOps de UnFabric Studio (mode serveur, facultative, désactivée par défaut).
+"""Connexion Azure DevOps de MaranSoft Studio (mode serveur, facultative, désactivée par défaut).
 
 Une fois activée (Administration > Connexions), l'option « Publier le code dans Azure DevOps » de l'étape 3 :
 1. crée le dépôt Git `<slug>` dans le projet configuré (API REST `git/repositories`) ;
 2. y pousse le même commit que dans Forgejo (branche main) ;
 3. si « Pipeline » est coché : le fichier azure-pipelines.yml est ajouté à l'application dès sa génération,
-   puis le pipeline correspondant est créé (API `pipelines`), dans le dossier « UnFabric Studio ».
+   puis le pipeline correspondant est créé (API `pipelines`), dans le dossier « MaranSoft Studio ».
 
 Adresse : celle de l'organisation (https://dev.azure.com/<organisation>) ou de la collection d'un serveur
 Azure DevOps interne (https://devops.exemple.ch/DefaultCollection).
@@ -31,12 +31,12 @@ from typing import Any
 API_VERSION = "7.1"
 PAT_FILE = Path("secrets") / "azure-devops-pat"
 PIPELINE_FILE = "azure-pipelines.yml"
-PIPELINE_FOLDER = "\\UnFabric Studio"
+PIPELINE_FOLDER = "\\MaranSoft Studio"
 URL = re.compile(r"^https?://[A-Za-z0-9.-]+(?::\d{2,5})?(?:/[A-Za-z0-9._~%-]+)*$")
 PROJECT = re.compile(r"^(?![ .])[^\x00-\x1f/\\:*?\"<>|#%&+$@;=,]{1,64}(?<![ .])$")
 
 PIPELINE_YAML = """\
-# Pipeline Azure DevOps généré par UnFabric Studio : contrôles qualité puis image Docker.
+# Pipeline Azure DevOps généré par MaranSoft Studio : contrôles qualité puis image Docker.
 # À adapter au pool d'agents de votre organisation (pool: name: <pool interne>) si les agents hébergés ne sont pas autorisés.
 trigger:
   branches:

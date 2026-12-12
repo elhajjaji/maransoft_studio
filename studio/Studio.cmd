@@ -1,5 +1,5 @@
 @echo off
-rem UnFabric Studio : double-cliquez pour ouvrir l'assistant de création d'applications.
+rem MaranSoft Studio : double-cliquez pour ouvrir l'assistant de création d'applications.
 setlocal
 set "SERVER=%~dp0server.py"
 cd /d "%USERPROFILE%"

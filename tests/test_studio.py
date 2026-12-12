@@ -490,3 +490,21 @@ def test_organization_and_team_are_configurable(studio: tuple[Client, Path, serv
     st.settings.update(values, server.normalize_docker_prefix)
     env = client.request("GET", "/api/env")[1]
     assert env["organization"] == "Ville de Démo" and env["team"] == "Atelier numérique"
+
+
+def test_stopping_an_app_on_windows_kills_its_whole_process_tree(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sous Windows, terminate() n'arrêtait que uv : uvicorn restait en vie et bloquait la suppression du dossier."""
+    import subprocess
+
+    killed: list[Any] = []
+    monkeypatch.setattr(server.sys, "platform", "win32")
+    monkeypatch.setattr(server, "kill_tree", killed.append)
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        runner = server.Runner()
+        runner.procs["a1"] = (proc, 1234)
+        runner.stop("a1")
+        assert killed == [proc] and "a1" not in runner.procs
+    finally:
+        proc.kill()
+        proc.wait()

@@ -1,4 +1,4 @@
-"""Agent Développeur de UnFabric Studio : Claude Code construit l'application décrite, dans son dossier.
+"""Agent Développeur de MaranSoft Studio : Claude Code construit l'application décrite, dans son dossier.
 
 Claude Code tourne sans interaction (`claude -p`, sortie stream-json) avec le seul plugin app-harness (agents,
 commandes, hooks qualité), sans les réglages ni les serveurs MCP de l'utilisateur. Il écrit le code ; le Studio lance
@@ -45,7 +45,7 @@ ALLOWED_TOOLS = (
 HEARTBEAT = 45  # secondes de silence de l'agent avant un signe de vie dans le journal
 DENIED_TOOLS = "Bash(docker *),Bash(git push*),Bash(curl *),Bash(wget *),WebFetch,WebSearch"
 
-BUILD_PROMPT = """Tu es l'agent Développeur de UnFabric Studio. Construis l'application « {name} » décrite par son équipe, dans
+BUILD_PROMPT = """Tu es l'agent Développeur de MaranSoft Studio. Construis l'application « {name} » décrite par son équipe, dans
 le dossier courant (projet Python/FastAPI déjà généré depuis le modèle du Studio).
 Rédige tout en français : analyse, interface, messages d'erreur, commentaires et résumé final.
 
@@ -117,7 +117,7 @@ composées sont refusées par Claude Code.
 Termine par un résumé de 5 à 10 lignes : ce qui est construit, le stockage choisi et pourquoi, les limites connues.
 """
 
-FIX_PROMPT = """Les contrôles qualité lancés par UnFabric Studio échouent. Corrige le code (ou les tests s'ils sont faux)
+FIX_PROMPT = """Les contrôles qualité lancés par MaranSoft Studio échouent. Corrige le code (ou les tests s'ils sont faux)
 sans affaiblir les tests, ni désactiver les règles de ruff ou de mypy, ni baisser le seuil de couverture.
 
 {failures}
@@ -287,10 +287,18 @@ def describe(event: dict[str, Any], root: Path) -> list[str]:
     return lines
 
 
+# Variables du Studio que l'agent n'a pas à connaître : configuration Forgejo et Studio, jetons, mots de passe.
+# Les variables de Claude Code lui-même (ANTHROPIC_*, CLAUDE_* : clé, passerelle, jeton OAuth) restent transmises.
+PRIVATE_ENV = re.compile(r"^(?!ANTHROPIC_|CLAUDE_)(?:(?:FORGEJO_|UNFABRIC_|GITEA_).*|.*(?:TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_KEY|OAUTH).*)$", re.IGNORECASE)
+
+
 def child_env(env: dict[str, str] | None = None) -> dict[str, str]:
-    """Environnement de Claude Code : sans le venv du Studio ; la clé d'API (serveur) passe par une variable."""
-    child = {k: v for k, v in (os.environ if env is None else env).items() if k not in {"VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH"}}
-    key = api_key(child)
+    """Environnement de Claude Code : sans le venv ni les secrets du Studio ; la clé d'API (serveur) passe par une variable."""
+    source = os.environ if env is None else env
+    key = api_key(dict(source))
+    child = {
+        k: v for k, v in source.items() if k not in {"VIRTUAL_ENV", "PYTHONHOME", "PYTHONPATH"} and not PRIVATE_ENV.search(k)
+    }
     if key:
         child["ANTHROPIC_API_KEY"] = key
     child.pop("ANTHROPIC_API_KEY_FILE", None)
@@ -464,7 +472,7 @@ class Diagnostic:
         lines = [
             f"# Diagnostic Claude : {app}",
             "",
-            f"Généré le {data['generated'].replace('T', ' à ')} par UnFabric Studio.",
+            f"Généré le {data['generated'].replace('T', ' à ')} par MaranSoft Studio.",
             "",
             "| Contexte | Valeur |",
             "|---|---|",
@@ -626,7 +634,7 @@ ASSIST_TASKS = {
         "description : seulement la demande."
     ),
 }
-ASSIST_PROMPT = """Tu es l'agent Rédacteur de UnFabric Studio. Applique strictement le skill « description-besoin »
+ASSIST_PROMPT = """Tu es l'agent Rédacteur de MaranSoft Studio. Applique strictement le skill « description-besoin »
 (fourni dans tes consignes système). {task}
 
 Réponds UNIQUEMENT dans ce format, sans rien avant ni après :

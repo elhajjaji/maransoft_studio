@@ -48,6 +48,12 @@ def test_status_on_server_needs_an_api_key(tmp_path: Path, monkeypatch: pytest.M
     assert developer.status(server=True, env={"ANTHROPIC_API_KEY_FILE": str(key)})["ready"] is True
     child = developer.child_env({"ANTHROPIC_API_KEY_FILE": str(key), "VIRTUAL_ENV": "/venv"})
     assert child["ANTHROPIC_API_KEY"] == "sk-test" and "ANTHROPIC_API_KEY_FILE" not in child and "VIRTUAL_ENV" not in child
+    studio_env = {
+        "PATH": "/usr/bin", "HOME": "/home/studio", "ANTHROPIC_BASE_URL": "https://gw", "CLAUDE_CODE_OAUTH_TOKEN": "t",
+        "FORGEJO_TOKEN_FILE": "/run/secrets/forgejo_token", "FORGEJO_URL": "http://forgejo:3000",
+        "UNFABRIC_OAUTH_FILE": "/run/secrets/unfabric_oauth", "GITHUB_TOKEN": "x", "DB_PASSWORD": "y", "AWS_SECRET_ACCESS_KEY": "z",
+    }  # fmt: skip
+    assert set(developer.child_env(studio_env)) == {"PATH", "HOME", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"}
     monkeypatch.setattr(developer.shutil, "which", lambda _name: None)
     assert "pas installé" in developer.status(server=False, env={})["why"]
 

@@ -6,6 +6,7 @@
     var accent = localStorage.getItem("accent");
     if (theme === "light" || theme === "dark") root.dataset.theme = theme;
     if (accent && accent !== "petrole") root.dataset.accent = accent;
+    if (localStorage.getItem("nav") === "collapsed") root.dataset.nav = "collapsed"; /* menu réduit aux icônes (Studio) */
   } catch (e) {
     /* stockage indisponible */
   }

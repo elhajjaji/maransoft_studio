@@ -161,14 +161,14 @@ def compose_file(name: str, cfg: ExportConfig = ExportConfig()) -> str:
         "environment": {"APP_ENVIRONMENT": f"${{APP_ENVIRONMENT:-{cfg.environment}}}"},
         "restart": "unless-stopped",
     }
-    head = f"# {name} : déploiement Docker Compose (export UnFabric Studio). Réglages : .env\n"
+    head = f"# {name} : déploiement Docker Compose (export MaranSoft Studio). Réglages : .env\n"
     return head + to_yaml({"name": name, "services": {"api": service}}) + "\n"
 
 
 def env_file(name: str, image: str, cfg: ExportConfig = ExportConfig()) -> str:
     return "\n".join(
         [
-            f"# {name} : variables de déploiement (export UnFabric Studio).",
+            f"# {name} : variables de déploiement (export MaranSoft Studio).",
             f"# Remplacez {PASSWORD_PLACEHOLDER} avant la mise en production. Ne versionnez pas ce fichier.",
             f"APP_IMAGE={image}",
             f"APP_PORT={cfg.host_port}",
@@ -194,7 +194,7 @@ def kube_file(name: str, cfg: ExportConfig = ExportConfig()) -> str:
             container["envFrom"] = [{"secretRef": {"name": f"{name}-env"}}]
             container["resources"]["limits"]["memory"] = cfg.memory_limit
         docs.append(to_yaml(obj))
-    head = f"# {name} : objets Kubernetes (export UnFabric Studio). Appliqués par deploy-kube.ps1 / deploy-kube.sh.\n"
+    head = f"# {name} : objets Kubernetes (export MaranSoft Studio). Appliqués par deploy-kube.ps1 / deploy-kube.sh.\n"
     return head + "\n---\n".join(docs) + "\n"
 
 
@@ -364,7 +364,7 @@ def readme(app_name: str, name: str, image: str, images: list[str], included: bo
     )
     return f"""# {app_name} : export ({name} {version})
 
-Généré par UnFabric Studio le {time.strftime("%d/%m/%Y à %H:%M")}. Image : `{image}`.
+Généré par MaranSoft Studio le {time.strftime("%d/%m/%Y à %H:%M")}. Image : `{image}`.
 
 {tar}- `docker/.env` : **changez `APP_ADMIN_PASSWORD`** (valeur `{PASSWORD_PLACEHOLDER}`) avant tout déploiement ; ne versionnez pas ce fichier.
 
@@ -374,7 +374,7 @@ Connectez-vous (`docker login <registre>`), puis :
 
 - Windows : `.\\push.ps1 -Registry {cfg.registry or "registry.exemple.ch/equipe"} -Version {version}`
 - Linux : `./push.sh {cfg.registry or "registry.exemple.ch/equipe"} {version}`
-{"" if not cfg.registry else f"- Sans argument : registre configuré dans UnFabric Studio (`{cfg.registry}`)."}
+{"" if not cfg.registry else f"- Sans argument : registre configuré dans MaranSoft Studio (`{cfg.registry}`)."}
 
 Le script met à jour `APP_IMAGE` dans `docker/.env`.
 
@@ -391,12 +391,12 @@ Avec `kubectl` configuré sur le cluster et l'image poussée (étape 1) :
 
 - Windows : `.\\deploy-kube.ps1 -Namespace {cfg.namespace or "equipe-di"} -Domain {cfg.domain or "apps.exemple.ch"}`
 - Linux : `./deploy-kube.sh {cfg.namespace or "equipe-di"} {cfg.domain or "apps.exemple.ch"}`
-{"" if not (cfg.namespace and cfg.domain) else "- Sans argument : espace de noms et domaine configurés dans UnFabric Studio."}
+{"" if not (cfg.namespace and cfg.domain) else "- Sans argument : espace de noms et domaine configurés dans MaranSoft Studio."}
 
 Réglages repris : {cfg.replicas} réplica(s), mémoire maximale {cfg.memory_limit}{f", classe d'ingress `{cfg.ingress_class}`" if cfg.ingress_class else ""}{f", TLS `{cfg.tls_certificate}`" if cfg.tls_certificate else ""}{f", secret d'images `{cfg.image_auth}`" if cfg.image_auth else ""}.
 
 Le secret `{name}-env` est créé depuis `docker/.env` ; l'application répond sur `http://{name}.<domaine>/`.
-{"" if cfg.image_auth else "Registre privé : ajoutez `imagePullSecrets` dans `kube/app.yaml` (ou réglez le secret dans UnFabric Studio)."}
+{"" if cfg.image_auth else "Registre privé : ajoutez `imagePullSecrets` dans `kube/app.yaml` (ou réglez le secret dans MaranSoft Studio)."}
 {extra}"""
 
 

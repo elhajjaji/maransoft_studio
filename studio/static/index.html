@@ -4,47 +4,57 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="studio-token" content="{{token}}">
-  <title>UnFabric Studio</title>
+  <title>MaranSoft Studio</title>
   <script src="/static/early-theme.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/app.css">
   <link rel="stylesheet" href="/static/studio.css">
-  <link rel="icon" href="/shared/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/maransoft-mark.png" type="image/png">
   <script type="module" src="/static/studio.js"></script>
 </head>
 <body>
-  <!-- ================= UnFabric Studio : accueil, applications, administration, aide ================= -->
+  <!-- ================= MaranSoft Studio : accueil, applications, administration, aide ================= -->
   <div class="fs-shell" id="shell">
-    <aside class="fs-side" aria-label="Navigation">
-      <a class="fs-brand" href="#/accueil" aria-label="UnFabric Studio, accueil">
-        <span class="brand-plate">
-          <img src="/static/unfabric-studio-logo.png" alt="UnFabric Studio" width="117" height="56">
-        </span>
-      </a>
-      <a class="btn main fs-new" href="#/nouvelle"><span aria-hidden="true">＋</span> Nouvelle application</a>
+    <aside class="fs-side" id="side" aria-label="Navigation">
+      <div class="fs-side-head">
+        <a class="fs-brand" href="#/accueil" aria-label="MaranSoft Studio, accueil">
+          <span class="brand-plate">
+            <img class="brand-full" src="/static/maransoft-studio-logo.png" alt="MaranSoft Studio" width="210" height="42">
+            <img class="brand-mark" src="/static/maransoft-mark.png" alt="" width="40" height="40">
+          </span>
+        </a>
+      </div>
+      <a class="btn main fs-new" href="#/nouvelle"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fs-txt">Nouvelle application</span><span class="fs-short" aria-hidden="true">Créer</span></a>
       <nav class="fs-nav" aria-label="Navigation principale">
-        <a href="#/accueil" data-route="accueil"><span class="fs-ico" aria-hidden="true">⌂</span>Accueil</a>
-        <a href="#/apps" data-route="apps"><span class="fs-ico" aria-hidden="true">▦</span>Applications <span class="fs-count" id="apps-count">0</span></a>
-        <a href="#/espace" data-route="espace"><span class="fs-ico" aria-hidden="true">◔</span>Espace et usage</a>
+        <a href="#/accueil" data-route="accueil"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg><span class="fs-txt">Accueil</span><span class="fs-short" aria-hidden="true">Accueil</span></a>
+        <a href="#/apps" data-route="apps"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="fs-txt">Applications</span><span class="fs-short" aria-hidden="true">Apps</span><span class="fs-count" id="apps-count">0</span></a>
+        <a href="#/espace" data-route="espace"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span class="fs-txt">Espace et usage</span><span class="fs-short" aria-hidden="true">Espace</span></a>
         <p class="fs-group fs-admin-nav">Administration</p>
-        <a href="#/reglages" data-route="reglages" class="fs-admin-nav"><span class="fs-ico" aria-hidden="true">⚙</span>Réglages</a>
-        <a href="#/comptes" data-route="comptes" class="fs-admin-nav fs-server-only"><span class="fs-ico" aria-hidden="true">👥</span>Comptes</a>
-        <a href="#/connexions" data-route="connexions" class="fs-admin-nav"><span class="fs-ico" aria-hidden="true">⇄</span>Connexions</a>
+        <a href="#/reglages" data-route="reglages" class="fs-admin-nav"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M19 6h1M4 12h4M13 12h7M4 18h11M20 18h0"/><circle cx="16.5" cy="6" r="2"/><circle cx="10.5" cy="12" r="2"/><circle cx="17.5" cy="18" r="2"/></svg><span class="fs-txt">Réglages</span><span class="fs-short" aria-hidden="true">Réglages</span></a>
+        <a href="#/comptes" data-route="comptes" class="fs-admin-nav fs-server-only"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span class="fs-txt">Comptes</span><span class="fs-short" aria-hidden="true">Comptes</span></a>
+        <a href="#/connexions" data-route="connexions" class="fs-admin-nav"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg><span class="fs-txt">Connexions</span><span class="fs-short" aria-hidden="true">Liens</span></a>
         <p class="fs-group">Ressources</p>
-        <a href="#/aide" data-route="aide"><span class="fs-ico" aria-hidden="true">?</span>Aide et démo</a>
-        <a href="#/guide" data-route="guide"><span class="fs-ico" aria-hidden="true">▤</span>Guide d'utilisateur</a>
+        <a href="#/aide" data-route="aide"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg><span class="fs-txt">Aide et démo</span><span class="fs-short" aria-hidden="true">Aide</span></a>
+        <a href="#/guide" data-route="guide"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v16H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H20"/><path d="M8 7h8M8 11h6"/></svg><span class="fs-txt">Guide d'utilisateur</span><span class="fs-short" aria-hidden="true">Guide</span></a>
       </nav>
       <div class="fs-me">
         <span class="who" id="who" hidden></span>
         <button class="btn" type="button" id="logout" hidden>Se déconnecter</button>
-        <p class="fs-sig"><b class="org-name">Mon organisation</b> · UnFabric Studio, <span class="team-name">Mon équipe</span> · <span id="where">fonctionne uniquement sur ce poste (127.0.0.1)</span></p>
+        <p class="fs-sig"><b class="org-name">Mon organisation</b> · MaranSoft Studio, <span class="team-name">Mon équipe</span> · <span id="where">fonctionne uniquement sur ce poste (127.0.0.1)</span></p>
       </div>
     </aside>
+    <button class="fs-handle" type="button" id="nav-collapse" aria-controls="side" aria-expanded="true" title="Réduire le menu (Ctrl+B)">
+      <svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 7-5 5 5 5"/></svg>
+      <span class="sr-only" id="nav-collapse-t">Réduire le menu</span>
+    </button>
 
+    <div class="fs-backdrop" id="nav-backdrop" hidden></div>
     <div class="fs-main">
       <header class="fs-top">
+        <button class="fs-navbtn" type="button" id="nav-toggle" aria-controls="side" aria-expanded="false" title="Ouvrir le menu">
+          <svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="sr-only">Ouvrir le menu</span>
+        </button>
         <span class="spacer"></span>
         <button class="fs-chip" type="button" id="tasks-chip" hidden></button>
         <div class="theme" id="theme"></div>
@@ -53,16 +63,31 @@
       <!-- Accueil -->
       <section class="fs-page" data-page="accueil" aria-labelledby="home-title">
         <div class="fs-hello">
+          <p class="fs-date" id="home-date"></p>
           <h1 id="home-title">Bonjour</h1>
           <p class="muted">Que voulez-vous construire aujourd'hui ?</p>
         </div>
-        <section class="fs-hero" aria-labelledby="hero-title">
-          <div>
-            <h2 id="hero-title">Une idée d'application ? Décrivez-la.</h2>
-            <p>Écrivez ce que vous attendez de l'application, en quelques lignes, ou déposez un cahier des charges : UnFabric Studio prépare le code, le dépôt Git et la mise en ligne, puis des agents le testent.</p>
+        <form class="fs-ask" id="ask" aria-labelledby="ask-title">
+          <h2 id="ask-title">Décrivez votre idée d'application</h2>
+          <p class="muted">Quelques phrases suffisent. Les agents rédigent le besoin, construisent l'application, la testent et la mettent en ligne.</p>
+          <div class="fs-ask-box">
+            <label class="sr-only" for="ask-text">Votre idée d'application</label>
+            <textarea id="ask-text" rows="3" maxlength="12000" placeholder="Ex. : une application pour réserver les salles de réunion, avec validation par un responsable au-delà de 10 personnes…"></textarea>
+            <div class="fs-ask-bar">
+              <a class="fs-ask-link" href="#/nouvelle"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m20.5 11.5-8.3 8.3a5 5 0 0 1-7-7l8.3-8.3a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.3a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></svg>Joindre un cahier des charges</a>
+              <span class="spacer"></span>
+              <span class="fs-kbd" aria-hidden="true">Ctrl + Entrée</span>
+              <button class="btn main" type="submit">Commencer<svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            </div>
           </div>
-          <a class="btn main" href="#/nouvelle"><span aria-hidden="true">＋</span> Nouvelle application</a>
-        </section>
+          <div class="fs-ideas" role="group" aria-label="Exemples d'idées, à reprendre et compléter">
+            <span class="muted">Pour démarrer :</span>
+            <button type="button" class="fs-idea" data-name="Réservation des salles" data-idea="Je veux une application qui permet de réserver les salles de réunion.&#10;&#10;## Pour qui ?&#10;- Les collaborateurs, et un responsable qui valide les grandes réunions&#10;&#10;## Ce qu'elle doit faire&#10;- Voir les salles libres par jour et par créneau&#10;- Réserver, modifier ou annuler une réservation&#10;- Empêcher deux réservations en même temps dans la même salle">Réservation de salles</button>
+            <button type="button" class="fs-idea" data-name="Suivi des demandes" data-idea="Je veux une application qui permet de suivre les demandes internes (support, achats, accès).&#10;&#10;## Pour qui ?&#10;- Les demandeurs et l'équipe qui traite les demandes&#10;&#10;## Ce qu'elle doit faire&#10;- Créer une demande avec une catégorie et une priorité&#10;- Suivre son état : nouvelle, en cours, terminée&#10;- Commenter et assigner une demande">Suivi des demandes</button>
+            <button type="button" class="fs-idea" data-name="Inventaire du matériel" data-idea="Je veux une application qui permet de gérer l'inventaire du matériel informatique.&#10;&#10;## Pour qui ?&#10;- L'équipe informatique&#10;&#10;## Ce qu'elle doit faire&#10;- Enregistrer chaque matériel (type, numéro de série, date d'achat)&#10;- Savoir à qui il est prêté et depuis quand&#10;- Signaler les garanties qui arrivent à échéance">Inventaire du matériel</button>
+            <button type="button" class="fs-idea" data-name="Demandes de congés" data-idea="Je veux une application qui permet de demander et valider les congés.&#10;&#10;## Pour qui ?&#10;- Les collaborateurs et leurs responsables&#10;&#10;## Ce qu'elle doit faire&#10;- Déposer une demande de congé avec ses dates&#10;- Valider ou refuser une demande, avec un motif&#10;- Voir le solde de jours et le calendrier de l'équipe">Demandes de congés</button>
+          </div>
+        </form>
         <div class="fs-kpis" id="figs" aria-live="polite"></div>
         <div class="fs-sec-head">
           <h2>Récemment créées</h2>
@@ -75,7 +100,7 @@
       <section class="fs-page" data-page="apps" aria-labelledby="apps-title" hidden>
         <div class="fs-hello">
           <h1 id="apps-title">Applications</h1>
-          <p class="muted" id="apps-lead">Les applications créées avec UnFabric Studio.</p>
+          <p class="muted" id="apps-lead">Les applications créées avec MaranSoft Studio.</p>
         </div>
         <div class="fs-sec-head">
           <div class="fs-seg" id="apps-filter" role="group" aria-label="Filtrer les applications"></div>
@@ -303,7 +328,7 @@
                 <label class="opt wide" for="adm-azure-pipeline">
                   <input id="adm-azure-pipeline" type="checkbox" role="switch" aria-describedby="adm-azure-pipeline-help">
                   <strong>Créer le pipeline</strong>
-                  <small id="adm-azure-pipeline-help">Ajoute azure-pipelines.yml (contrôles qualité puis image Docker) et crée le pipeline dans le dossier « UnFabric Studio ».</small>
+                  <small id="adm-azure-pipeline-help">Ajoute azure-pipelines.yml (contrôles qualité puis image Docker) et crée le pipeline dans le dossier « MaranSoft Studio ».</small>
                 </label>
               </div>
               <p class="adm-status" id="adm-azure-status"></p>
@@ -384,7 +409,7 @@
             <a href="/static/guide/architecture.svg" target="_blank" rel="noopener">Ouvrir le schéma (SVG)</a></p>
         </div>
         <figure class="fs-card guide-archi">
-          <img src="/static/guide/architecture.svg" alt="Architecture d'UnFabric Studio : interface web, serveur du Studio, agents, harnais, données, Forgejo embarqué (Git et registre d'images Docker), services externes facultatifs, application générée et export." width="1280" height="840">
+          <img src="/static/guide/architecture.svg" alt="Architecture de MaranSoft Studio : interface web, serveur du Studio, agents, harnais, données, Forgejo embarqué (Git et registre d'images Docker), services externes facultatifs, application générée et export." width="1280" height="840">
         </figure>
         <article class="fs-card fs-md guide-body" id="guide-body"><p class="muted">Chargement du guide…</p></article>
       </section>
@@ -405,7 +430,7 @@
           <nav class="fs-card chapters" aria-label="Chapitres de la démo">
             <h2 class="h3">Chapitres</h2>
             <ol id="chapters">
-              <li><button type="button" data-t="0"><span class="t">0:00</span> UnFabric Studio en bref</button></li>
+              <li><button type="button" data-t="0"><span class="t">0:00</span> MaranSoft Studio en bref</button></li>
               <li><button type="button" data-t="10.77"><span class="t">0:10</span> Nouvelle application et modèle de description</button></li>
               <li><button type="button" data-t="24.17"><span class="t">0:24</span> Document joint et agent Rédacteur</button></li>
               <li><button type="button" data-t="45.77"><span class="t">0:45</span> Modèle, couleur et options</button></li>
@@ -425,7 +450,7 @@
         </div>
         <details class="fs-card transcript">
           <summary>Transcription complète</summary>
-            <p><button type="button" class="link" data-t="0">0:00</button> Voici UnFabric Studio. On y décrit l&#x27;application dont l&#x27;équipe a besoin ; des agents la rédigent, la construisent, la contrôlent et la déploient.</p>
+            <p><button type="button" class="link" data-t="0">0:00</button> Voici MaranSoft Studio. On y décrit l&#x27;application dont l&#x27;équipe a besoin ; des agents la rédigent, la construisent, la contrôlent et la déploient.</p>
             <p><button type="button" class="link" data-t="10.77">0:10</button> Nouvelle application : la réservation des salles de réunion. On part d&#x27;un modèle de description déjà structuré : pour qui, ce qu&#x27;elle doit faire, les règles, le visuel souhaité et ce qui est hors périmètre.</p>
             <p><button type="button" class="link" data-t="24.17">0:24</button> On joint le compte rendu de l&#x27;atelier avec le service logistique. L&#x27;agent Rédacteur lit ce document et adapte la description : il reprend les règles décidées, créneaux de trente minutes, quatre heures au plus, validation pour le Grand Conseil, et liste les points à trancher. On reprend sa proposition, puis on ajoute une phrase d&#x27;accroche.</p>
             <p><button type="button" class="link" data-t="45.77">0:45</button> Ensuite, le modèle d&#x27;application web, la couleur, et les options : dépôt Git, environnement, contrôles qualité, déploiement, et surtout la construction de l&#x27;application par l&#x27;agent Développeur.</p>
@@ -433,7 +458,7 @@
             <p><button type="button" class="link" data-t="79.07">1:19</button> Tout est vert : l&#x27;application est déployée dans ses propres conteneurs, et ses données sont conservées.</p>
             <p><button type="button" class="link" data-t="86.91">1:26</button> Voici l&#x27;application construite. Pas une vitrine : le planning du jour, une couleur par salle, les créneaux libres bien visibles. Camille réserve le Grand Conseil pour vingt personnes ; la règle s&#x27;applique, et la réservation attend la validation du secrétariat. L&#x27;écran de salle est prévu pour la tablette à l&#x27;entrée, et le thème sombre suit.</p>
             <p><button type="button" class="link" data-t="109.84">1:49</button> L&#x27;application évolue ensuite par incréments. Dans sa fiche, on ajoute une demande, ici un ajout : signaler un problème depuis la tablette. Le Rédacteur la reformule en une demande claire et vérifiable. L&#x27;historique garde la version d&#x27;origine, intégrée par le Développeur, et la nouvelle demande, à intégrer. La description adaptée les réunit, dans l&#x27;ordre.</p>
-            <p><button type="button" class="link" data-t="135.72">2:15</button> Décrire, construire, contrôler, déployer, faire évoluer : avec UnFabric Studio, chaque application part d&#x27;un vrai besoin et garde la trace de son histoire.</p>
+            <p><button type="button" class="link" data-t="135.72">2:15</button> Décrire, construire, contrôler, déployer, faire évoluer : avec MaranSoft Studio, chaque application part d&#x27;un vrai besoin et garde la trace de son histoire.</p>
         </details>
       </section>
     </div>
@@ -442,10 +467,10 @@
   <!-- ================= Atelier : une seule application à l'écran (création ou fiche) ================= -->
   <div class="fs-ws" id="ws" hidden>
     <header class="fs-wbar">
-      <a class="fs-back" href="#/accueil" title="Revenir à UnFabric Studio (Échap)">
+      <a class="fs-back" href="#/accueil" title="Revenir à MaranSoft Studio (Échap)">
         <span aria-hidden="true">‹</span>
-        <img src="/static/unfabric-studio-logo.png" alt="" width="58" height="28">
-        <span class="sr-only">Revenir à UnFabric Studio</span>
+        <img src="/static/maransoft-mark.png" alt="" width="28" height="28">
+        <span class="sr-only">Revenir à MaranSoft Studio</span>
       </a>
       <div class="fs-crumb" id="ws-crumb"><span class="fs-dot" id="ws-dot" aria-hidden="true"></span><b id="ws-title">Nouvelle application</b></div>
       <span class="spacer"></span>
@@ -533,7 +558,7 @@
               <p class="hint" id="docker-hint">Préfixe du projet Compose, des conteneurs et de l'image.</p>
             </div>
             <div class="field">
-              <span class="label">Que doit faire UnFabric Studio ?</span>
+              <span class="label">Que doit faire MaranSoft Studio ?</span>
               <div class="options" id="options"></div>
             </div>
           </fieldset>

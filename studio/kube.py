@@ -1,4 +1,4 @@
-"""Connexion Kubernetes de UnFabric Studio (mode serveur, facultative, désactivée par défaut).
+"""Connexion Kubernetes de MaranSoft Studio (mode serveur, facultative, désactivée par défaut).
 
 Une fois activée (Administration > Connexions), l'option « Déployer dans Kubernetes » de l'étape 3 applique trois
 objets dans l'espace de noms configuré, puis attend que l'application soit prête :

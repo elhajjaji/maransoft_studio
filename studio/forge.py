@@ -1,4 +1,4 @@
-"""Mode serveur de UnFabric Studio : dépôts Forgejo, images publiées dans son registre, applications en conteneurs.
+"""Mode serveur de MaranSoft Studio : dépôts Forgejo, images publiées dans son registre, applications en conteneurs.
 
 Activé par UNFABRIC_MODE=server (voir deploy/docker-compose.yml). Variables :
 
@@ -142,7 +142,7 @@ def commit(dest: Path, message: str, log: Log, author: tuple[str, str] | None, f
     """Commit initial de l'application (une seule fois : réutilisé par chaque dépôt distant)."""
     if (dest / ".git").exists() and run(["git", "rev-parse", "-q", "--verify", "HEAD"], _quiet, cwd=dest, timeout=30) == 0:
         return True
-    name, email = author if author and author[0] else ("UnFabric Studio", "")
+    name, email = author if author and author[0] else ("MaranSoft Studio", "")
     identity = ["-c", f"user.name={name}", "-c", f"user.email={email or fallback_email}"]
     steps = [] if (dest / ".git").exists() else [["git", "init", "-q", "-b", "main"]]
     steps += [["git", "add", "-A"], ["git", *identity, "commit", "-q", "-m", message]]
@@ -373,7 +373,7 @@ class Forge:
         """Commit de quelques fichiers (ex. la description de l'application) et push sur main. Rien à valider : succès."""
         if not (dest / ".git").exists():
             return False
-        name, email = author if author and author[0] else ("UnFabric Studio", "")
+        name, email = author if author and author[0] else ("MaranSoft Studio", "")
         identity = ["-c", f"user.name={name}", "-c", f"user.email={email or f'{self.config.user}@unfabric.local'}"]
         files = [p.as_posix() for p in paths]
         if run(["git", "add", "--", *files], _quiet, cwd=dest, timeout=60) != 0:

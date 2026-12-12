@@ -1,4 +1,4 @@
-"""Connexion à UnFabric Studio en mode serveur, avec les comptes Forgejo (OAuth2 + PKCE).
+"""Connexion à MaranSoft Studio en mode serveur, avec les comptes Forgejo (OAuth2 + PKCE).
 
 Parcours :
 1. /auth/login : le Studio crée un état et un vérificateur PKCE, puis redirige vers Forgejo ;

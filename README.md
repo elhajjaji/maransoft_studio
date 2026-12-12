@@ -4,7 +4,7 @@ Plugin Claude Code qui encadre la création et l'évolution d'applications, orie
 
 | Brique | Contenu |
 |--------|---------|
-| **UnFabric Studio (interface graphique)** | `/app-harness:studio` ou double-clic sur `studio/Studio.cmd` : assistant de création en 4 étapes, aperçu en direct, état du poste, progression et journal, liste « Mes applications » (lancer, ouvrir, VS Code) |
+| **MaranSoft Studio (interface graphique)** | `/app-harness:studio` ou double-clic sur `studio/Studio.cmd` : assistant de création en 4 étapes, aperçu en direct, état du poste, progression et journal, liste « Mes applications » (lancer, ouvrir, VS Code) |
 | **Scaffolding** | `/app-harness:new-app` : application FastAPI (uv, ruff, mypy strict, pytest ≥ 80 %, Dockerfile multi-stage non root, docker-compose, CI GitHub Actions, CLAUDE.md) avec **interface web interactive au visuel du design system UnFabric** et sélecteur de thème Auto / Clair / Sombre + couleur du bandeau |
 | **Documents d'entrée** | `/app-harness:analyze <fichiers>` : cahier des charges, spécifications, annexes Excel, e-mails, PDF, maquettes… **de tout format** ; l'agent `requirements-analyst` en tire une analyse traçable (exigences `EX-nnn`, règles, questions, découpage) reprise par la spec |
 | **Cycle guidé** | `/app-harness:spec` → `plan` → `implement` (TDD) → `review` → `ship`, plus `status` et `verify` |
@@ -17,14 +17,21 @@ Plugin Claude Code qui encadre la création et l'évolution d'applications, orie
 
 Prérequis : `python` dans le PATH (3.10 ou plus), `uv`, et Docker pour les gates conteneur.
 
-Depuis Claude Code :
+Pour l'utiliser sans l'installer :
 
 ```
-/plugin marketplace add d:\dev\mvp-suivi
-/plugin install app-harness@local-harness
+claude --plugin-dir d:\dev\fabric\unfabric-studio
 ```
 
-Redémarre ensuite la session. Pour tester sans installer : `claude --plugin-dir d:\dev\mvp-suivi\app-harness`.
+Pour l'installer, il faut une marketplace locale : un fichier `.claude-plugin/marketplace.json` dans `d:\dev\fabric`
+qui référence `./unfabric-studio` (absent pour l'instant). Ensuite, depuis Claude Code :
+
+```
+/plugin marketplace add d:\dev\fabric
+/plugin install app-harness@<nom de la marketplace>
+```
+
+Redémarre ensuite la session.
 
 ## Démarrage rapide
 
@@ -50,7 +57,11 @@ de démonstration du modèle par le domaine décrit : données, stockage, API, �
   personnes écrivent en même temps. Les données survivent aux redémarrages et aux redéploiements.
 - **Contrôles par le Studio** : après chaque tour, le Studio lance `uv sync`, ruff, mypy et pytest ; en cas d'échec, il
   renvoie les erreurs à la même session (3 tours au maximum). L'agent est isolé des réglages, plugins et serveurs MCP
-  de la personne (seul le plugin app-harness est chargé) ; il ne peut lancer ni Docker, ni git push, ni accès réseau.
+  de la personne (seul le plugin app-harness est chargé) ; les commandes `docker`, `git push`, `curl`, `wget` et les
+  outils web lui sont refusés, et il ne reçoit pas les variables secrètes du Studio (jetons, mots de passe, `FORGEJO_*`,
+  `UNFABRIC_*`). **Limite connue** : il garde `python` et `uv`, et pytest exécute le code qu'il écrit ; ce n'est donc
+  pas un bac à sable. En mode serveur, il tourne dans le conteneur du Studio (socket Docker, `/run/secrets`) : ne
+  confiez la génération qu'à des personnes et des documents de confiance, en attendant un conteneur dédié à l'agent.
 - **Durée** : 10 à 40 minutes. Réglages d'exploitation : durée maximale d'un tour `UNFABRIC_AGENT_TIMEOUT_MIN` (45),
   modèle `UNFABRIC_AGENT_MODEL` (facultatif), garde-fou technique `UNFABRIC_AGENT_BUDGET_USD` (8 par défaut).
 - **Sur le poste** : utilise la connexion Claude Code de la personne (commande `claude`). **Sur le serveur** : déposer
@@ -62,7 +73,8 @@ de démonstration du modèle par le domaine décrit : données, stockage, API, �
 Gardien Git, Installateur, Développeur, Rédacteur, Contrôleur qualité, Déployeur, Publieur JFrog, Passeur Azure DevOps, Pilote Kubernetes).
 Pendant une tâche, un sablier s'affiche en haut de l'écran avec l'agent actif et le pourcentage ; un clic ouvre le
 tiroir des tâches : agents, journal en direct, filtrable par agent. On peut quitter la page : la tâche continue.
-Les journaux restent une heure en mémoire (`GET /api/jobs`, `GET /api/jobs/<id>`).
+Les journaux restent une heure en mémoire (`GET /api/jobs`, `GET /api/jobs/<id>`) ; sur le serveur, chacun ne voit que
+les siens (tous pour un administrateur).
 
 **Fiche d'une application** : vue d'ensemble (actions, description), **Description** et **Journal des agents**.
 La description évolue **par incréments** : la version d'origine reste intacte et chaque changement est une demande
@@ -153,7 +165,7 @@ sur `127.0.0.1`, exige un jeton de session et n'utilise que la bibliothèque sta
 À l'étape 1, on peut déposer les documents du projet (cahier des charges, annexes, e-mails…) : le Studio propose
 le nom et l'accroche, les importe dans `.harness/specs/sources/` et peut déployer puis tester l'application dans Docker.
 
-**UnFabric Studio** est le nom du Studio (avec son logo) ; « DI » y est mis en évidence pour l'équipe Data
+**MaranSoft Studio** est le nom du Studio (avec son logo) ; « DI » y est mis en évidence pour l'équipe Data
 Intelligence. « FAST » n'est pas un nom de l'outil : c'est un nom de domaine possible pour un déploiement, par
 exemple `https://fast.exemple.ch/` (voir `UNFABRIC_STUDIO_URL` dans « Mode serveur »).
 
@@ -163,7 +175,7 @@ de 30 min ; 5 échecs bloquent 60 s). Fichier : `~/.app-harness/studio-settings.
 
 | Section | Réglages | Effet sur la création |
 |---------|----------|-----------------------|
-| Général | préfixe Docker par défaut, dossier parent par défaut | valeurs proposées à l'étape 3 et à l'étape 1 (`--parent` reste prioritaire ; jamais le dossier de UnFabric Studio, où Claude Code interdit à l'agent d'écrire) |
+| Général | préfixe Docker par défaut, dossier parent par défaut | valeurs proposées à l'étape 3 et à l'étape 1 (`--parent` reste prioritaire ; jamais le dossier de MaranSoft Studio, où Claude Code interdit à l'agent d'écrire) |
 | Git | auteur et e-mail des commits, modèle d'URL du dépôt distant (`https://gitlab.exemple.ch/di/{slug}.git`), branche, identifiant et jeton HTTPS, push automatique | `git init` sur la branche choisie, identité locale, `origin` ; si le push est activé : commit initial et `git push -u origin <branche>` en fin de création |
 | JFrog | registre (`exemple.jfrog.io`), dépôt Docker, identifiant et jeton | option « Publier l'image (JFrog) » : image poussée en `<registre>/<dépôt>/<préfixe>-<slug>:<version>` et `:latest` |
 
@@ -197,13 +209,13 @@ Projet existant : `python <plugin>/scripts/harness_state.py init` à la racine, 
 
 ## Mode serveur (service partagé de l'équipe)
 
-UnFabric Studio peut aussi tourner sur un serveur, pour toute l'équipe. Il faut Docker et Python 3.12 sur ce serveur,
+MaranSoft Studio peut aussi tourner sur un serveur, pour toute l'équipe. Il faut Docker et Python 3.12 sur ce serveur,
 et trois conteneurs démarrés par `deploy/docker-compose.yml` :
 
 | Conteneur | Rôle | Adresse locale |
 |-----------|------|----------------|
 | `caddy` | point d'entrée unique (port 80) : Studio et applications | — |
-| `studio` | UnFabric Studio (`UNFABRIC_MODE=server`) : crée, construit et lance les applications | `http://studio.localhost/` |
+| `studio` | MaranSoft Studio (`UNFABRIC_MODE=server`) : crée, construit et lance les applications | `http://studio.localhost/` |
 | `forgejo` | dépôts Git et registre d'images de l'organisation `di` | `http://localhost:3000/` |
 
 ```
@@ -222,7 +234,7 @@ python deploy/unfabric.py user add marie.dupont --email marie.dupont@exemple.ch 
 Les cartes « Mes applications » proposent « Ouvrir », « Arrêter / Lancer », « Dépôt ↗ » et « Copier git clone ».
 
 **Connexion et droits** : on se connecte au Studio avec son compte Forgejo (OAuth2 avec PKCE). La première fois,
-Forgejo demande d'autoriser l'application « UnFabric Studio » ; le Studio ne garde que l'identité (nom, e-mail),
+Forgejo demande d'autoriser l'application « MaranSoft Studio » ; le Studio ne garde que l'identité (nom, e-mail),
 pas le jeton. Le rôle est recalculé à chaque connexion :
 
 | Dans Forgejo (organisation `di`) | Dans le Studio |
@@ -258,7 +270,7 @@ externe de votre organisation est facultatif et désactivé par défaut ; désac
 | Connexion | État | Effet une fois activée |
 |-----------|------|------------------------|
 | JFrog | disponible, **non branchée** | option « Publier l'image (JFrog) » à l'étape 3 : l'image déjà publiée dans Forgejo (ou construite pour l'occasion) est aussi poussée en `<registre>/<dépôt>/<préfixe>-<slug>:<version>` et `:latest` ; la carte de l'application l'indique |
-| Azure DevOps | disponible, **non branchée** | option « Publier le code dans Azure DevOps » : dépôt `<slug>` créé dans le projet configuré, même commit que dans Forgejo (signé par son auteur) ; si « Créer le pipeline » est coché, `azure-pipelines.yml` (ruff, mypy, pytest puis image Docker) est ajouté à l'application et le pipeline est créé dans le dossier « UnFabric Studio ». La carte propose « Azure DevOps ↗ » et « Pipeline ↗ » |
+| Azure DevOps | disponible, **non branchée** | option « Publier le code dans Azure DevOps » : dépôt `<slug>` créé dans le projet configuré, même commit que dans Forgejo (signé par son auteur) ; si « Créer le pipeline » est coché, `azure-pipelines.yml` (ruff, mypy, pytest puis image Docker) est ajouté à l'application et le pipeline est créé dans le dossier « MaranSoft Studio ». La carte propose « Azure DevOps ↗ » et « Pipeline ↗ » |
 | Kubernetes | disponible, **non branchée** | option « Déployer dans Kubernetes » (exige l'option JFrog : le cluster télécharge l'image depuis JFrog) : Deployment, Service et Ingress `<préfixe>-<slug>` appliqués dans l'espace de noms, puis attente d'un pod prêt ; l'application répond sur `https://<nom>.<domaine>`. La carte propose « Kubernetes ↗ » |
 
 Azure DevOps : adresse de l'organisation (`https://dev.azure.com/<organisation>`) ou de la collection d'un serveur
@@ -288,7 +300,7 @@ branchements sur les vrais services de votre organisation restent à faire (adre
 - Les applications sont sur le réseau `unfabric-apps`, avec Caddy seulement : elles ne peuvent joindre ni le Studio
   ni Forgejo. Un nom d'hôte inconnu reçoit 404 ; une application arrêtée, 502.
 - Le Studio monte `/var/run/docker.sock` : c'est l'équivalent de droits administrateur sur le serveur. Réservez ce
-  serveur à UnFabric Studio.
+  serveur à MaranSoft Studio.
 - Le Studio n'accepte que les noms d'hôte de `UNFABRIC_STUDIO_HOSTS`. Chaque appel exige le cookie de session
   (HttpOnly, SameSite=Lax, Secure en HTTPS) **et** le jeton anti-CSRF propre à cette session.
 - L'application OAuth est créée par `unfabric.py` (identifiants dans `deploy/secrets/unfabric-oauth.json`, secret
@@ -363,5 +375,5 @@ Crée `templates/<nom>/`. Les fichiers peuvent utiliser `{{project_name}}`, `{{p
 
 ```
 uv run --with pytest pytest unfabric-studio/tests -q
-claude plugin validate app-harness
+claude plugin validate unfabric-studio
 ```

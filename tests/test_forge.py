@@ -375,6 +375,19 @@ def test_only_owner_or_admin_manage_an_app(platform_studio: tuple[Web, server.St
     assert st.registry.all() == []
 
 
+def test_job_log_is_for_its_author_and_admins(platform_studio: tuple[Web, server.Studio]) -> None:
+    web, st = platform_studio
+    job = server.Job("c" * 32, [server.Step("scaffold", "Architecte", "ok")], status="ok", name="Suivi", owner="chef")
+    st.creator.jobs[job.id] = job
+    cookie, csrf = login_as(st, MARIE)
+    status, data, _ = web.request("GET", f"/api/jobs/{job.id}", cookie=cookie, csrf=csrf)
+    assert status == 403 and "Journal réservé" in data["detail"]
+    assert web.request("GET", "/api/jobs", cookie=cookie, csrf=csrf)[1] == []
+    cookie, csrf = login_as(st, CHEF)
+    status, data, _ = web.request("GET", f"/api/jobs/{job.id}", cookie=cookie, csrf=csrf)
+    assert status == 200 and data["name"] == "Suivi"
+
+
 def test_delete_on_the_server_removes_containers_and_studio_repo(platform_studio: tuple[Web, server.Studio], monkeypatch: pytest.MonkeyPatch) -> None:
     web, st = platform_studio
     assert st.platform is not None

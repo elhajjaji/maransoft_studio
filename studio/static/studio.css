@@ -6,7 +6,7 @@
   border-radius: 999px; background: var(--brick); color: var(--on-accent); font-size: 13px; font-weight: 700;
 }
 
-/* ---------- Mise en page : voir « UnFabric Studio : coquille et atelier » en fin de fichier ---------- */
+/* ---------- Mise en page : voir « MaranSoft Studio : coquille et atelier » en fin de fichier ---------- */
 .card { background: var(--panel); border-radius: 12px; padding: 18px; }
 
 .wizard {
@@ -233,16 +233,17 @@
   border: 0; padding: 0 4px; background: none; color: var(--brick); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
 }
 
-/* ---------- Marque : UnFabric Studio (logo clair sur fond sombre) ---------- */
+/* ---------- Marque : MaranSoft Studio (logo bleu sur plaque blanche, lisible en clair comme en sombre) ---------- */
 .di {
   display: inline-block; text-decoration: none; cursor: help; font-weight: 700; line-height: 1.05;
   padding: 0 .14em; margin: 0 .02em; border-radius: .14em; background: linear-gradient(135deg, #f7830f, #e2570c); color: #fff;
 }
 .brand-plate {
-  display: block; background: #17171a; border-radius: 10px; padding: 10px 12px;
+  display: block; background: #fff; border-radius: 10px; padding: 12px 14px;
 }
 .brand-plate img { display: block; width: 100%; max-width: 210px; height: auto; margin: 0 auto; }
-.auth-card > img { display: block; width: 210px; height: auto; background: #17171a; border-radius: 10px; padding: 10px 12px; box-sizing: content-box; }
+.brand-plate .brand-mark { display: none; }
+.auth-card > img { display: block; width: 240px; height: auto; background: #fff; border-radius: 10px; padding: 10px 0; box-sizing: content-box; }
 
 /* ---------- Administration ---------- */
 .adm-auth, .adm-form { display: grid; gap: 16px; }
@@ -319,7 +320,7 @@ body[data-mode="server"] .adm-accounts { display: grid; gap: 12px; }
 @media (max-width: 760px) { .acc-new { grid-template-columns: 1fr 1fr; } }
 
 /* =====================================================================
-   UnFabric Studio : coquille (barre latérale) et atelier (une seule application)
+   MaranSoft Studio : coquille (barre latérale) et atelier (une seule application)
    ===================================================================== */
 [hidden] { display: none !important; }
 body { margin: 0; }
@@ -455,7 +456,7 @@ body:not([data-mode="server"]) .fs-server-only { display: none; }
   border: 1px solid var(--line); background: #fff; color: #1c1a17; text-decoration: none; font-size: 20px; line-height: 1;
 }
 .fs-back:hover { border-color: var(--ink); }
-.fs-back img { display: block; height: 28px; width: auto; background: #17171a; border-radius: 6px; padding: 2px 6px; }
+.fs-back img { display: block; height: 26px; width: 26px; background: #fff; border-radius: 6px; padding: 1px; }
 .fs-crumb { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 14px; border-left: 1px solid var(--line); }
 .fs-crumb b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
 .fs-dot {
@@ -712,3 +713,307 @@ dialog.fs-drawer[open] { display: grid; animation: drawer-in .22s ease-out; }
 .guide-body { max-width: 980px; line-height: 1.55; }
 .guide-body h4 { margin-top: 1.6em; }
 .guide-body pre { overflow-x: auto; }
+
+/* =====================================================================
+   Thème moderne du Studio : surfaces claires et douces, ombres légères, coins arrondis,
+   icônes au trait, menu latéral qu'on peut masquer (Ctrl+B) et tiroir sur petit écran.
+   Propre au Studio : tokens.css et app.css restent ceux des applications générées.
+   ===================================================================== */
+:root {
+  --bg: light-dark(#f4f5f9, #0e1014);
+  --panel: light-dark(#ffffff, #171a21);
+  --ink: light-dark(#1b1e27, #eceef3);
+  --mu: light-dark(#5f6577, #9aa1b2);
+  --line: light-dark(#e3e5ee, #272b36);
+  --soft: light-dark(#eef0f6, #1f232c);
+  --brick: light-dark(#c94a2f, #ff8a70); /* action principale (contraste AA avec --on-accent) */
+  --brick-tint: light-dark(#fbe9e4, #2a1d1b);
+  --brick-ink: light-dark(#a63b24, #ffb4a3);
+  --prus: light-dark(#3b5bdb, #8ea2ff);
+  /* bleu du logo MaranSoft : actions principales et page active ; --brick reste la couleur des erreurs */
+  --brand: light-dark(#1565c0, #6cb0ff);
+  --brand-tint: light-dark(#e8f1fc, #16243a);
+  --brand-ink: light-dark(#0d4a94, #a9d0ff);
+  --green: light-dark(#0b8150, #3ccf8a);
+  --font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, sans-serif;
+  --r-sm: 10px;
+  --r: 14px;
+  --r-lg: 20px;
+  --sh-1: 0 1px 2px rgb(16 24 40 / .05), 0 1px 3px rgb(16 24 40 / .06);
+  --sh-2: 0 14px 34px -12px rgb(16 24 40 / .22), 0 4px 10px -4px rgb(16 24 40 / .08);
+  --side-w: 264px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --sh-1: 0 1px 2px rgb(0 0 0 / .4); --sh-2: 0 16px 36px -12px rgb(0 0 0 / .6); }
+}
+:root[data-theme="dark"] { --sh-1: 0 1px 2px rgb(0 0 0 / .4); --sh-2: 0 16px 36px -12px rgb(0 0 0 / .6); }
+
+body { font-size: 15.5px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, .h3 { letter-spacing: -.015em; }
+::selection { background: color-mix(in srgb, var(--brand) 22%, transparent); }
+:focus-visible { outline: 2px solid var(--prus); outline-offset: 2px; border-radius: 6px; }
+.spacer { flex: 1; }
+
+/* ---------- Icônes au trait ---------- */
+svg.fs-ico {
+  width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; color: inherit;
+}
+
+/* ---------- Boutons, champs ---------- */
+.btn {
+  border-radius: var(--r-sm); min-height: 40px; padding: 8px 16px; font-weight: 500; box-shadow: var(--sh-1);
+  transition: background-color .15s, border-color .15s, box-shadow .15s, transform .1s;
+}
+.btn:hover { border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); background: var(--soft); }
+.btn:active { transform: translateY(1px); }
+.btn.main { background: var(--brand); border-color: var(--brand); color: var(--on-accent); box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--brand) 60%, transparent); }
+.btn.main:hover { background: color-mix(in srgb, var(--brand) 88%, #000); border-color: transparent; }
+.btn.main .fs-ico { stroke-width: 2.2; width: 18px; height: 18px; }
+.round { box-shadow: var(--sh-1); }
+.field input, .field select, .field textarea, .fs-search, textarea#app-brief {
+  border-radius: var(--r-sm); border-color: var(--line); transition: border-color .15s, box-shadow .15s;
+}
+.field :is(input, select, textarea):focus, .fs-search:focus, textarea#app-brief:focus {
+  outline: none; border-color: var(--prus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--prus) 22%, transparent);
+}
+
+/* ---------- Coquille : menu latéral ---------- */
+.fs-shell { grid-template-columns: var(--side-w) minmax(0, 1fr); transition: grid-template-columns .28s var(--ease); }
+.fs-side {
+  gap: 14px; padding: 16px 14px; background: var(--panel); border-right: 1px solid var(--line);
+  transition: transform .28s var(--ease), opacity .2s, visibility .28s;
+}
+.brand-plate { border-radius: var(--r); box-shadow: var(--sh-1); border: 1px solid var(--line); }
+.fs-new { width: 100%; min-height: 44px; }
+.fs-nav { gap: 2px; }
+.fs-nav a {
+  gap: 12px; padding: 9px 12px; border-radius: var(--r-sm); color: var(--mu); font-weight: 500; font-size: 15px;
+  transition: background-color .15s, color .15s;
+}
+.fs-nav a:hover { background: var(--soft); color: var(--ink); }
+.fs-nav a[aria-current="page"] { background: var(--brand-tint); color: var(--brand-ink); font-weight: 600; box-shadow: none; }
+.fs-nav a[aria-current="page"] .fs-count { background: var(--panel); border-color: transparent; color: var(--brand-ink); }
+.fs-count { background: var(--soft); border: 0; padding: 1px 8px; font-weight: 600; color: var(--mu); }
+.fs-group { margin: 16px 12px 4px; font-size: 11px; letter-spacing: .08em; color: color-mix(in srgb, var(--mu) 80%, transparent); }
+.fs-me { border-top-color: var(--line); }
+
+/* Poignée ronde posée sur le bord du menu : ‹ réduit le menu en rail d'icônes, › le déplie (Ctrl+B). */
+.fs-side-head { display: flex; align-items: center; }
+.fs-side-head .fs-brand { flex: 1; min-width: 0; }
+.fs-short { display: none; }
+.fs-txt { white-space: nowrap; }
+.fs-handle {
+  position: fixed; z-index: 30; top: 52px; left: calc(var(--side-w) - 14px); display: grid; place-items: center;
+  width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel);
+  color: var(--mu); cursor: pointer; box-shadow: var(--sh-1);
+  transition: left .28s var(--ease), color .15s, border-color .15s, box-shadow .15s, transform .15s;
+}
+.fs-handle:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 30%, var(--line)); box-shadow: var(--sh-2); transform: scale(1.08); }
+.fs-handle .fs-ico { width: 16px; height: 16px; stroke-width: 2.2; transition: transform .28s var(--ease); }
+.fs-shell[hidden] + .fs-handle, #shell[hidden] .fs-handle { display: none; }
+
+/* Rail d'icônes avec libellé court (grand écran) : chaque entrée reste lisible d'un coup d'œil. */
+@media (min-width: 901px) {
+  :root[data-nav="collapsed"] { --side-w: 92px; }
+  :root[data-nav="collapsed"] .fs-handle .fs-ico { transform: scaleX(-1); }
+  :root[data-nav="collapsed"] .fs-side { padding: 14px 10px; gap: 12px; align-items: stretch; overflow-x: hidden; }
+  :root[data-nav="collapsed"] .fs-side-head { justify-content: center; }
+  /* marque seule : le pictogramme du logo dans une tuile carrée */
+  :root[data-nav="collapsed"] .brand-plate { width: 52px; height: 52px; padding: 0; overflow: hidden; display: grid; place-items: center; border-radius: 16px; }
+  :root[data-nav="collapsed"] .brand-plate .brand-full { display: none; }
+  :root[data-nav="collapsed"] .brand-plate .brand-mark { display: block; width: 40px; height: 40px; margin: 0; }
+  :root[data-nav="collapsed"] .fs-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root[data-nav="collapsed"] .fs-short { display: block; font-size: 11.5px; line-height: 1.2; font-weight: 600; letter-spacing: .01em; text-align: center; }
+  :root[data-nav="collapsed"] .fs-new {
+    width: 56px; min-height: 0; height: 56px; margin: 4px auto 6px; padding: 0; border-radius: 18px;
+    display: grid; place-items: center; align-content: center; gap: 2px;
+  }
+  :root[data-nav="collapsed"] .fs-new .fs-ico { width: 20px; height: 20px; }
+  :root[data-nav="collapsed"] .fs-new .fs-short { font-size: 10.5px; color: inherit; }
+  :root[data-nav="collapsed"] .fs-nav { gap: 6px; }
+  :root[data-nav="collapsed"] .fs-nav a {
+    position: relative; display: grid; justify-items: center; gap: 4px; padding: 0 0 2px; background: none;
+    color: var(--mu); font-weight: 500;
+  }
+  /* pastille de l'icône : teintée au survol, colorée pour la page active */
+  :root[data-nav="collapsed"] .fs-nav a .fs-ico {
+    width: 52px; height: 32px; padding: 6px 15px; box-sizing: border-box; border-radius: 999px;
+    transition: background-color .18s, color .18s;
+  }
+  :root[data-nav="collapsed"] .fs-nav a:hover { background: none; color: var(--ink); }
+  :root[data-nav="collapsed"] .fs-nav a:hover .fs-ico { background: var(--soft); }
+  :root[data-nav="collapsed"] .fs-nav a[aria-current="page"] { background: none; color: var(--brand-ink); }
+  :root[data-nav="collapsed"] .fs-nav a[aria-current="page"] .fs-ico { background: var(--brand-tint); }
+  :root[data-nav="collapsed"] .fs-nav a[aria-current="page"] .fs-short { font-weight: 700; }
+  :root[data-nav="collapsed"] .fs-count {
+    position: absolute; top: -3px; left: calc(50% + 10px); right: auto; min-width: 18px; height: 18px; padding: 0 5px; margin: 0;
+    font-size: 10.5px; line-height: 18px; font-weight: 700; background: var(--brand); color: var(--on-accent);
+    border: 2px solid var(--panel); box-sizing: content-box;
+  }
+  :root[data-nav="collapsed"] .fs-group { height: 0; margin: 4px 18px; padding: 0; font-size: 0; border-top: 1px solid var(--line); }
+  :root[data-nav="collapsed"] .fs-me { border-top: 0; justify-items: center; }
+  :root[data-nav="collapsed"] .fs-sig, :root[data-nav="collapsed"] .fs-me .who { display: none; }
+  :root[data-nav="collapsed"] #logout { font-size: 0; width: 44px; padding: 0; justify-content: center; }
+  :root[data-nav="collapsed"] #logout::before { content: "⎋"; font-size: 18px; }
+  /* les entrées réservées (serveur, administrateurs) restent masquées dans le rail */
+  :root[data-nav="collapsed"] body:not([data-mode="server"]) .fs-server-only,
+  :root[data-nav="collapsed"] body[data-admin="false"] .fs-admin-nav { display: none; }
+}
+@media (max-width: 900px) { .fs-handle { display: none; } }
+
+/* Barre du haut : bouton du menu, tâches, thème */
+.fs-main { padding: 0 clamp(16px, 3vw, 44px) 56px; }
+.fs-top {
+  gap: 12px; min-height: 68px; margin: 0 calc(-1 * clamp(16px, 3vw, 44px)) 8px; padding: 0 clamp(16px, 3vw, 44px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid transparent;
+}
+/* Petit écran : petite icône ☰ qui ouvre le tiroir du menu */
+.fs-navbtn {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: var(--r-sm);
+  border: 0; background: transparent; color: var(--mu); cursor: pointer; transition: background-color .15s, color .15s;
+}
+.fs-navbtn:hover { background: var(--soft); color: var(--ink); }
+@media (min-width: 901px) { .fs-top .fs-navbtn { display: none; } }
+
+/* Sélecteur de thème, posé sur une surface claire (et non sur un bandeau coloré) */
+.fs-top .theme { background: var(--panel); border: 1px solid var(--line); box-shadow: var(--sh-1); backdrop-filter: none; }
+.fs-top .seg-btn { color: var(--mu); min-height: 32px; font-weight: 500; }
+.fs-top .seg-btn:hover { background: var(--soft); color: var(--ink); }
+.fs-top .seg-btn[aria-checked="true"] { background: var(--ink); color: var(--panel); }
+.fs-top .swatch { border-color: var(--panel); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
+.fs-top .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--ink); }
+.fs-top .theme :focus-visible { outline-color: var(--prus); }
+.fs-chip { box-shadow: var(--sh-1); }
+
+/* ---------- Pages ---------- */
+.fs-page { gap: 24px; }
+.fs-hello h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 750; }
+.fs-hello p { font-size: 16px; }
+.fs-hero {
+  border-radius: var(--r-lg); padding: clamp(24px, 3.4vw, 40px); gap: 28px; box-shadow: var(--sh-2);
+  background:
+    radial-gradient(110% 130% at 100% 0%, rgb(255 255 255 / .22) 0%, transparent 45%),
+    radial-gradient(90% 120% at 75% 125%, color-mix(in srgb, var(--deco-2) 45%, transparent) 0%, transparent 55%),
+    linear-gradient(135deg, color-mix(in srgb, var(--hdr) 80%, #000) 0%, var(--hdr) 100%);
+}
+.fs-hero::after { width: 320px; height: 320px; right: -90px; top: -150px; background: rgb(255 255 255 / .08); opacity: 1; }
+.fs-hero::before { width: 200px; height: 200px; right: 22%; bottom: -130px; background: rgb(255 255 255 / .06); opacity: 1; border: 1px solid rgb(255 255 255 / .12); }
+.fs-hero h2 { font-size: clamp(22px, 2.5vw, 30px); font-weight: 750; }
+.fs-hero p { line-height: 1.6; }
+.fs-hero .btn.main { min-height: 46px; padding: 10px 20px; border-radius: 12px; box-shadow: 0 10px 24px -10px rgb(0 0 0 / .5); }
+.fs-hero .btn.main:hover { background: #f4f5f9; }
+
+.fs-kpis { gap: 14px; }
+.fs-kpi {
+  position: relative; border: 1px solid var(--line); border-top: 1px solid var(--line); border-radius: var(--r);
+  padding: 16px 18px; box-shadow: var(--sh-1); gap: 4px;
+}
+.fs-kpi::after { content: ""; position: absolute; top: 18px; right: 18px; width: 9px; height: 9px; border-radius: 50%; background: transparent; }
+.fs-kpi.ok::after { background: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 18%, transparent); }
+.fs-kpi.run::after { background: var(--ochre); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ochre) 22%, transparent); }
+.fs-kpi.ok, .fs-kpi.run { border-top-color: var(--line); }
+.fs-kpi b { font-size: 30px; font-weight: 750; letter-spacing: -.02em; }
+
+.fs-sec-head h2 { font-size: 19px; font-weight: 700; }
+.fs-seg { border-radius: 12px; padding: 4px; }
+.fs-seg button { border-radius: 9px; font-weight: 500; }
+
+/* Cartes */
+.fs-card { border-radius: var(--r); box-shadow: var(--sh-1); }
+.fs-app { border-radius: 18px; box-shadow: var(--sh-1); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.fs-app:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
+.fs-app-band { height: 64px; background: linear-gradient(135deg, color-mix(in srgb, var(--hdr) 85%, #000), var(--hdr)); }
+.fs-app-band::after { background: rgb(255 255 255 / .16); opacity: 1; }
+.fs-app-band::before { content: ""; position: absolute; right: 72px; top: -26px; width: 54px; height: 54px; border-radius: 50%; background: var(--deco-1); opacity: .85; }
+.fs-app-badge { border-radius: 14px; box-shadow: var(--sh-2); }
+.fs-app-body h3 { font-size: 17px; font-weight: 700; }
+.fs-pill { padding: 3px 10px; font-weight: 600; }
+.fs-pill.on { color: light-dark(#08703f, #3ccf8a); }
+.fs-empty { border-radius: var(--r); background: var(--panel); }
+
+/* Atelier (création, fiche) */
+.fs-wbar { background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: saturate(1.4) blur(10px); }
+.fs-back { border-radius: var(--r-sm); box-shadow: var(--sh-1); }
+.fs-steps button { border-radius: var(--r-sm); }
+.fs-steps [aria-current="step"] { background: var(--panel); box-shadow: var(--sh-1); }
+.fs-dot { border-radius: 10px; }
+.tpl, .opt, .accent, .drop { border-radius: var(--r); }
+dialog { border-radius: var(--r-lg); border: 1px solid var(--line); box-shadow: var(--sh-2); }
+dialog::backdrop { background: rgb(15 18 25 / .45); backdrop-filter: blur(3px); }
+
+/* ---------- Petit écran : le menu devient un tiroir ---------- */
+.fs-backdrop { position: fixed; inset: 0; z-index: 40; background: rgb(15 18 25 / .45); backdrop-filter: blur(2px); animation: fade .2s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+@media (max-width: 900px) {
+  .fs-shell { grid-template-columns: minmax(0, 1fr); }
+  .fs-side {
+    position: fixed; inset: 0 auto 0 0; z-index: 50; width: min(86vw, 300px); height: 100dvh; overflow: auto;
+    padding: 16px 14px; border-right: 1px solid var(--line); box-shadow: var(--sh-2);
+    transform: translateX(-104%); opacity: 1; visibility: hidden;
+  }
+  :root.nav-open .fs-side { transform: none; visibility: visible; }
+  .fs-nav { grid-template-columns: 1fr; }
+  .fs-group { display: block; }
+  .fs-top { flex-wrap: wrap; padding-block: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fs-shell, .fs-side, .fs-handle, .fs-handle .fs-ico, .fs-nav .fs-ico, .fs-app, .btn { transition: none !important; }
+}
+
+/* ---------- Couleur de marque (bleu du logo) dans l'assistant et les compteurs ---------- */
+.count, .fs-steps [aria-current="step"] .n { background: var(--brand); }
+.tpl:has(input:checked) .tick { background: var(--brand); border-color: var(--brand); }
+.tpl:has(input:checked) { border-color: var(--brand); }
+
+/* ---------- Accueil : l'idée s'écrit directement ---------- */
+.fs-hello .fs-date { margin: 0 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--brand-ink); }
+.fs-ask {
+  position: relative; display: grid; gap: 6px; padding: clamp(20px, 2.6vw, 28px); border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--brand) 9%, transparent) 0%, transparent 55%),
+    var(--panel);
+  border: 1px solid var(--line); box-shadow: var(--sh-1);
+}
+.fs-ask h2 { margin: 0; font-size: clamp(19px, 2vw, 22px); font-weight: 700; }
+.fs-ask > p { margin: 0 0 10px; }
+.fs-ask-box {
+  display: grid; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--bg);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.fs-ask-box:focus-within { border-color: var(--brand); background: var(--panel); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 16%, transparent); }
+.fs-ask-box textarea {
+  border: 0; background: transparent; resize: vertical; min-height: 86px; padding: 14px 16px 6px; font: inherit; font-size: 16px;
+  line-height: 1.5; color: var(--ink); outline: none; box-shadow: none;
+}
+.fs-ask-box textarea::placeholder { color: color-mix(in srgb, var(--mu) 85%, transparent); }
+.fs-ask-bar { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; flex-wrap: wrap; }
+.fs-ask-link { display: inline-flex; align-items: center; gap: 6px; color: var(--mu); font-size: 14px; font-weight: 500; text-decoration: none; padding: 6px 8px; border-radius: 8px; }
+.fs-ask-link:hover { color: var(--ink); background: var(--soft); }
+.fs-ask-link .fs-ico { width: 17px; height: 17px; }
+.fs-kbd { font-size: 12px; color: var(--mu); padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.fs-ask .btn.main { gap: 8px; min-height: 42px; padding: 8px 18px; border-radius: 11px; }
+.fs-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
+.fs-idea {
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 14px;
+  font: inherit; font-size: 14px; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s;
+}
+.fs-idea:hover { border-color: var(--brand); color: var(--brand-ink); background: var(--brand-tint); }
+@media (max-width: 640px) { .fs-kbd { display: none; } }
+
+/* Chiffres : une icône colorée par indicateur, carte cliquable quand elle mène quelque part */
+.fs-kpi:has(.k-ico) { grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 14px; row-gap: 0; align-items: center; text-decoration: none; color: inherit; }
+.fs-kpi .k-ico { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--k) 13%, transparent); color: var(--k); }
+.fs-kpi .k-ico .fs-ico { width: 22px; height: 22px; }
+.fs-kpi:has(.k-ico) b { font-size: 26px; line-height: 1.15; }
+.fs-kpi.c-blue { --k: var(--brand); }
+.fs-kpi.c-green { --k: var(--green); }
+.fs-kpi.c-violet { --k: light-dark(#6d4bd8, #b39dff); }
+.fs-kpi.c-amber { --k: light-dark(#b45309, #f5b454); }
+a.fs-kpi { transition: border-color .15s, box-shadow .15s, transform .15s; }
+a.fs-kpi:hover { border-color: color-mix(in srgb, var(--k) 45%, var(--line)); box-shadow: var(--sh-2); transform: translateY(-2px); }
+.fs-kpi.run .k-ico .fs-ico { animation: spin 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .fs-kpi.run .k-ico .fs-ico { animation: none; } a.fs-kpi:hover { transform: none; } }
+.fs-page[data-page="accueil"] { max-width: 1180px; }

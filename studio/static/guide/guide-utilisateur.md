@@ -1,6 +1,6 @@
-# Guide d'utilisateur d'UnFabric Studio
+# Guide d'utilisateur de MaranSoft Studio
 
-UnFabric Studio crée des applications web à partir d'une description écrite en français. Vous décrivez le besoin, des agents rédigent, construisent et testent l'application, puis le Studio la déploie. Vous la faites ensuite évoluer par demandes successives, et vous pouvez l'exporter pour la déployer ailleurs.
+MaranSoft Studio crée des applications web à partir d'une description écrite en français. Vous décrivez le besoin, des agents rédigent, construisent et testent l'application, puis le Studio la déploie. Vous la faites ensuite évoluer par demandes successives, et vous pouvez l'exporter pour la déployer ailleurs.
 
 Ce guide suit l'ordre d'utilisation : ouvrir le Studio, créer une application, la suivre, l'utiliser, la faire évoluer, l'exporter, la supprimer. La dernière partie s'adresse aux administrateurs.
 

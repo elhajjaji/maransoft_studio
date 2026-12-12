@@ -1,4 +1,4 @@
-"""Tests de l'administration de UnFabric Studio : accès protégé, réglages Git/JFrog, effet sur la création."""
+"""Tests de l'administration de MaranSoft Studio : accès protégé, réglages Git/JFrog, effet sur la création."""
 
 from __future__ import annotations
 
@@ -73,12 +73,12 @@ def login(client: Client) -> str:
     return data["admin_token"]
 
 
-def test_page_is_branded_unfabric_studio(studio: Studio) -> None:
+def test_page_is_branded_maransoft_studio(studio: Studio) -> None:
     client, _, _ = studio
     _, page, _ = client.request("GET", "/", token=None)
-    assert "<title>UnFabric Studio</title>" in page
+    assert "<title>MaranSoft Studio</title>" in page
     assert "stuDIo" not in page and "UnFabric stu" not in page  # ancien nom retiré
-    assert 'src="/static/unfabric-studio-logo.png"' in page
+    assert 'src="/static/maransoft-studio-logo.png"' in page and "UnFabric Studio" not in page
     assert "Powered by" not in page  # mention retirée à la demande
     assert 'href="#/reglages"' in page and 'href="#/connexions"' in page  # administration : barre latérale
     assert "FAST" not in page  # FAST : nom de domaine possible, pas le nom de l'outil

@@ -101,9 +101,11 @@ def test_help_section_embeds_demo_video(studio: tuple[Client, Path, server.Studi
     _, page, headers = client.request("GET", "/", token=None)
     assert 'href="#/help"' in page  # "Help and demo" page of the sidebar
     assert 'src="/static/help/demo.mp4"' in page
-    assert page.count('data-t="') >= 2 * 10  # chapters + transcript (10 scenes)
+    assert page.count('data-t="') >= 2 * 8  # chapters + transcript (8 scenes)
     assert 'id="demo-lang"' in page  # voice and subtitles selector
-    assert "app-harness" not in page.split('id="help-title"')[1].split("</section>")[0]  # no longer the old demo
+    help_section = page.split('id="help-title"')[1].split("</section>")[0]
+    for chapter in ("The goal", "Use case: contractor hours", "Use case: quick notes", "Use case: homework help", "Architecture"):
+        assert chapter in help_section  # goal, three use cases, architecture
     assert "media-src 'self'" in headers["Content-Security-Policy"]
     poster = _raw(client, "/static/help/demo-poster.jpg")
     assert poster.status == 200
@@ -504,6 +506,25 @@ def test_user_guide_and_architecture_are_served(studio: tuple[Client, Path, serv
         resp = conn.getresponse()
         assert resp.status == 200 and resp.getheader("Content-Type").startswith(ctype)
         assert needle in resp.read()
+
+
+def test_user_guide_exists_in_every_interface_language(studio: tuple[Client, Path, server.Studio]) -> None:
+    client, _, _ = studio
+    guide = PLUGIN / "studio" / "static" / "guide"
+    english = (guide / "user-guide.md").read_text(encoding="utf-8")
+    shape = lambda md: ([line.split(" ")[0] for line in md.splitlines() if line.startswith("#")],  # noqa: E731
+                        md.count("```"), md.count("`"))
+    langs = sorted(p.stem for p in (PLUGIN / "studio" / "static" / "i18n").glob("*.json"))
+    assert len(langs) == 8
+    for lang in langs:
+        md = (guide / f"user-guide.{lang}.md").read_text(encoding="utf-8")
+        assert shape(md) == shape(english), lang  # same sections, same code, nothing dropped
+        assert md.splitlines()[2] != english.splitlines()[2], lang  # translated, not copied
+        assert "<text" in (guide / f"architecture.{lang}.svg").read_text(encoding="utf-8")
+        for name in (f"user-guide.{lang}.md", f"architecture.{lang}.svg"):
+            conn = http.client.HTTPConnection("127.0.0.1", client.port, timeout=30)
+            conn.request("GET", f"/static/guide/{name}", headers={"Host": f"127.0.0.1:{client.port}"})
+            assert conn.getresponse().status == 200, name
 
 
 def test_organization_and_team_are_configurable(studio: tuple[Client, Path, server.Studio]) -> None:

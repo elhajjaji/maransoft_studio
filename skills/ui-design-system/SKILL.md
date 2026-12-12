@@ -47,6 +47,8 @@ Typography: `Schibsted Grotesk` 400/500/700 (Segoe UI fallback), headings with `
 
 ## Technical rules
 - Native JavaScript in ES modules, no build; DOM built with `h()` (never `innerHTML` with data).
+- `replaceChildren()` and `append()` neither skip `null` nor flatten arrays: they show the text "null" or
+  "[object HTMLElement]". Pass them only nodes and strings (`...list`, `value || ""`), or wrap the children in `h()`.
 - Interface text in the language of the application's description; code and comments in English.
 - Accessibility: real `<button>`s, `aria-pressed` / `aria-checked` / `aria-current`, brick `:focus-visible`, AA contrast, `prefers-reduced-motion` respected, 40 px minimum targets.
 - Responsive: register on 3, then 2, then 1 column (1100 and 900 px); "Featured" stacked below 900 px.

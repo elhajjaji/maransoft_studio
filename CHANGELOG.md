@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1 (2026-12-12): new demo video, user guide in nine languages
+
+### Help
+- New demo video (2 min 37): the goal of the Studio, three use cases built by the agents and their results
+  (contractor hours, quick notes, homework help), then the architecture. One video, nine voices and nine
+  subtitle tracks; eight chapters, transcript translated.
+- The user guide and its architecture diagram are translated into the nine interface languages and follow the
+  interface language; code in the guide reads left to right in Arabic.
+
+### Fixes
+- The running-tasks drawer no longer shows the text "null" next to each Stop button.
+- Agents' UI guidance: `replaceChildren()` and `append()` must only receive nodes and strings.
+
 ## 1.0.0 (2026-12-12): first stable version
 
 MaranSoft Studio: describe an application in your own words; agents write it, build it and test it, and the

@@ -1,117 +1,113 @@
 WEBVTT
 
 1
-00:00:00.700 --> 00:00:03.038
-Meet MaranSoft Studio.
+00:00:00.700 --> 00:00:07.231
+MaranSoft Studio has one goal: to turn an
+idea, written in plain words, into a real
 
 2
-00:00:03.238 --> 00:00:08.475
-You describe an application in your own
-words; agents write it, build it and test
+00:00:07.231 --> 00:00:09.134
+business application.
 
 3
-00:00:08.475 --> 00:00:10.664
-it, and the Studio deploys it.
+00:00:09.334 --> 00:00:15.272
+Tested, packaged with Docker, and yours
+to keep, without a development project.
 
 4
-00:00:17.130 --> 00:00:23.577
-The interface speaks nine languages:
-English, French, Arabic from right to left,
+00:00:18.910 --> 00:00:24.176
+You describe the app: who uses it,
+what it must do, and its rules.
 
 5
-00:00:23.577 --> 00:00:28.420
-Spanish, Italian, Portuguese,
-Russian, Hindi and Chinese.
+00:00:24.376 --> 00:00:28.634
+Then you pick a colour, tick Build
+the application, and click Create.
 
 6
-00:00:34.430 --> 00:00:39.933
-To create an application, give it a name,
-then describe what it must do, for whom,
+00:00:36.880 --> 00:00:42.163
+Claude Code agents take over: they write
+the code and the tests; the Studio checks
 
 7
-00:00:39.933 --> 00:00:41.592
-and with which rules.
+00:00:42.163 --> 00:00:44.474
+the quality and deploys the app.
 
 8
-00:00:41.792 --> 00:00:44.778
-The live preview updates as you type.
+00:00:44.674 --> 00:00:50.324
+Here, three applications are built at the
+same time, sped up about eighty times.
 
 9
-00:00:50.880 --> 00:00:54.226
-You can start from a template
-or attach your documents.
+00:00:57.610 --> 00:01:01.508
+First use case: tracking
+the time of contractors.
 
 10
-00:00:54.426 --> 00:00:59.380
-The Writer agent turns your notes
-into a clear, structured description.
+00:01:01.708 --> 00:01:08.081
+Weekly timesheets, approval by the manager,
+the budget used per project, and a CSV
 
 11
-00:01:06.810 --> 00:01:12.482
-Then choose the template, the banner colour
-and the options: Git repository, quality
+00:01:08.081 --> 00:01:10.430
+export ready for invoicing.
 
 12
-00:01:12.482 --> 00:01:16.108
-checks, the Developer agent
-and Docker deployment.
+00:01:15.500 --> 00:01:18.390
+Second use case: taking notes.
 
 13
-00:01:19.790 --> 00:01:21.912
-Click Create.
+00:01:18.590 --> 00:01:25.080
+Markdown with a live preview, notebooks
+and tags, pinned notes, and instant search.
 
 14
-00:01:22.112 --> 00:01:26.562
-Each step is handled by an agent,
-and you follow the log live.
+00:01:30.680 --> 00:01:33.258
+Third use case: homework help.
 
 15
-00:01:26.762 --> 00:01:30.468
-You can even build several
-applications in parallel.
+00:01:33.458 --> 00:01:38.369
+Pupils follow their homework and ask
+for help; tutors answer with hints, and
 
 16
-00:01:36.690 --> 00:01:39.604
-Each application has its own page.
+00:01:38.369 --> 00:01:41.268
+flashcards turn into a quiz with a score.
 
 17
-00:01:39.804 --> 00:01:45.092
-Its description evolves through successive
-requests, each with its author and date,
+00:01:49.080 --> 00:01:54.538
+Under the hood, the Studio is a lightweight
+Python server. It drives Claude Code
 
 18
-00:01:45.092 --> 00:01:47.254
-and the agents integrate them.
+00:01:54.538 --> 00:01:59.290
+with the app-harness plugin:
+specialised agents, skills and hooks.
 
 19
-00:01:54.970 --> 00:02:01.924
-The generated application is a real web
-application: sign-in, its own look, an API,
+00:01:59.490 --> 00:02:05.730
+Each application is a FastAPI project with
+its own SQLite or PostgreSQL database,
 
 20
-00:02:01.924 --> 00:02:04.268
-tests and a Docker image.
+00:02:05.730 --> 00:02:08.908
+its tests and its Docker Compose file.
 
 21
-00:02:07.250 --> 00:02:12.708
-Space and usage shows the disk space
-and the activity of each application.
+00:02:09.108 --> 00:02:13.918
+The Studio runs on a workstation, or
+on a server from its Docker image.
 
 22
-00:02:12.908 --> 00:02:18.277
-The export produces the image and the scripts
-to deploy it elsewhere, with Docker or
+00:02:21.180 --> 00:02:27.603
+The interface speaks nine languages, and
+MaranSoft Studio is open source, under the
 
 23
-00:02:18.277 --> 00:02:19.230
-Kubernetes.
+00:02:27.603 --> 00:02:29.014
+Apache license.
 
 24
-00:02:25.790 --> 00:02:32.160
-MaranSoft Studio is open source,
-under the Apache 2.0 licence.
-
-25
-00:02:32.360 --> 00:02:36.258
+00:02:29.214 --> 00:02:33.112
 Describe your next application:
 the agents will build it.

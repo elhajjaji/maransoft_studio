@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ar" viewBox="0 0 1280 840" width="1280" height="840" role="img" aria-labelledby="t d" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
+  <title id="t">بنية MaranSoft Studio</title>
+  <desc id="d">يستخدم الأشخاص واجهة الويب الخاصة بالـ Studio. يدير خادم الـ Studio الوكلاء (Claude) والحزام (القالب، التحقق من الجودة، Docker) وبياناته. ينشئ التطبيقات وينشرها عبر Docker، واختياريًا عبر Git وسجلّ صور وKubernetes. يمكن تصدير كل تطبيق (الصورة والسكربتات) لنشره في مكان آخر.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#57534e"/>
+    </marker>
+    <style>
+      .bg { fill: #fbfaf8; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #17171a; }
+      .sub { font-size: 13px; fill: #57534e; }
+      .box { fill: #ffffff; stroke: #d6d3d1; stroke-width: 1.5; }
+      .soft { fill: #f3f1ee; stroke: #d6d3d1; stroke-width: 1.5; }
+      .opt { fill: #ffffff; stroke: #a8a29e; stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .studio { fill: #fff7ef; stroke: #f7830f; stroke-width: 2.5; }
+      .forge { fill: #eef6f3; stroke: #2f7d62; stroke-width: 2; }
+      .tg { font-size: 13px; font-weight: 700; fill: #2f7d62; }
+      .accent { fill: #fff1e3; stroke: #f7830f; stroke-width: 1.5; }
+      .dark { fill: #17171a; }
+      .t { font-size: 14px; font-weight: 700; fill: #17171a; }
+      .tl { font-size: 16px; font-weight: 700; fill: #e2570c; }
+      .tw { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .x { font-size: 12px; fill: #44403c; }
+      .xw { font-size: 12px; fill: #e7e5e4; }
+      .m { font-size: 12px; fill: #44403c; font-family: Consolas, "Cascadia Mono", monospace; }
+      .lbl { font-size: 11px; fill: #78716c; font-style: italic; }
+      .ln { stroke: #57534e; stroke-width: 1.6; fill: none; }
+      .lnd { stroke: #78716c; stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1280" height="840"/>
+  <text class="h1" x="1240.0" y="48" text-anchor="start" direction="rtl" unicode-bidi="embed">بنية MaranSoft Studio</text>
+  <text class="sub" x="1240.0" y="72" text-anchor="start" direction="rtl" unicode-bidi="embed">صِف تطبيقًا، ودع الوكلاء يبنونه ويتحققون منه وينشرونه، ثم صدّره لنشره في مكان آخر.</text>
+
+  <!-- People -->
+  <rect class="box" x="40" y="110" width="210" height="100" rx="10"/>
+  <text class="t" x="234.0" y="138" text-anchor="start" direction="rtl" unicode-bidi="embed">فريق العمل</text>
+  <text class="x" x="234.0" y="160" text-anchor="start" direction="rtl" unicode-bidi="embed">يصف الحاجة، ويرفق</text>
+  <text class="x" x="234.0" y="177" text-anchor="start" direction="rtl" unicode-bidi="embed">المستندات، ويتابع</text>
+  <text class="x" x="234.0" y="194" text-anchor="start" direction="rtl" unicode-bidi="embed">البناء ويستخدم التطبيق</text>
+
+  <rect class="box" x="40" y="230" width="210" height="100" rx="10"/>
+  <text class="t" x="234.0" y="258" text-anchor="start" direction="rtl" unicode-bidi="embed">المسؤول</text>
+  <text class="x" x="234.0" y="280" text-anchor="start" direction="rtl" unicode-bidi="embed">الإعدادات، الاتصالات،</text>
+  <text class="x" x="234.0" y="297" text-anchor="start" direction="rtl" unicode-bidi="embed">الحسابات، قيم</text>
+  <text class="x" x="234.0" y="314" text-anchor="start" direction="rtl" unicode-bidi="embed">التصدير والنشر</text>
+
+  <path class="ln" d="M250 160 H318" marker-end="url(#arrow)"/>
+  <path class="ln" d="M250 280 H284 V186 H318" marker-end="url(#arrow)"/>
+
+  <!-- Legend -->
+  <rect class="box" x="40" y="370" width="210" height="200" rx="10"/>
+  <text class="t" x="234.0" y="398" text-anchor="start" direction="rtl" unicode-bidi="embed">مفتاح الرموز</text>
+  <path class="ln" d="M56 424 H106" marker-end="url(#arrow)"/>
+  <text class="x" x="116" y="428" direction="rtl" text-anchor="end">المسار الرئيسي</text>
+  <rect class="opt" x="56" y="446" width="50" height="26" rx="6"/>
+  <text class="x" x="116" y="464" direction="rtl" text-anchor="end">اختياري</text>
+  <rect class="studio" x="56" y="488" width="50" height="26" rx="6"/>
+  <text class="x" x="116" y="506" direction="rtl" text-anchor="end">MaranSoft Studio</text>
+  <rect class="accent" x="56" y="522" width="50" height="16" rx="5"/>
+  <text class="x" x="116" y="534" direction="rtl" text-anchor="end">مُخرَج</text>
+  <rect class="forge" x="56" y="544" width="50" height="12" rx="4"/>
+  <text class="x" x="116" y="554" direction="rtl" text-anchor="end">Forgejo المدمج</text>
+
+  <!-- MaranSoft Studio -->
+  <rect class="studio" x="300" y="95" width="610" height="465" rx="16"/>
+  <text class="tl" x="890.0" y="124" text-anchor="end" direction="ltr">MaranSoft Studio</text>
+
+  <rect class="soft" x="320" y="136" width="570" height="76" rx="10"/>
+  <text class="t" x="874.0" y="160" text-anchor="start" direction="rtl" unicode-bidi="embed">واجهة الويب (المتصفح)</text>
+  <text class="x" x="874.0" y="182" text-anchor="start" direction="rtl" unicode-bidi="embed">تطبيق جديد (المعالج) · التطبيقات وصفحاتها · المساحة والاستخدام</text>
+  <text class="x" x="874.0" y="200" text-anchor="start" direction="rtl" unicode-bidi="embed">الإعدادات · الاتصالات · الحسابات · المساعدة ودليل المستخدم</text>
+
+  <path class="ln" d="M605 212 V230" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="320" y="232" width="570" height="80" rx="10"/>
+  <text class="t" x="874.0" y="256" text-anchor="start" direction="rtl" unicode-bidi="embed">خادم الـ Studio (Python)</text>
+  <text class="x" x="874.0" y="278" text-anchor="start" direction="rtl" unicode-bidi="embed">بناء متوازٍ وإيقاف · سجلّ التطبيقات · الاسم التقني</text>
+  <text class="x" x="874.0" y="296" text-anchor="start" direction="rtl" unicode-bidi="embed">الحذف ومساحة القرص · تصدير الصورة والسكربتات · تشخيص Claude</text>
+
+  <path class="ln" d="M410 312 V330" marker-end="url(#arrow)"/>
+  <path class="ln" d="M605 312 V330" marker-end="url(#arrow)"/>
+  <path class="ln" d="M800 312 V330" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="320" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="484.0" y="356" text-anchor="start" direction="rtl" unicode-bidi="embed">الوكلاء</text>
+  <text class="x" x="484.0" y="378" text-anchor="start" direction="rtl" unicode-bidi="embed">الكاتب: الوصف</text>
+  <text class="x" x="484.0" y="396" text-anchor="start" direction="rtl" unicode-bidi="embed">المطوّر: الشيفرة</text>
+  <text class="x" x="484.0" y="412" text-anchor="start" direction="rtl" unicode-bidi="embed">والاختبارات والإصلاحات</text>
+  <text class="x" x="484.0" y="432" text-anchor="start" direction="rtl" unicode-bidi="embed">المحلّل، المختبِر،</text>
+  <text class="x" x="484.0" y="448" text-anchor="start" direction="rtl" unicode-bidi="embed">المراجِع (إضافة)</text>
+
+  <rect class="box" x="515" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="679.0" y="356" text-anchor="start" direction="rtl" unicode-bidi="embed">الحزام</text>
+  <text class="x" x="679.0" y="378" text-anchor="start" direction="rtl" unicode-bidi="embed">قالب python-api</text>
+  <text class="x" x="679.0" y="396" text-anchor="start" direction="rtl" unicode-bidi="embed">التحقق من الجودة:</text>
+  <text class="x" x="679.0" y="412" text-anchor="end" direction="ltr">pytest, ruff, mypy</text>
+  <text class="x" x="679.0" y="432" text-anchor="end" direction="ltr">Docker Compose</text>
+  <text class="x" x="679.0" y="448" text-anchor="start" direction="rtl" unicode-bidi="embed">واختبار التشغيل</text>
+
+  <rect class="box" x="710" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="874.0" y="356" text-anchor="start" direction="rtl" unicode-bidi="embed">بيانات الـ Studio</text>
+  <text class="m" x="874.0" y="378" text-anchor="end" direction="ltr">~/.app-harness</text>
+  <text class="x" x="874.0" y="398" text-anchor="start" direction="rtl" unicode-bidi="embed">التطبيقات، الإعدادات،</text>
+  <text class="x" x="874.0" y="414" text-anchor="start" direction="rtl" unicode-bidi="embed">التصديرات، التشخيصات،</text>
+  <text class="x" x="874.0" y="430" text-anchor="start" direction="rtl" unicode-bidi="embed">المستندات المرفوعة</text>
+  <text class="x" x="874.0" y="450" text-anchor="start" direction="rtl" unicode-bidi="embed">لا تُخزَّن أي كلمة</text>
+  <text class="x" x="874.0" y="466" text-anchor="start" direction="rtl" unicode-bidi="embed">مرور كنص صريح</text>
+
+  <text class="x" x="890.0" y="512" text-anchor="start" direction="rtl" unicode-bidi="embed">الوضع المحلي: جهاز واحد (127.0.0.1)، ومجلدات المستخدم.</text>
+  <text class="x" x="890.0" y="532" text-anchor="start" direction="rtl" unicode-bidi="embed">وضع الخادم: حسابات Forgejo، يدير كل شخص تطبيقاته، ويدير المسؤولون الجميع.</text>
+
+  <!-- Services -->
+  <rect class="dark" x="960" y="110" width="280" height="62" rx="10"/>
+  <text class="tw" x="1224.0" y="135" text-anchor="end" direction="ltr">Claude (Anthropic)</text>
+  <text class="xw" x="1224.0" y="156" text-anchor="start" direction="rtl" unicode-bidi="embed">Claude Code غير تفاعلي، الوكلاء</text>
+
+  <rect class="box" x="960" y="186" width="280" height="62" rx="10"/>
+  <text class="t" x="1224.0" y="211" text-anchor="end" direction="ltr">Docker</text>
+  <text class="x" x="1224.0" y="232" text-anchor="start" direction="rtl" unicode-bidi="embed">الصور، الحاويات، وحدات التخزين</text>
+
+  <rect class="forge" x="960" y="262" width="280" height="166" rx="12"/>
+  <text class="t" x="1224.0" y="288" text-anchor="start" direction="rtl" unicode-bidi="embed">Forgejo المدمج</text>
+  <text class="lbl" x="1088.0" y="288" text-anchor="start" direction="rtl" unicode-bidi="embed">مرفق مع الـ Studio</text>
+  <text class="tg" x="1224.0" y="312" text-anchor="start" direction="rtl" unicode-bidi="embed">Git المدمج</text>
+  <text class="x" x="1224.0" y="330" text-anchor="start" direction="rtl" unicode-bidi="embed">مستودع لكل تطبيق: الشيفرة،</text>
+  <text class="x" x="1224.0" y="346" text-anchor="start" direction="rtl" unicode-bidi="embed">الوصف، وإصدار لكل عملية بناء</text>
+  <text class="tg" x="1224.0" y="370" text-anchor="start" direction="rtl" unicode-bidi="embed">سجلّ صور Docker</text>
+  <text class="m" x="1224.0" y="388" text-anchor="end" direction="ltr">&lt;forge&gt;/&lt;org&gt;/&lt;app&gt;:&lt;version&gt;</text>
+  <text class="x" x="1224.0" y="412" text-anchor="start" direction="rtl" unicode-bidi="embed">الحسابات: تسجيل الدخول إلى الـ Studio</text>
+
+  <rect class="opt" x="960" y="442" width="280" height="98" rx="10"/>
+  <text class="t" x="1224.0" y="466" text-anchor="start" direction="rtl" unicode-bidi="embed">خدمات خارجية (اختيارية)</text>
+  <text class="x" x="1224.0" y="486" text-anchor="start" direction="rtl" unicode-bidi="embed">Git: Azure DevOps (خط المعالجة)</text>
+  <text class="x" x="1224.0" y="504" text-anchor="start" direction="rtl" unicode-bidi="embed">الصور: JFrog</text>
+  <text class="x" x="1224.0" y="522" text-anchor="start" direction="rtl" unicode-bidi="embed">النشر: Kubernetes</text>
+
+  <path class="ln" d="M910 141 H958" marker-end="url(#arrow)"/>
+  <path class="ln" d="M910 217 H958" marker-end="url(#arrow)"/>
+  <path class="ln" d="M910 330 H958" marker-end="url(#arrow)"/>
+  <text class="lbl" x="914" y="322" direction="rtl" text-anchor="end">دفع</text>
+  <path class="lnd" d="M910 491 H958" marker-end="url(#arrow)"/>
+
+  <!-- Generated application -->
+  <path class="ln" d="M605 560 V606" marker-end="url(#arrow)"/>
+  <text class="lbl" x="615" y="588" direction="rtl" text-anchor="end">ينشئ ويطوّر</text>
+
+  <rect class="accent" x="300" y="610" width="610" height="190" rx="14"/>
+  <text class="t" x="890.0" y="640" text-anchor="start" direction="rtl" unicode-bidi="embed">التطبيق المُنشأ</text>
+  <text class="m" x="736.0" y="640" text-anchor="end" direction="ltr">ael_expense_management</text>
+  <text class="x" x="890.0" y="668" text-anchor="start" direction="rtl" unicode-bidi="embed">• واجهة FastAPI API وواجهة ويب</text>
+  <text class="x" x="890.0" y="690" text-anchor="start" direction="rtl" unicode-bidi="embed">• تسجيل الدخول إلزامي (المسؤول)</text>
+  <text class="x" x="890.0" y="712" text-anchor="start" direction="rtl" unicode-bidi="embed">• الاختبارات والتحقق من الجودة</text>
+  <text class="x" x="890.0" y="734" text-anchor="start" direction="rtl" unicode-bidi="embed">• الوصف besoin.md وسجلّه</text>
+  <text class="x" x="590.0" y="668" text-anchor="start" direction="rtl" unicode-bidi="embed">• Dockerfile و docker-compose.yml</text>
+  <text class="x" x="590.0" y="690" text-anchor="start" direction="rtl" unicode-bidi="embed">• مستودع Git وصورة في Forgejo</text>
+  <text class="x" x="590.0" y="712" text-anchor="start" direction="rtl" unicode-bidi="embed">• يعمل محليًا أو في حاوية</text>
+  <text class="x" x="590.0" y="734" text-anchor="start" direction="rtl" unicode-bidi="embed">• يتطوّر عبر طلبات متتالية</text>
+  <text class="lbl" x="890.0" y="776" text-anchor="start" direction="rtl" unicode-bidi="embed">مجلد لكل تطبيق؛ والاسم التقني مشتق من الاسم والأحرف الأولى لصاحبه.</text>
+
+  <!-- Export -->
+  <path class="ln" d="M910 705 H958" marker-end="url(#arrow)"/>
+  <rect class="accent" x="960" y="610" width="280" height="190" rx="14"/>
+  <text class="t" x="1224.0" y="640" text-anchor="start" direction="rtl" unicode-bidi="embed">التصدير للنشر في مكان آخر</text>
+  <text class="m" x="1224.0" y="668" text-anchor="end" direction="ltr">image/images.tar</text>
+  <text class="x" x="1224.0" y="690" text-anchor="start" direction="rtl" unicode-bidi="embed">push.ps1 / push.sh ← السجلّ</text>
+  <text class="x" x="1224.0" y="712" text-anchor="end" direction="ltr">docker-compose.yml + .env</text>
+  <text class="x" x="1224.0" y="734" text-anchor="end" direction="ltr">kube/app.yaml + deploy-kube</text>
+  <text class="lbl" x="1224.0" y="776" text-anchor="start" direction="rtl" unicode-bidi="embed">سكربتات Windows وLinux في ملف ‎.zip واحد</text>
+
+  <!-- Server mode -->
+  <rect class="opt" x="40" y="610" width="210" height="190" rx="14"/>
+  <text class="t" x="234.0" y="640" text-anchor="start" direction="rtl" unicode-bidi="embed">وضع الخادم</text>
+  <text class="x" x="234.0" y="668" text-anchor="start" direction="rtl" unicode-bidi="embed">Caddy: نقطة دخول HTTP</text>
+  <text class="x" x="234.0" y="690" text-anchor="start" direction="rtl" unicode-bidi="embed">الـ Studio في حاوية</text>
+  <text class="x" x="234.0" y="712" text-anchor="start" direction="rtl" unicode-bidi="embed">Forgejo المدمج: Git،</text>
+  <text class="x" x="234.0" y="728" text-anchor="start" direction="rtl" unicode-bidi="embed">سجلّ Docker، الحسابات</text>
+  <text class="x" x="234.0" y="750" text-anchor="start" direction="rtl" unicode-bidi="embed">التطبيقات في</text>
+  <text class="x" x="234.0" y="766" text-anchor="start" direction="rtl" unicode-bidi="embed">حاويات: ⁦&lt;name&gt;.domain⁩</text>
+  <path class="lnd" d="M250 705 H298" marker-end="url(#arrow)"/>
+</svg>

@@ -1,118 +1,127 @@
 WEBVTT
 
 1
-00:00:00.700 --> 00:00:03.830
-Conheça o MaranSoft Studio.
+00:00:00.700 --> 00:00:06.209
+O MaranSoft Studio tem um objetivo:
+transformar uma ideia, escrita com palavras
 
 2
-00:00:04.030 --> 00:00:09.934
-Você descreve uma aplicação com as suas
-palavras; os agentes escrevem, constroem e
+00:00:06.209 --> 00:00:09.806
+simples, em uma aplicação
+de negócio de verdade.
 
 3
-00:00:09.934 --> 00:00:13.208
-testam a aplicação, e o Studio a implanta.
+00:00:10.006 --> 00:00:15.872
+Testada, empacotada com Docker e sua,
+sem um projeto de desenvolvimento.
 
 4
-00:00:17.130 --> 00:00:23.876
-A interface fala nove idiomas: inglês,
-francês, árabe da direita para a esquerda,
+00:00:18.910 --> 00:00:25.016
+Você descreve a aplicação: quem a usa,
+o que ela deve fazer e suas regras.
 
 5
-00:00:23.876 --> 00:00:28.540
-espanhol, italiano, português,
-russo, hindi e chinês.
+00:00:25.216 --> 00:00:30.746
+Depois escolhe uma cor, marca Build
+the application e clica em Create.
 
 6
-00:00:34.430 --> 00:00:39.840
-Para criar uma aplicação, dê-lhe um nome
-e descreva o que ela deve fazer, para quem
+00:00:36.880 --> 00:00:42.586
+Os agentes do Claude Code assumem: escrevem
+o código e os testes; o Studio verifica
 
 7
-00:00:39.840 --> 00:00:41.328
-e com quais regras.
+00:00:42.586 --> 00:00:45.242
+a qualidade e implanta a aplicação.
 
 8
-00:00:41.528 --> 00:00:45.810
-A pré-visualização é atualizada
-enquanto você digita.
+00:00:45.442 --> 00:00:51.564
+Aqui, três aplicações são construídas ao
+mesmo tempo, aceleradas cerca de oitenta
 
 9
-00:00:50.880 --> 00:00:55.402
-Você pode partir de um modelo
-ou anexar os seus documentos.
+00:00:51.564 --> 00:00:52.268
+vezes.
 
 10
-00:00:55.602 --> 00:01:01.276
-O agente Redator transforma as suas
-notas numa descrição clara e estruturada.
+00:00:57.610 --> 00:01:02.516
+Primeiro caso: o controle das
+horas de prestadores de serviço.
 
 11
-00:01:06.810 --> 00:01:12.828
-Depois escolha o modelo, a cor do cabeçalho
-e as opções: repositório Git, controles
+00:01:02.716 --> 00:01:08.661
+Planilhas de horas semanais, aprovação pelo
+gestor, orçamento consumido por projeto
 
 12
-00:01:12.828 --> 00:01:17.284
-de qualidade, agente Programador
-e implantação com Docker.
+00:01:08.661 --> 00:01:12.134
+e uma exportação CSV
+pronta para faturamento.
 
 13
-00:01:19.790 --> 00:01:21.912
-Clique em Criar.
+00:01:15.500 --> 00:01:18.918
+Segundo caso: anotações.
 
 14
-00:01:22.112 --> 00:01:27.666
-Cada passo é realizado por um agente,
-e você acompanha o registro ao vivo.
+00:01:19.118 --> 00:01:25.357
+Markdown com pré-visualização ao vivo,
+cadernos e etiquetas, notas fixadas e busca
 
 15
-00:01:27.866 --> 00:01:32.268
-Você pode até construir
-várias aplicações em paralelo.
+00:01:25.357 --> 00:01:26.520
+instantânea.
 
 16
-00:01:36.690 --> 00:01:40.324
-Cada aplicação tem a sua própria página.
+00:01:30.680 --> 00:01:34.746
+Terceiro caso: ajuda com a lição de casa.
 
 17
-00:01:40.524 --> 00:01:46.163
-A sua descrição evolui por pedidos
-sucessivos, cada um com autor e data, e os
+00:01:34.946 --> 00:01:40.501
+Os alunos acompanham suas tarefas e pedem
+ajuda; os tutores respondem com dicas, e
 
 18
-00:01:46.163 --> 00:01:47.878
-agentes os integram.
+00:01:40.501 --> 00:01:43.596
+os flashcards viram um quiz com pontuação.
 
 19
-00:01:54.970 --> 00:02:01.402
-A aplicação gerada é uma aplicação web
-de verdade: login, visual próprio, API,
+00:01:49.080 --> 00:01:54.969
+Por dentro, o Studio é um servidor Python
+leve. Ele conduz o Claude Code com o
 
 20
-00:02:01.402 --> 00:02:03.548
-testes e imagem Docker.
+00:01:54.969 --> 00:01:59.674
+plugin app-harness: agentes
+especializados, skills e hooks.
 
 21
-00:02:07.250 --> 00:02:13.092
-Espaço e utilização mostra o espaço em
-disco e a atividade de cada aplicação.
+00:01:59.874 --> 00:02:06.157
+Cada aplicação é um projeto FastAPI com seu
+próprio banco SQLite ou PostgreSQL, seus
 
 22
-00:02:13.292 --> 00:02:19.042
-A exportação gera a imagem e os scripts
-para implantá-la em outro lugar, com Docker
+00:02:06.157 --> 00:02:09.100
+testes e seu arquivo Docker Compose.
 
 23
-00:02:19.042 --> 00:02:20.262
-ou Kubernetes.
+00:02:09.300 --> 00:02:14.983
+O Studio roda em uma estação de trabalho
+ou em um servidor, a partir da sua imagem
 
 24
-00:02:25.790 --> 00:02:31.944
-O MaranSoft Studio é de código
-aberto, sob a licença Apache 2.0.
+00:02:14.983 --> 00:02:15.718
+Docker.
 
 25
-00:02:32.144 --> 00:02:37.146
+00:02:21.180 --> 00:02:27.801
+A interface fala nove idiomas, e o MaranSoft
+Studio é open source, sob a licença
+
+26
+00:02:27.801 --> 00:02:28.630
+Apache.
+
+27
+00:02:28.830 --> 00:02:33.832
 Descreva a sua próxima aplicação:
 os agentes vão construí-la.

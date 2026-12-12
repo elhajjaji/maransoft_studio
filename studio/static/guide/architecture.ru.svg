@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ru" viewBox="0 0 1280 840" width="1280" height="840" role="img" aria-labelledby="t d" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
+  <title id="t">Архитектура MaranSoft Studio</title>
+  <desc id="d">Люди работают с веб-интерфейсом Studio. Сервер Studio управляет агентами (Claude), harness (шаблон, проверки качества, Docker) и своими данными. Он создаёт приложения и развёртывает их с помощью Docker и, при необходимости, Git, реестра образов и Kubernetes. Каждое приложение можно экспортировать (образ и скрипты) для развёртывания в другом месте.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#57534e"/>
+    </marker>
+    <style>
+      .bg { fill: #fbfaf8; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #17171a; }
+      .sub { font-size: 13px; fill: #57534e; }
+      .box { fill: #ffffff; stroke: #d6d3d1; stroke-width: 1.5; }
+      .soft { fill: #f3f1ee; stroke: #d6d3d1; stroke-width: 1.5; }
+      .opt { fill: #ffffff; stroke: #a8a29e; stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .studio { fill: #fff7ef; stroke: #f7830f; stroke-width: 2.5; }
+      .forge { fill: #eef6f3; stroke: #2f7d62; stroke-width: 2; }
+      .tg { font-size: 13px; font-weight: 700; fill: #2f7d62; }
+      .accent { fill: #fff1e3; stroke: #f7830f; stroke-width: 1.5; }
+      .dark { fill: #17171a; }
+      .t { font-size: 14px; font-weight: 700; fill: #17171a; }
+      .tl { font-size: 16px; font-weight: 700; fill: #e2570c; }
+      .tw { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .x { font-size: 12px; fill: #44403c; }
+      .xw { font-size: 12px; fill: #e7e5e4; }
+      .m { font-size: 12px; fill: #44403c; font-family: Consolas, "Cascadia Mono", monospace; }
+      .lbl { font-size: 11px; fill: #78716c; font-style: italic; }
+      .ln { stroke: #57534e; stroke-width: 1.6; fill: none; }
+      .lnd { stroke: #78716c; stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1280" height="840"/>
+  <text class="h1" x="40" y="48">Архитектура MaranSoft Studio</text>
+  <text class="sub" x="40" y="72">Опишите приложение — агенты соберут его, проверят и развернут; затем его можно экспортировать для развёртывания в другом месте.</text>
+
+  <!-- People -->
+  <rect class="box" x="40" y="110" width="210" height="100" rx="10"/>
+  <text class="t" x="56" y="138">Бизнес-команда</text>
+  <text class="x" x="56" y="160">Описывает потребность,</text>
+  <text class="x" x="56" y="177">прикладывает документы,</text>
+  <text class="x" x="56" y="194">следит за сборкой</text>
+
+  <rect class="box" x="40" y="230" width="210" height="100" rx="10"/>
+  <text class="t" x="56" y="258">Администратор</text>
+  <text class="x" x="56" y="280">Настройки, подключения,</text>
+  <text class="x" x="56" y="297">учётные записи, значения</text>
+  <text class="x" x="56" y="314">экспорта и развёртывания</text>
+
+  <path class="ln" d="M250 160 H318" marker-end="url(#arrow)"/>
+  <path class="ln" d="M250 280 H284 V186 H318" marker-end="url(#arrow)"/>
+
+  <!-- Legend -->
+  <rect class="box" x="40" y="370" width="210" height="200" rx="10"/>
+  <text class="t" x="56" y="398">Легенда</text>
+  <path class="ln" d="M56 424 H106" marker-end="url(#arrow)"/>
+  <text class="x" x="116" y="428">основной поток</text>
+  <rect class="opt" x="56" y="446" width="50" height="26" rx="6"/>
+  <text class="x" x="116" y="464">необязательно</text>
+  <rect class="studio" x="56" y="488" width="50" height="26" rx="6"/>
+  <text class="x" x="116" y="506">MaranSoft Studio</text>
+  <rect class="accent" x="56" y="522" width="50" height="16" rx="5"/>
+  <text class="x" x="116" y="534">результат</text>
+  <rect class="forge" x="56" y="544" width="50" height="12" rx="4"/>
+  <text class="x" x="116" y="554">Встроенный Forgejo</text>
+
+  <!-- MaranSoft Studio -->
+  <rect class="studio" x="300" y="95" width="610" height="465" rx="16"/>
+  <text class="tl" x="320" y="124">MaranSoft Studio</text>
+
+  <rect class="soft" x="320" y="136" width="570" height="76" rx="10"/>
+  <text class="t" x="336" y="160">Веб-интерфейс (браузер)</text>
+  <text class="x" x="336" y="182">Новое приложение (мастер) · Приложения и карточки · Место и использование</text>
+  <text class="x" x="336" y="200">Настройки · Подключения · Учётные записи · Справка и руководство</text>
+
+  <path class="ln" d="M605 212 V230" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="320" y="232" width="570" height="80" rx="10"/>
+  <text class="t" x="336" y="256">Сервер Studio (Python)</text>
+  <text class="x" x="336" y="278">Параллельные сборки, прерывание · Реестр приложений · Техническое имя</text>
+  <text class="x" x="336" y="296">Удаление и место на диске · Экспорт образа и скриптов · Диагностика Claude</text>
+
+  <path class="ln" d="M410 312 V330" marker-end="url(#arrow)"/>
+  <path class="ln" d="M605 312 V330" marker-end="url(#arrow)"/>
+  <path class="ln" d="M800 312 V330" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="320" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="336" y="356">Агенты</text>
+  <text class="x" x="336" y="378">Редактор: описание</text>
+  <text class="x" x="336" y="396">Разработчик: код,</text>
+  <text class="x" x="336" y="412">тесты и исправления</text>
+  <text class="x" x="336" y="432">Аналитик, тестировщик,</text>
+  <text class="x" x="336" y="448">ревьюер (плагин)</text>
+
+  <rect class="box" x="515" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="531" y="356">Harness</text>
+  <text class="x" x="531" y="378">шаблон python-api</text>
+  <text class="x" x="531" y="396">Проверки качества:</text>
+  <text class="x" x="531" y="412">pytest, ruff, mypy</text>
+  <text class="x" x="531" y="432">Docker Compose и</text>
+  <text class="x" x="531" y="448">smoke-тест</text>
+
+  <rect class="box" x="710" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="726" y="356">Данные Studio</text>
+  <text class="m" x="726" y="378">~/.app-harness</text>
+  <text class="x" x="726" y="398">приложения, настройки,</text>
+  <text class="x" x="726" y="414">экспорты, диагностика,</text>
+  <text class="x" x="726" y="430">загруженные документы</text>
+  <text class="x" x="726" y="450">Пароли не хранятся</text>
+  <text class="x" x="726" y="466">открытым текстом</text>
+
+  <text class="x" x="320" y="512">Локальный режим: одна станция (127.0.0.1), папки пользователя.</text>
+  <text class="x" x="320" y="532" textLength="580.0" lengthAdjust="spacingAndGlyphs">Серверный режим: учётные записи Forgejo, каждый управляет своими приложениями, администраторы — всеми.</text>
+
+  <!-- Services -->
+  <rect class="dark" x="960" y="110" width="280" height="62" rx="10"/>
+  <text class="tw" x="976" y="135">Claude (Anthropic)</text>
+  <text class="xw" x="976" y="156">Claude Code без интерфейса, агенты</text>
+
+  <rect class="box" x="960" y="186" width="280" height="62" rx="10"/>
+  <text class="t" x="976" y="211">Docker</text>
+  <text class="x" x="976" y="232">образы, контейнеры, тома</text>
+
+  <rect class="forge" x="960" y="262" width="280" height="166" rx="12"/>
+  <text class="t" x="976" y="288">Встроенный Forgejo</text>
+  <text class="lbl" x="1124.6" y="288" textLength="105.4" lengthAdjust="spacingAndGlyphs">поставляется со Studio</text>
+  <text class="tg" x="976" y="312">Встроенный Git</text>
+  <text class="x" x="976" y="330">репозиторий на приложение: код,</text>
+  <text class="x" x="976" y="346">описание, версия на каждую сборку</text>
+  <text class="tg" x="976" y="370">Реестр Docker-образов</text>
+  <text class="m" x="976" y="388">&lt;forge&gt;/&lt;org&gt;/&lt;app&gt;:&lt;version&gt;</text>
+  <text class="x" x="976" y="412">Учётные записи: вход в Studio</text>
+
+  <rect class="opt" x="960" y="442" width="280" height="98" rx="10"/>
+  <text class="t" x="976" y="466">Внешние сервисы (необязательно)</text>
+  <text class="x" x="976" y="486">Git: Azure DevOps (конвейер)</text>
+  <text class="x" x="976" y="504">Образы: JFrog</text>
+  <text class="x" x="976" y="522">Развёртывание: Kubernetes</text>
+
+  <path class="ln" d="M910 141 H958" marker-end="url(#arrow)"/>
+  <path class="ln" d="M910 217 H958" marker-end="url(#arrow)"/>
+  <path class="ln" d="M910 330 H958" marker-end="url(#arrow)"/>
+  <text class="lbl" x="914" y="322">push</text>
+  <path class="lnd" d="M910 491 H958" marker-end="url(#arrow)"/>
+
+  <!-- Generated application -->
+  <path class="ln" d="M605 560 V606" marker-end="url(#arrow)"/>
+  <text class="lbl" x="615" y="588">создаёт и развивает</text>
+
+  <rect class="accent" x="300" y="610" width="610" height="190" rx="14"/>
+  <text class="t" x="320" y="640">Сгенерированное приложение</text>
+  <text class="m" x="542.8" y="640">ael_expense_management</text>
+  <text class="x" x="320" y="668">• API на FastAPI и веб-интерфейс</text>
+  <text class="x" x="320" y="690">• Вход обязателен (администратор)</text>
+  <text class="x" x="320" y="712">• Тесты и проверки качества</text>
+  <text class="x" x="320" y="734">• Описание besoin.md и его история</text>
+  <text class="x" x="620" y="668">• Dockerfile и docker-compose.yml</text>
+  <text class="x" x="620" y="690">• Git-репозиторий и образ в Forgejo</text>
+  <text class="x" x="620" y="712">• Работает локально или в контейнере</text>
+  <text class="x" x="620" y="734">• Развивается последовательными запросами</text>
+  <text class="lbl" x="320" y="776">Одна папка на приложение; техническое имя — из названия и инициалов человека.</text>
+
+  <!-- Export -->
+  <path class="ln" d="M910 705 H958" marker-end="url(#arrow)"/>
+  <rect class="accent" x="960" y="610" width="280" height="190" rx="14"/>
+  <text class="t" x="976" y="640">Экспорт для развёртывания</text>
+  <text class="m" x="976" y="668">image/images.tar</text>
+  <text class="x" x="976" y="690">push.ps1 / push.sh → реестр</text>
+  <text class="x" x="976" y="712">docker-compose.yml + .env</text>
+  <text class="x" x="976" y="734">kube/app.yaml + deploy-kube</text>
+  <text class="lbl" x="976" y="776">Скрипты Windows и Linux, один .zip</text>
+
+  <!-- Server mode -->
+  <rect class="opt" x="40" y="610" width="210" height="190" rx="14"/>
+  <text class="t" x="56" y="640">Серверный режим</text>
+  <text class="x" x="56" y="668">Caddy: точка входа HTTP</text>
+  <text class="x" x="56" y="690">Studio в контейнере</text>
+  <text class="x" x="56" y="712">Встроенный Forgejo: Git,</text>
+  <text class="x" x="56" y="728">реестр Docker, учётные записи</text>
+  <text class="x" x="56" y="750">Приложения в</text>
+  <text class="x" x="56" y="766">контейнерах: &lt;имя&gt;.домен</text>
+  <path class="lnd" d="M250 705 H298" marker-end="url(#arrow)"/>
+</svg>

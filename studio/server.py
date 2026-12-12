@@ -77,7 +77,7 @@ SHARED_FILES = {
     "theme.js": SHARED_DIR / "js" / "theme.js",
     "logo.svg": SHARED_DIR / "img" / "logo.svg",
 }
-STATIC_NAME = re.compile(r"^(?:[a-z0-9-]+\.(?:css|js|svg|png)|help/[a-z0-9-]+(?:\.[a-z]{2})?\.(?:mp4|jpg|m4a|vtt)|guide/[a-z0-9-]+\.(?:md|svg)|i18n/[a-z]{2}\.json)$")
+STATIC_NAME = re.compile(r"^(?:[a-z0-9-]+\.(?:css|js|svg|png)|help/[a-z0-9-]+(?:\.[a-z]{2})?\.(?:mp4|jpg|m4a|vtt)|guide/[a-z0-9-]+(?:\.[a-z]{2})?\.(?:md|svg)|i18n/[a-z]{2}\.json)$")
 MEDIA_CHUNK = 256 * 1024
 RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
 JOB_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})$")

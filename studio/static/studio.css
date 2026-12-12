@@ -519,8 +519,9 @@ textarea#app-brief:focus { outline: 2px solid var(--brick); outline-offset: 1px;
 .fs-md ul, .fs-md ol { padding-inline-start: 1.4em; }
 .fs-md li.task { list-style: none; margin-inline-start: -1.3em; }
 .fs-md blockquote { padding: 4px 12px; border-inline-start: 3px solid var(--ochre); color: var(--mu); }
-.fs-md pre { padding: 10px 12px; border-radius: 8px; background: var(--soft); overflow: auto; }
-.fs-md code { font: 13px/1.4 var(--mono); background: var(--soft); border-radius: 4px; padding: 1px 5px; }
+.fs-md pre { padding: 10px 12px; border-radius: 8px; background: var(--soft); overflow: auto; direction: ltr; text-align: left; }
+/* code reads left to right even inside right-to-left text, or /path:cmd would show as path:cmd/ */
+.fs-md code { font: 13px/1.4 var(--mono); background: var(--soft); border-radius: 4px; padding: 1px 5px; direction: ltr; unicode-bidi: isolate; }
 .fs-md pre code { padding: 0; background: none; }
 .fs-md a { color: var(--prus); }
 .fs-md hr { border: 0; border-top: 1px solid var(--line); }

@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh" viewBox="0 0 1280 840" width="1280" height="840" role="img" aria-labelledby="t d" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
+  <title id="t">MaranSoft Studio 架构</title>
+  <desc id="d">用户使用 Studio 的 Web 界面。Studio 服务器驱动代理（Claude）、Harness（模板、质量检查、Docker）及其数据。它创建应用，并通过 Docker 部署，还可选用 Git、镜像仓库和 Kubernetes。每个应用都可以导出（镜像和脚本），以便部署到其他地方。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#57534e"/>
+    </marker>
+    <style>
+      .bg { fill: #fbfaf8; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #17171a; }
+      .sub { font-size: 13px; fill: #57534e; }
+      .box { fill: #ffffff; stroke: #d6d3d1; stroke-width: 1.5; }
+      .soft { fill: #f3f1ee; stroke: #d6d3d1; stroke-width: 1.5; }
+      .opt { fill: #ffffff; stroke: #a8a29e; stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .studio { fill: #fff7ef; stroke: #f7830f; stroke-width: 2.5; }
+      .forge { fill: #eef6f3; stroke: #2f7d62; stroke-width: 2; }
+      .tg { font-size: 13px; font-weight: 700; fill: #2f7d62; }
+      .accent { fill: #fff1e3; stroke: #f7830f; stroke-width: 1.5; }
+      .dark { fill: #17171a; }
+      .t { font-size: 14px; font-weight: 700; fill: #17171a; }
+      .tl { font-size: 16px; font-weight: 700; fill: #e2570c; }
+      .tw { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .x { font-size: 12px; fill: #44403c; }
+      .xw { font-size: 12px; fill: #e7e5e4; }
+      .m { font-size: 12px; fill: #44403c; font-family: Consolas, "Cascadia Mono", monospace; }
+      .lbl { font-size: 11px; fill: #78716c; font-style: italic; }
+      .ln { stroke: #57534e; stroke-width: 1.6; fill: none; }
+      .lnd { stroke: #78716c; stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1280" height="840"/>
+  <text class="h1" x="40" y="48">MaranSoft Studio 架构</text>
+  <text class="sub" x="40" y="72">描述一个应用，由代理构建、检查并部署，然后导出以部署到其他地方。</text>
+
+  <!-- People -->
+  <rect class="box" x="40" y="110" width="210" height="100" rx="10"/>
+  <text class="t" x="56" y="138">业务团队</text>
+  <text class="x" x="56" y="160">描述需求，附上文档，</text>
+  <text class="x" x="56" y="177">跟踪构建过程，</text>
+  <text class="x" x="56" y="194">并使用应用</text>
+
+  <rect class="box" x="40" y="230" width="210" height="100" rx="10"/>
+  <text class="t" x="56" y="258">管理员</text>
+  <text class="x" x="56" y="280">设置、连接、</text>
+  <text class="x" x="56" y="297">账户、导出和</text>
+  <text class="x" x="56" y="314">部署参数</text>
+
+  <path class="ln" d="M250 160 H318" marker-end="url(#arrow)"/>
+  <path class="ln" d="M250 280 H284 V186 H318" marker-end="url(#arrow)"/>
+
+  <!-- Legend -->
+  <rect class="box" x="40" y="370" width="210" height="200" rx="10"/>
+  <text class="t" x="56" y="398">图例</text>
+  <path class="ln" d="M56 424 H106" marker-end="url(#arrow)"/>
+  <text class="x" x="116" y="428">主流程</text>
+  <rect class="opt" x="56" y="446" width="50" height="26" rx="6"/>
+  <text class="x" x="116" y="464">可选</text>
+  <rect class="studio" x="56" y="488" width="50" height="26" rx="6"/>
+  <text class="x" x="116" y="506">MaranSoft Studio</text>
+  <rect class="accent" x="56" y="522" width="50" height="16" rx="5"/>
+  <text class="x" x="116" y="534">交付物</text>
+  <rect class="forge" x="56" y="544" width="50" height="12" rx="4"/>
+  <text class="x" x="116" y="554">内置 Forgejo</text>
+
+  <!-- MaranSoft Studio -->
+  <rect class="studio" x="300" y="95" width="610" height="465" rx="16"/>
+  <text class="tl" x="320" y="124">MaranSoft Studio</text>
+
+  <rect class="soft" x="320" y="136" width="570" height="76" rx="10"/>
+  <text class="t" x="336" y="160">Web 界面（浏览器）</text>
+  <text class="x" x="336" y="182">新建应用（向导）· 应用及详情 · 空间和使用情况</text>
+  <text class="x" x="336" y="200">设置 · 连接 · 账户 · 帮助和用户指南</text>
+
+  <path class="ln" d="M605 212 V230" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="320" y="232" width="570" height="80" rx="10"/>
+  <text class="t" x="336" y="256">Studio 服务器（Python）</text>
+  <text class="x" x="336" y="278">并行构建、中断 · 应用登记 · 技术名称</text>
+  <text class="x" x="336" y="296">删除和磁盘空间 · 镜像和脚本导出 · Claude 诊断</text>
+
+  <path class="ln" d="M410 312 V330" marker-end="url(#arrow)"/>
+  <path class="ln" d="M605 312 V330" marker-end="url(#arrow)"/>
+  <path class="ln" d="M800 312 V330" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="320" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="336" y="356">代理</text>
+  <text class="x" x="336" y="378">撰写代理：描述</text>
+  <text class="x" x="336" y="396">开发代理：代码、</text>
+  <text class="x" x="336" y="412">测试和修复</text>
+  <text class="x" x="336" y="432">分析、测试、</text>
+  <text class="x" x="336" y="448">评审代理（插件）</text>
+
+  <rect class="box" x="515" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="531" y="356">Harness</text>
+  <text class="x" x="531" y="378">python-api 模板</text>
+  <text class="x" x="531" y="396">质量检查：</text>
+  <text class="x" x="531" y="412">pytest, ruff, mypy</text>
+  <text class="x" x="531" y="432">Docker Compose 和</text>
+  <text class="x" x="531" y="448">冒烟测试</text>
+
+  <rect class="box" x="710" y="332" width="180" height="150" rx="10"/>
+  <text class="t" x="726" y="356">Studio 数据</text>
+  <text class="m" x="726" y="378">~/.app-harness</text>
+  <text class="x" x="726" y="398">应用、设置、</text>
+  <text class="x" x="726" y="414">导出、诊断、</text>
+  <text class="x" x="726" y="430">上传的文档</text>
+  <text class="x" x="726" y="450">不以明文</text>
+  <text class="x" x="726" y="466">存储任何密码</text>
+
+  <text class="x" x="320" y="512">本地模式：一台工作站（127.0.0.1），使用用户的文件夹。</text>
+  <text class="x" x="320" y="532">服务器模式：Forgejo 账户，每人管理自己的应用，管理员管理全部应用。</text>
+
+  <!-- Services -->
+  <rect class="dark" x="960" y="110" width="280" height="62" rx="10"/>
+  <text class="tw" x="976" y="135">Claude (Anthropic)</text>
+  <text class="xw" x="976" y="156">非交互式 Claude Code，代理</text>
+
+  <rect class="box" x="960" y="186" width="280" height="62" rx="10"/>
+  <text class="t" x="976" y="211">Docker</text>
+  <text class="x" x="976" y="232">镜像、容器、卷</text>
+
+  <rect class="forge" x="960" y="262" width="280" height="166" rx="12"/>
+  <text class="t" x="976" y="288">内置 Forgejo</text>
+  <text class="lbl" x="1112" y="288">随 Studio 提供</text>
+  <text class="tg" x="976" y="312">内置 Git</text>
+  <text class="x" x="976" y="330">每个应用一个仓库：代码、</text>
+  <text class="x" x="976" y="346">描述，每次构建一个版本</text>
+  <text class="tg" x="976" y="370">Docker 镜像仓库</text>
+  <text class="m" x="976" y="388">&lt;forge&gt;/&lt;org&gt;/&lt;app&gt;:&lt;version&gt;</text>
+  <text class="x" x="976" y="412">账户：用于登录 Studio</text>
+
+  <rect class="opt" x="960" y="442" width="280" height="98" rx="10"/>
+  <text class="t" x="976" y="466">外部服务（可选）</text>
+  <text class="x" x="976" y="486">Git：Azure DevOps（流水线）</text>
+  <text class="x" x="976" y="504">镜像：JFrog</text>
+  <text class="x" x="976" y="522">部署：Kubernetes</text>
+
+  <path class="ln" d="M910 141 H958" marker-end="url(#arrow)"/>
+  <path class="ln" d="M910 217 H958" marker-end="url(#arrow)"/>
+  <path class="ln" d="M910 330 H958" marker-end="url(#arrow)"/>
+  <text class="lbl" x="914" y="322">推送</text>
+  <path class="lnd" d="M910 491 H958" marker-end="url(#arrow)"/>
+
+  <!-- Generated application -->
+  <path class="ln" d="M605 560 V606" marker-end="url(#arrow)"/>
+  <text class="lbl" x="615" y="588">创建并改进</text>
+
+  <rect class="accent" x="300" y="610" width="610" height="190" rx="14"/>
+  <text class="t" x="320" y="640">生成的应用</text>
+  <text class="m" x="474" y="640">ael_expense_management</text>
+  <text class="x" x="320" y="668">• FastAPI API 和 Web 界面</text>
+  <text class="x" x="320" y="690">• 必须登录（管理员）</text>
+  <text class="x" x="320" y="712">• 测试和质量检查</text>
+  <text class="x" x="320" y="734">• besoin.md 描述及其历史</text>
+  <text class="x" x="620" y="668">• Dockerfile 和 docker-compose.yml</text>
+  <text class="x" x="620" y="690">• Forgejo 中的 Git 仓库和镜像</text>
+  <text class="x" x="620" y="712">• 可在本地或容器中运行</text>
+  <text class="x" x="620" y="734">• 通过连续的请求不断改进</text>
+  <text class="lbl" x="320" y="776">每个应用一个文件夹；技术名称由名称和用户姓名首字母生成。</text>
+
+  <!-- Export -->
+  <path class="ln" d="M910 705 H958" marker-end="url(#arrow)"/>
+  <rect class="accent" x="960" y="610" width="280" height="190" rx="14"/>
+  <text class="t" x="976" y="640">导出以部署到其他地方</text>
+  <text class="m" x="976" y="668">image/images.tar</text>
+  <text class="x" x="976" y="690">push.ps1 / push.sh → 镜像仓库</text>
+  <text class="x" x="976" y="712">docker-compose.yml + .env</text>
+  <text class="x" x="976" y="734">kube/app.yaml + deploy-kube</text>
+  <text class="lbl" x="976" y="776">Windows 和 Linux 脚本，一个 .zip</text>
+
+  <!-- Server mode -->
+  <rect class="opt" x="40" y="610" width="210" height="190" rx="14"/>
+  <text class="t" x="56" y="640">服务器模式</text>
+  <text class="x" x="56" y="668">Caddy：HTTP 入口</text>
+  <text class="x" x="56" y="690">容器中的 Studio</text>
+  <text class="x" x="56" y="712">内置 Forgejo：Git、</text>
+  <text class="x" x="56" y="728">Docker 镜像仓库、账户</text>
+  <text class="x" x="56" y="750">容器中的应用：</text>
+  <text class="x" x="56" y="766">&lt;name&gt;.domain</text>
+  <path class="lnd" d="M250 705 H298" marker-end="url(#arrow)"/>
+</svg>

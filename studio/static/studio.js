@@ -2094,7 +2094,7 @@ async function drawTasks(focus) {
       entry = { view, head, card: h("section", { class: "fs-jobcard", "data-job": task.id }, head, view.el), loaded: false };
       drawer.views.set(task.id, entry);
     }
-    entry.head.replaceChildren(
+    entry.head.replaceChildren(...[
       pill(
         task.status === "running" ? "run" : task.status === "fail" || task.status === "cancelled" ? "fail" : "on",
         { running: t("Running"), fail: t("Failed"), cancelled: t("Interrupted") }[task.status] ?? t("Finished"),
@@ -2107,7 +2107,7 @@ async function drawTasks(focus) {
       task.has_diagnostic && task.status !== "running"
         ? h("button", { class: "btn sm", type: "button", onclick: () => downloadDiagnostic(task) }, t("Claude diagnostic"))
         : null,
-    );
+    ].filter(Boolean)); // replaceChildren would show null as the text "null"
     cards.push(entry.card);
     if (task.status === "running" || !entry.loaded) {
       try {
@@ -2939,13 +2939,23 @@ function initAdmin() {
   });
 }
 
-/* ---------- user guide (studio/static/guide/user-guide.md, rendered without raw HTML) ---------- */
+/* ---------- user guide (studio/static/guide/user-guide[.<lang>].md, rendered without raw HTML) ---------- */
+
+// The guide and its diagram exist in every interface language; English has no suffix.
+const guideFile = (name, ext) => `/static/guide/${name}${LANG === "en" ? "" : `.${LANG}`}.${ext}`;
 
 async function loadGuide() {
   if (state.guideLoaded) return;
+  const page = document.querySelector('[data-page="guide"]');
+  page.querySelector(".guide-archi img").src = guideFile("architecture", "svg");
+  page.querySelector('a[href$=".svg"]').href = guideFile("architecture", "svg");
+  page.querySelector('a[href$=".md"]').href = guideFile("user-guide", "md");
   const body = $("guide-body");
   try {
-    const resp = await fetch("/static/guide/user-guide.md", { headers: { "X-Studio-Token": TOKEN } });
+    let resp = await fetch(guideFile("user-guide", "md"), { headers: { "X-Studio-Token": TOKEN } });
+    if (resp.status === 404 && LANG !== "en") {
+      resp = await fetch("/static/guide/user-guide.md", { headers: { "X-Studio-Token": TOKEN } });
+    }
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const text = (await resp.text()).replace(/^# .*\n+/, ""); // the title is the page's
     body.replaceChildren(markdown(text));

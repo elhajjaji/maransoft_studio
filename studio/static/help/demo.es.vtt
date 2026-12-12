@@ -1,119 +1,126 @@
 WEBVTT
 
 1
-00:00:00.700 --> 00:00:04.046
-Le presentamos MaranSoft Studio.
+00:00:00.700 --> 00:00:05.940
+MaranSoft Studio tiene un objetivo:
+convertir una idea, escrita con palabras
 
 2
-00:00:04.246 --> 00:00:09.798
-Usted describe una aplicación con sus propias
-palabras; unos agentes la escriben, la
+00:00:05.940 --> 00:00:09.638
+sencillas, en una verdadera
+aplicación de negocio.
 
 3
-00:00:09.798 --> 00:00:13.352
-construyen y la prueban,
-y el Studio la despliega.
+00:00:09.838 --> 00:00:15.488
+Probada, empaquetada con Docker y
+suya, sin un proyecto de desarrollo.
 
 4
-00:00:17.130 --> 00:00:23.391
-La interfaz habla nueve idiomas: inglés,
-francés, árabe de derecha a izquierda,
+00:00:18.910 --> 00:00:24.536
+Usted describe la aplicación: quién
+la usa, qué debe hacer y sus reglas.
 
 5
-00:00:23.391 --> 00:00:27.604
-español, italiano, portugués,
-ruso, hindi y chino.
+00:00:24.736 --> 00:00:29.954
+Luego elige un color, marca Build the
+application y hace clic en Create.
 
 6
-00:00:34.430 --> 00:00:39.928
-Para crear una aplicación, dele un nombre
-y describa lo que debe hacer, para quién y
+00:00:36.880 --> 00:00:42.110
+Los agentes de Claude Code toman el relevo:
+escriben el código y las pruebas; el
 
 7
-00:00:39.928 --> 00:00:41.160
-con qué reglas.
+00:00:42.110 --> 00:00:45.890
+Studio comprueba la calidad
+y despliega la aplicación.
 
 8
-00:00:41.360 --> 00:00:45.114
-La vista previa se
-actualiza mientras escribe.
+00:00:46.090 --> 00:00:51.812
+Aquí se construyen tres aplicaciones a
+la vez, aceleradas unas ochenta veces.
 
 9
-00:00:50.880 --> 00:00:55.210
-Puede partir de una plantilla
-o adjuntar sus documentos.
+00:00:57.610 --> 00:01:02.588
+Primer caso: el control del tiempo
+de los proveedores externos.
 
 10
-00:00:55.410 --> 00:01:00.916
-El agente Redactor convierte sus notas
-en una descripción clara y estructurada.
+00:01:02.788 --> 00:01:08.170
+Hojas de horas semanales, aprobación del
+responsable, presupuesto consumido por
 
 11
-00:01:06.810 --> 00:01:12.511
-Después elija la plantilla, el color del
-encabezado y las opciones: repositorio Git,
+00:01:08.170 --> 00:01:11.894
+proyecto y una exportación
+CSV lista para facturar.
 
 12
-00:01:12.511 --> 00:01:17.308
-controles de calidad, agente
-Desarrollador y despliegue con Docker.
+00:01:15.500 --> 00:01:18.942
+Segundo caso: la toma de notas.
 
 13
-00:01:19.790 --> 00:01:22.248
-Haga clic en Crear.
+00:01:19.142 --> 00:01:24.426
+Markdown con vista previa en directo,
+cuadernos y etiquetas, notas fijadas y
 
 14
-00:01:22.448 --> 00:01:27.666
-Cada paso lo realiza un agente, y
-usted sigue el registro en directo.
+00:01:24.426 --> 00:01:26.136
+búsqueda instantánea.
 
 15
-00:01:27.866 --> 00:01:32.244
-Incluso puede construir varias
-aplicaciones en paralelo.
+00:01:30.680 --> 00:01:34.410
+Tercer caso: la ayuda con los deberes.
 
 16
-00:01:36.690 --> 00:01:40.180
-Cada aplicación tiene su propia página.
+00:01:34.610 --> 00:01:39.713
+Los alumnos siguen sus deberes y piden
+ayuda; los tutores responden con pistas, y
 
 17
-00:01:40.380 --> 00:01:46.018
-Su descripción evoluciona mediante solicitudes
-sucesivas, cada una con su autor y su
+00:01:39.713 --> 00:01:44.436
+las tarjetas de repaso se convierten
+en un cuestionario con puntuación.
 
 18
-00:01:46.018 --> 00:01:48.550
-fecha, y los agentes las integran.
+00:01:49.080 --> 00:01:55.321
+Por dentro, el Studio es un servidor Python
+ligero. Dirige Claude Code con el plugin
 
 19
-00:01:54.970 --> 00:02:01.000
-La aplicación generada es una aplicación
-web real: inicio de sesión, aspecto propio,
+00:01:55.321 --> 00:01:59.434
+app-harness: agentes
+especializados, skills y hooks.
 
 20
-00:02:01.000 --> 00:02:03.332
-API, pruebas e imagen Docker.
+00:01:59.634 --> 00:02:04.864
+Cada aplicación es un proyecto FastAPI
+con su propia base de datos SQLite o
 
 21
-00:02:07.250 --> 00:02:12.468
-Espacio y uso muestra el espacio en
-disco y la actividad de cada aplicación.
+00:02:04.864 --> 00:02:08.740
+PostgreSQL, sus pruebas y
+su archivo Docker Compose.
 
 22
-00:02:12.668 --> 00:02:18.038
-La exportación genera la imagen y los
-scripts para desplegarla en otro lugar, con
+00:02:08.940 --> 00:02:14.358
+El Studio funciona en un puesto de trabajo
+o en un servidor, a partir de su imagen
 
 23
-00:02:18.038 --> 00:02:19.614
-Docker o Kubernetes.
+00:02:14.358 --> 00:02:15.070
+Docker.
 
 24
-00:02:25.790 --> 00:02:31.656
-MaranSoft Studio es de código
-abierto, con licencia Apache 2.0.
+00:02:21.180 --> 00:02:26.684
+La interfaz habla nueve idiomas, y
+MaranSoft Studio es de código abierto, con
 
 25
-00:02:31.856 --> 00:02:36.642
+00:02:26.684 --> 00:02:28.078
+licencia Apache.
+
+26
+00:02:28.278 --> 00:02:33.064
 Describa su próxima aplicación:
 los agentes la construirán.

@@ -1,0 +1,118 @@
+WEBVTT
+
+1
+00:00:00.700 --> 00:00:03.350
+Ecco MaranSoft Studio.
+
+2
+00:00:03.550 --> 00:00:08.809
+Descrivi un'applicazione con parole tue;
+gli agenti la scrivono, la costruiscono e
+
+3
+00:00:08.809 --> 00:00:11.624
+la testano, e lo Studio la distribuisce.
+
+4
+00:00:17.130 --> 00:00:23.517
+L'interfaccia parla nove lingue: inglese,
+francese, arabo da destra a sinistra,
+
+5
+00:00:23.517 --> 00:00:28.132
+spagnolo, italiano, portoghese,
+russo, hindi e cinese.
+
+6
+00:00:34.430 --> 00:00:39.945
+Per creare un'applicazione, dalle un nome,
+poi descrivi cosa deve fare, per chi e
+
+7
+00:00:39.945 --> 00:00:41.352
+con quali regole.
+
+8
+00:00:41.552 --> 00:00:45.066
+L'anteprima dal vivo si
+aggiorna mentre scrivi.
+
+9
+00:00:50.880 --> 00:00:54.658
+Puoi partire da un modello
+o allegare i tuoi documenti.
+
+10
+00:00:54.858 --> 00:01:00.292
+L'agente Redattore trasforma i tuoi appunti
+in una descrizione chiara e strutturata.
+
+11
+00:01:06.810 --> 00:01:11.946
+Poi scegli il modello, il colore della
+testata e le opzioni: repository Git,
+
+12
+00:01:11.946 --> 00:01:16.588
+controlli di qualità, agente
+Sviluppatore e distribuzione Docker.
+
+13
+00:01:19.790 --> 00:01:21.912
+Clicca su Crea.
+
+14
+00:01:22.112 --> 00:01:26.898
+Ogni passo è affidato a un agente,
+e segui il registro dal vivo.
+
+15
+00:01:27.098 --> 00:01:31.044
+Puoi persino costruire più
+applicazioni in parallelo.
+
+16
+00:01:36.690 --> 00:01:39.508
+Ogni applicazione ha la sua pagina.
+
+17
+00:01:39.708 --> 00:01:45.317
+La sua descrizione evolve con richieste
+successive, ognuna con autore e data, e gli
+
+18
+00:01:45.317 --> 00:01:46.918
+agenti le integrano.
+
+19
+00:01:54.970 --> 00:02:01.322
+L'applicazione generata è una vera applicazione
+web: accesso, aspetto proprio, API,
+
+20
+00:02:01.322 --> 00:02:03.332
+test e immagine Docker.
+
+21
+00:02:07.250 --> 00:02:12.636
+Spazio e utilizzo mostra lo spazio su
+disco e l'attività di ogni applicazione.
+
+22
+00:02:12.836 --> 00:02:18.376
+L'esportazione produce l'immagine e gli
+script per distribuirla altrove, con Docker
+
+23
+00:02:18.376 --> 00:02:19.494
+o Kubernetes.
+
+24
+00:02:25.790 --> 00:02:31.128
+MaranSoft Studio è open
+source, con licenza Apache 2.0.
+
+25
+00:02:31.328 --> 00:02:36.162
+Descrivi la tua prossima applicazione:
+gli agenti la costruiranno.

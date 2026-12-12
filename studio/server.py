@@ -76,7 +76,7 @@ SHARED_FILES = {
     "theme.js": SHARED_DIR / "js" / "theme.js",
     "logo.svg": SHARED_DIR / "img" / "logo.svg",
 }
-STATIC_NAME = re.compile(r"^(?:[a-z0-9-]+\.(?:css|js|svg|png)|help/[a-z0-9-]+\.(?:mp4|jpg)|guide/[a-z0-9-]+\.(?:md|svg)|i18n/[a-z]{2}\.json)$")
+STATIC_NAME = re.compile(r"^(?:[a-z0-9-]+\.(?:css|js|svg|png)|help/[a-z0-9-]+(?:\.[a-z]{2})?\.(?:mp4|jpg|m4a|vtt)|guide/[a-z0-9-]+\.(?:md|svg)|i18n/[a-z]{2}\.json)$")
 MEDIA_CHUNK = 256 * 1024
 RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
 JOB_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})$")
@@ -128,6 +128,8 @@ mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
 mimetypes.add_type("video/mp4", ".mp4")
 mimetypes.add_type("image/jpeg", ".jpg")
+mimetypes.add_type("audio/mp4", ".m4a")
+mimetypes.add_type("text/vtt", ".vtt")
 mimetypes.add_type("image/png", ".png")
 mimetypes.add_type("text/markdown", ".md")
 
@@ -1962,7 +1964,7 @@ class Handler(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype.endswith("svg+xml"):
             ctype += "; charset=utf-8"
-        if ctype.startswith("video/"):
+        if ctype.startswith(("video/", "audio/")):
             self.send_media(path, ctype)
             return
         self.send_bytes(path.read_bytes(), ctype)

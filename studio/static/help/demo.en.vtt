@@ -1,0 +1,117 @@
+WEBVTT
+
+1
+00:00:00.700 --> 00:00:03.038
+Meet MaranSoft Studio.
+
+2
+00:00:03.238 --> 00:00:08.475
+You describe an application in your own
+words; agents write it, build it and test
+
+3
+00:00:08.475 --> 00:00:10.664
+it, and the Studio deploys it.
+
+4
+00:00:17.130 --> 00:00:23.577
+The interface speaks nine languages:
+English, French, Arabic from right to left,
+
+5
+00:00:23.577 --> 00:00:28.420
+Spanish, Italian, Portuguese,
+Russian, Hindi and Chinese.
+
+6
+00:00:34.430 --> 00:00:39.933
+To create an application, give it a name,
+then describe what it must do, for whom,
+
+7
+00:00:39.933 --> 00:00:41.592
+and with which rules.
+
+8
+00:00:41.792 --> 00:00:44.778
+The live preview updates as you type.
+
+9
+00:00:50.880 --> 00:00:54.226
+You can start from a template
+or attach your documents.
+
+10
+00:00:54.426 --> 00:00:59.380
+The Writer agent turns your notes
+into a clear, structured description.
+
+11
+00:01:06.810 --> 00:01:12.482
+Then choose the template, the banner colour
+and the options: Git repository, quality
+
+12
+00:01:12.482 --> 00:01:16.108
+checks, the Developer agent
+and Docker deployment.
+
+13
+00:01:19.790 --> 00:01:21.912
+Click Create.
+
+14
+00:01:22.112 --> 00:01:26.562
+Each step is handled by an agent,
+and you follow the log live.
+
+15
+00:01:26.762 --> 00:01:30.468
+You can even build several
+applications in parallel.
+
+16
+00:01:36.690 --> 00:01:39.604
+Each application has its own page.
+
+17
+00:01:39.804 --> 00:01:45.092
+Its description evolves through successive
+requests, each with its author and date,
+
+18
+00:01:45.092 --> 00:01:47.254
+and the agents integrate them.
+
+19
+00:01:54.970 --> 00:02:01.924
+The generated application is a real web
+application: sign-in, its own look, an API,
+
+20
+00:02:01.924 --> 00:02:04.268
+tests and a Docker image.
+
+21
+00:02:07.250 --> 00:02:12.708
+Space and usage shows the disk space
+and the activity of each application.
+
+22
+00:02:12.908 --> 00:02:18.277
+The export produces the image and the scripts
+to deploy it elsewhere, with Docker or
+
+23
+00:02:18.277 --> 00:02:19.230
+Kubernetes.
+
+24
+00:02:25.790 --> 00:02:32.160
+MaranSoft Studio is open source,
+under the Apache 2.0 licence.
+
+25
+00:02:32.360 --> 00:02:36.258
+Describe your next application:
+the agents will build it.

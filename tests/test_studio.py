@@ -101,7 +101,8 @@ def test_help_section_embeds_demo_video(studio: tuple[Client, Path, server.Studi
     _, page, headers = client.request("GET", "/", token=None)
     assert 'href="#/help"' in page  # "Help and demo" page of the sidebar
     assert 'src="/static/help/demo.mp4"' in page
-    assert page.count('data-t="') >= 2 * 9  # chapters + transcript (9 scenes)
+    assert page.count('data-t="') >= 2 * 10  # chapters + transcript (10 scenes)
+    assert 'id="demo-lang"' in page  # voice and subtitles selector
     assert "app-harness" not in page.split('id="help-title"')[1].split("</section>")[0]  # no longer the old demo
     assert "media-src 'self'" in headers["Content-Security-Policy"]
     poster = _raw(client, "/static/help/demo-poster.jpg")
@@ -128,7 +129,23 @@ def test_demo_video_supports_range_requests(studio: tuple[Client, Path, server.S
     assert _raw(client, "/static/help/demo.mp4", {"Range": "pages=1"}).status == 416
 
 
-@pytest.mark.parametrize("path", ["/static/help/../server.py", "/static/help/demo.exe", "/static/other/demo.mp4"])
+@pytest.mark.parametrize("lang", ["en", "fr", "ar", "es", "it", "pt", "ru", "hi", "zh"])
+def test_demo_has_voice_and_subtitles_per_language(studio: tuple[Client, Path, server.Studio], lang: str) -> None:
+    client, _, _ = studio
+    voice = _raw(client, f"/static/help/demo.{lang}.m4a")
+    assert voice.status == 200
+    assert voice.getheader("Content-Type") == "audio/mp4"
+    assert voice.getheader("Accept-Ranges") == "bytes"  # seekable in the browser
+    assert _raw(client, f"/static/help/demo.{lang}.m4a", {"Range": "bytes=0-9"}).status == 206
+    subtitles = _raw(client, f"/static/help/demo.{lang}.vtt")
+    assert subtitles.status == 200
+    assert subtitles.getheader("Content-Type") == "text/vtt; charset=utf-8"
+    assert subtitles.body.decode("utf-8").startswith("WEBVTT\n\n1\n00:00:")  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    "path", ["/static/help/../server.py", "/static/help/demo.exe", "/static/other/demo.mp4", "/static/help/demo.xyz.m4a", "/static/help/demo.de.vtt"]
+)
 def test_help_assets_are_whitelisted(studio: tuple[Client, Path, server.Studio], path: str) -> None:
     client, _, _ = studio
     assert _raw(client, path).status == 404

@@ -2,7 +2,7 @@
    Home, applications, administration and help in a sidebar; creating an application and its page
    in a full-screen workspace (one application on screen); hourglass and agent logs. */
 import { ACCENTS, initThemePicker } from "/shared/theme.js";
-import { LOCALE, t, tMsg, tn, initLangPicker, translatePage } from "/static/i18n.js";
+import { LANG, LANGS, LOCALE, t, tMsg, tn, initLangPicker, translatePage } from "/static/i18n.js";
 
 const TOKEN = document.querySelector('meta[name="studio-token"]').content;
 const $ = (id) => document.getElementById(id);
@@ -2288,9 +2288,65 @@ async function setupBriefTools() {
 
 /* ---------- help: demo chapters ---------- */
 
+/* The video file carries a silent track; the voice of each language is a separate audio file kept in step
+   with the video, so one video serves the nine languages. Voice and subtitles default to the interface language. */
+function initDemoLanguages(video) {
+  const select = $("demo-lang");
+  const voice = new Audio();
+  voice.preload = "auto";
+  for (const [code, name] of LANGS) {
+    select.append(new Option(name, code, code === LANG, code === LANG));
+    const track = document.createElement("track");
+    Object.assign(track, { kind: "subtitles", srclang: code, label: name, src: `/static/help/demo.${code}.vtt`, default: code === LANG });
+    video.append(track);
+  }
+  const showSubtitles = (code) => {
+    for (const track of video.textTracks) {
+      if (track.mode === "showing" || track.language === code) track.mode = track.language === code ? "showing" : "disabled";
+    }
+  };
+  const resync = () => {
+    if (Math.abs(voice.currentTime - video.currentTime) > 0.25) voice.currentTime = video.currentTime;
+  };
+  const play = () => {
+    if (video.paused || video.ended) return;
+    resync();
+    voice.play().catch(() => {});
+  };
+  const choose = (code) => {
+    voice.src = `/static/help/demo.${code}.m4a`;
+    voice.currentTime = video.currentTime;
+    voice.playbackRate = video.playbackRate;
+    play();
+  };
+  video.addEventListener("play", play);
+  video.addEventListener("playing", play);
+  video.addEventListener("pause", () => voice.pause());
+  video.addEventListener("waiting", () => voice.pause());
+  video.addEventListener("ended", () => voice.pause());
+  video.addEventListener("seeked", () => {
+    voice.currentTime = video.currentTime;
+    play();
+  });
+  video.addEventListener("timeupdate", () => {
+    if (!video.paused) resync();
+  });
+  video.addEventListener("ratechange", () => (voice.playbackRate = video.playbackRate));
+  video.addEventListener("volumechange", () => {
+    voice.volume = video.volume;
+    voice.muted = video.muted;
+  });
+  select.addEventListener("change", () => {
+    choose(select.value);
+    showSubtitles(select.value);
+  });
+  choose(LANG);
+}
+
 function initHelp() {
   const video = $("demo");
   if (!video) return;
+  initDemoLanguages(video);
   const buttons = [...document.querySelectorAll(".help [data-t]")];
   const marks = [...$("chapters").querySelectorAll("button")];
   for (const button of buttons) {

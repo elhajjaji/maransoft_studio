@@ -814,7 +814,6 @@
 "The sign-in did not succeed:": "登录未成功：",
 "Claude Code is not installed: install it from the “Claude Code” row of the Workstation card.": "Claude Code 未安装：请在“工作站”卡片的“Claude Code”一行中安装。",
 "Claude Code is not signed in: sign in from the “Claude Code” row of the Workstation card.": "Claude Code 未登录：请在“工作站”卡片的“Claude Code”一行中登录。",
-"On the server, the agents use the Anthropic API key (deploy/secrets/anthropic-api-key).": "在服务器上，代理使用 Anthropic API 密钥（deploy/secrets/anthropic-api-key）。",
 "Unknown sign-in method.": "未知的登录方式。",
 "Claude Code is not installed.": "Claude Code 未安装。",
 "Paste the code exactly as the sign-in page shows it.": "请完全按照登录页面显示的内容粘贴代码。",
@@ -822,5 +821,11 @@
 "Claude Code no longer accepts the code: start the sign-in again.": "Claude Code 不再接受该代码：请重新登录。",
 "Claude Code is already installed.": "Claude Code 已经安装。",
 "The installer could not start: {0}": "无法启动安装程序：{0}",
-"Claude Code could not sign out.": "Claude Code 无法退出登录。"
+"Claude Code could not sign out.": "Claude Code 无法退出登录。",
+"The Writer and Developer agents of the whole team run the Studio's Claude Code. An administrator signs it in with a Claude account, in the browser; the sign-in stays in the Studio's data. When it expires, the Studio asks again.": "整个团队的撰写代理和开发者代理都使用 Studio 的 Claude Code。由管理员在浏览器中用 Claude 账户登录；登录信息保存在 Studio 的数据中。登录过期时，Studio 会再次请求登录。",
+"The Studio's Claude sign-in has expired or has not been done yet: sign in again to give the agents back to the team.": "Studio 的 Claude 登录已过期或尚未完成：请重新登录，让团队重新使用代理。",
+"Sign in on the Anthropic page (new tab), authorise Claude Code, then paste here the code that the page shows.": "在 Anthropic 页面（新标签页）登录并授权 Claude Code，然后将页面显示的代码粘贴到这里。",
+"The Studio's Claude sign-in has expired or is missing: an administrator signs in again from the “Claude Code” row of the Workstation card (or puts an API key in deploy/secrets/anthropic-api-key).": "Studio 的 Claude 登录已过期或缺失：请管理员在“工作站”卡片的“Claude Code”一行重新登录（或将 API 密钥放入 deploy/secrets/anthropic-api-key）。",
+"Reserved for the Studio's administrators: they sign the Studio's Claude Code in.": "仅限 Studio 管理员：由他们为 Studio 的 Claude Code 登录。",
+"Claude Code is part of the Studio image.": "Claude Code 已包含在 Studio 镜像中。"
 }

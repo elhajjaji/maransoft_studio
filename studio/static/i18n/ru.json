@@ -829,7 +829,6 @@
 "The sign-in did not succeed:": "Вход не удался:",
 "Claude Code is not installed: install it from the “Claude Code” row of the Workstation card.": "Claude Code не установлен: установите его в строке «Claude Code» карточки «Рабочее место».",
 "Claude Code is not signed in: sign in from the “Claude Code” row of the Workstation card.": "Вход в Claude Code не выполнен: войдите в строке «Claude Code» карточки «Рабочее место».",
-"On the server, the agents use the Anthropic API key (deploy/secrets/anthropic-api-key).": "На сервере агенты используют ключ API Anthropic (deploy/secrets/anthropic-api-key).",
 "Unknown sign-in method.": "Неизвестный способ входа.",
 "Claude Code is not installed.": "Claude Code не установлен.",
 "Paste the code exactly as the sign-in page shows it.": "Вставьте код точно так, как его показывает страница входа.",
@@ -837,5 +836,11 @@
 "Claude Code no longer accepts the code: start the sign-in again.": "Claude Code больше не принимает код: начните вход заново.",
 "Claude Code is already installed.": "Claude Code уже установлен.",
 "The installer could not start: {0}": "Не удалось запустить установщик: {0}",
-"Claude Code could not sign out.": "Claude Code не удалось выйти."
+"Claude Code could not sign out.": "Claude Code не удалось выйти.",
+"The Writer and Developer agents of the whole team run the Studio's Claude Code. An administrator signs it in with a Claude account, in the browser; the sign-in stays in the Studio's data. When it expires, the Studio asks again.": "Агенты «Редактор» и «Разработчик» всей команды используют Claude Code студии. Администратор подключает его учётной записью Claude в браузере; вход хранится в данных Studio. Когда срок входа истекает, Studio запрашивает его снова.",
+"The Studio's Claude sign-in has expired or has not been done yet: sign in again to give the agents back to the team.": "Вход Studio в Claude истёк или ещё не выполнен: войдите снова, чтобы вернуть агентов команде.",
+"Sign in on the Anthropic page (new tab), authorise Claude Code, then paste here the code that the page shows.": "Войдите на странице Anthropic (новая вкладка), разрешите доступ Claude Code, затем вставьте сюда код, который покажет страница.",
+"The Studio's Claude sign-in has expired or is missing: an administrator signs in again from the “Claude Code” row of the Workstation card (or puts an API key in deploy/secrets/anthropic-api-key).": "Вход Studio в Claude истёк или отсутствует: администратор выполняет вход заново в строке «Claude Code» карточки «Рабочее место» (или кладёт ключ API в deploy/secrets/anthropic-api-key).",
+"Reserved for the Studio's administrators: they sign the Studio's Claude Code in.": "Только для администраторов Studio: именно они подключают Claude Code студии.",
+"Claude Code is part of the Studio image.": "Claude Code входит в образ Studio."
 }

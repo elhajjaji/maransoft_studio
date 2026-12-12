@@ -72,9 +72,13 @@ template's demo register with the described domain: data, storage, API, screens,
 - **On a workstation**: uses the person's Claude Code sign-in (the `claude` command). The "Claude Code" row of the
   Workstation card shows it and opens a dialog to install Claude Code (Anthropic's official installer) or sign in
   with a Claude subscription (Pro, Max, Team, Enterprise) or an Anthropic Console account (`claude auth login`: the
-  Anthropic page opens in the browser; if it shows a code, paste it in the dialog). **On the server**: put an
-  Anthropic API key in `deploy/secrets/anthropic-api-key` (Docker secret, never shown), then
-  `python deploy/unfabric.py up`. Without a key the option is greyed out and the Studio only creates the skeleton.
+  Anthropic page opens in the browser; if it shows a code, paste it in the dialog). **On the server**: Claude Code
+  is part of the Studio image. `python deploy/unfabric.py up` asks for its sign-in in the browser: the Anthropic page
+  opens, then the code it shows is pasted in the terminal (`python deploy/unfabric.py claude login [--console]` to do
+  it again). The sign-in is kept in the `studio-data` volume; when it expires, the Studio opens the same browser
+  sign-in for its administrators (Workstation card, "Claude Code" row), and the other users see that the agents
+  wait for it. An Anthropic API key in `deploy/secrets/anthropic-api-key` (Docker secret, never shown) replaces the
+  sign-in. Without either, the option is greyed out and the Studio only creates the skeleton.
 - Through the API, `develop` is off by default (no spending without an explicit request); the interface ticks it.
 
 **Hourglass and agent logs**: each step of a build is given to an agent (Architect, Analyst, Git keeper,

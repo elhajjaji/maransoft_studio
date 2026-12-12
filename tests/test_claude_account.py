@@ -69,7 +69,12 @@ def test_workstation_status_follows_the_sign_in(monkeypatch: pytest.MonkeyPatch)
     out = developer.status(server=False, env={})
     assert out["ready"] is True and out["claude"] == {"installed": True, "signed_in": True, "method": "claude.ai", "plan": "pro"}
     assert developer.status(server=False, env={"ANTHROPIC_API_KEY": "sk"})["claude"]["method"] == "api-key"
-    assert "claude" not in developer.status(server=True, env={"ANTHROPIC_API_KEY": "sk"})  # server: no personal account
+    assert developer.status(server=True, env={"ANTHROPIC_API_KEY": "sk"})["claude"]["method"] == "api-key"
+    # server: the Studio's Claude Code signed in in the browser is enough, without an API key
+    assert developer.status(server=True, env={})["ready"] is True
+    monkeypatch.setattr(claude_account, "auth_status", lambda fresh=False: {"logged_in": False, "method": "none", "plan": "", "email": ""})
+    expired = developer.status(server=True, env={})
+    assert expired["ready"] is False and "administrator signs in again" in expired["why"] and expired["claude"]["signed_in"] is False
     monkeypatch.setattr(claude_account, "exe", lambda: None)
     assert "Workstation card" in developer.status(server=False, env={})["why"]
 
@@ -122,9 +127,16 @@ def test_claude_routes_on_the_workstation(studio: tuple[Client, Path, server.Stu
     assert status == 403  # the Studio token is required, as for every route
 
 
-def test_claude_routes_are_refused_on_the_server(studio: tuple[Client, Path, server.Studio], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_claude_routes_on_the_server_are_for_administrators(
+    studio: tuple[Client, Path, server.Studio], monkeypatch: pytest.MonkeyPatch
+) -> None:
     client, _, st = studio
-    monkeypatch.setattr(st, "platform", object())  # server mode: the agents use the API key
+    monkeypatch.setattr(st, "platform", object())  # server mode, without an administrator session
     assert client.request("GET", "/api/claude")[0] == 403
+    status, data, _ = client.request("POST", "/api/claude/login", {"method": "claudeai"})
+    assert status == 403 and "administrators" in data["detail"]
+    # an administrator signs the Studio's Claude Code in; installing is not offered (it is in the image)
+    monkeypatch.setattr(server.Handler, "_claude_allowed", lambda self: True)
+    monkeypatch.setattr(claude_account, "exe", lambda: "/usr/local/bin/claude")
     status, data, _ = client.request("POST", "/api/claude/install", {})
-    assert status == 403 and "anthropic-api-key" in data["detail"]
+    assert status == 409 and data["detail"] == "Claude Code is part of the Studio image."

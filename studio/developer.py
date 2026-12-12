@@ -203,29 +203,30 @@ def status(server: bool, env: dict[str, str] | None = None) -> dict[str, Any]:
     exe = claude_account.exe()
     settings = Settings.from_env(env)
     info: dict[str, Any] = {"ready": False, "why": "", "budget": settings.budget, "rounds": settings.rounds}
-    if not server:  # what the Workstation card shows, with its Claude Code dialog
-        info["claude"] = {"installed": exe is not None, "signed_in": None, "method": "", "plan": ""}
+    # What the Workstation card shows, with its Claude Code dialog (on the server: for the administrators).
+    info["claude"] = {"installed": exe is not None, "signed_in": None, "method": "", "plan": ""}
     if not exe:
         info["why"] = (
             "Claude Code is not installed (“claude” command)."
             if server
             else "Claude Code is not installed: install it from the “Claude Code” row of the Workstation card."
         )
-    elif server:
-        if api_key(env):
-            info["ready"] = True
-        else:
-            info["why"] = "Anthropic API key missing: deploy/secrets/anthropic-api-key (see README)."
-    elif api_key(env):  # workstation with an API key in the environment: Claude Code uses it
+    elif api_key(env):  # API key (server: Docker secret): Claude Code uses it
         info["ready"] = True
         info["claude"].update(signed_in=True, method="api-key")
     else:
         account = claude_account.auth_status()
         if account is not None:
             info["claude"].update(signed_in=account["logged_in"], method=account["method"], plan=account["plan"])
-        if account is not None and not account["logged_in"]:
+        if server and not (account and account["logged_in"]):
+            # sign-in never done, or expired: an administrator signs in again, in the browser
+            info["why"] = (
+                "The Studio's Claude sign-in has expired or is missing: an administrator signs in again from the "
+                "“Claude Code” row of the Workstation card (or puts an API key in deploy/secrets/anthropic-api-key)."
+            )
+        elif account is not None and not account["logged_in"]:
             info["why"] = "Claude Code is not signed in: sign in from the “Claude Code” row of the Workstation card."
-        else:  # signed in, or state unknown (older Claude Code): the agent's own errors will tell
+        else:  # signed in, or state unknown on a workstation (older Claude Code): the agent's own errors will tell
             info["ready"] = True
     return info
 
@@ -635,6 +636,8 @@ def run(
         result.error = "the agent did not change any file" + (
             f": {result.denied} action(s) refused by Claude Code (protected folder?)" if result.denied else ""
         )
+    if not result.ok:
+        claude_account.forget()  # an expired sign-in shows at the next status reading
     return result
 
 
@@ -757,10 +760,12 @@ def assist(
     try:
         event = json.loads(proc.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError) as exc:
+        claude_account.forget()  # an expired sign-in shows at the next status reading
         raise RuntimeError(f"Unreadable answer from Claude Code (code {proc.returncode}): sign-in or API key?") from exc
     result = Result(ok=False)
     _absorb(result, event)
     if not result.ok or not result.summary:
+        claude_account.forget()
         raise RuntimeError(f"The Writer agent failed: {result.error or 'empty answer'}")
     return {**parse_assist(result.summary), "cost": round(result.cost, 2)}
 

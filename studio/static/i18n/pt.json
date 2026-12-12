@@ -819,7 +819,6 @@
 "The sign-in did not succeed:": "O início de sessão não foi bem-sucedido:",
 "Claude Code is not installed: install it from the “Claude Code” row of the Workstation card.": "O Claude Code não está instalado: instale-o a partir da linha «Claude Code» do cartão Posto de trabalho.",
 "Claude Code is not signed in: sign in from the “Claude Code” row of the Workstation card.": "O Claude Code não tem sessão iniciada: inicie sessão a partir da linha «Claude Code» do cartão Posto de trabalho.",
-"On the server, the agents use the Anthropic API key (deploy/secrets/anthropic-api-key).": "No servidor, os agentes usam a chave de API da Anthropic (deploy/secrets/anthropic-api-key).",
 "Unknown sign-in method.": "Método de início de sessão desconhecido.",
 "Claude Code is not installed.": "O Claude Code não está instalado.",
 "Paste the code exactly as the sign-in page shows it.": "Cole o código exatamente como a página de início de sessão o mostra.",
@@ -827,5 +826,11 @@
 "Claude Code no longer accepts the code: start the sign-in again.": "O Claude Code já não aceita o código: reinicie o início de sessão.",
 "Claude Code is already installed.": "O Claude Code já está instalado.",
 "The installer could not start: {0}": "Não foi possível iniciar o instalador: {0}",
-"Claude Code could not sign out.": "O Claude Code não conseguiu terminar a sessão."
+"Claude Code could not sign out.": "O Claude Code não conseguiu terminar a sessão.",
+"The Writer and Developer agents of the whole team run the Studio's Claude Code. An administrator signs it in with a Claude account, in the browser; the sign-in stays in the Studio's data. When it expires, the Studio asks again.": "Os agentes Redator e Programador de toda a equipa usam o Claude Code do Studio. Um administrador inicia a sessão com uma conta Claude, no navegador; a sessão fica nos dados do Studio. Quando expira, o Studio volta a pedi-la.",
+"The Studio's Claude sign-in has expired or has not been done yet: sign in again to give the agents back to the team.": "A sessão Claude do Studio expirou ou ainda não foi iniciada: inicie-a de novo para devolver os agentes à equipa.",
+"Sign in on the Anthropic page (new tab), authorise Claude Code, then paste here the code that the page shows.": "Inicie sessão na página da Anthropic (novo separador), autorize o Claude Code e cole aqui o código que a página mostra.",
+"The Studio's Claude sign-in has expired or is missing: an administrator signs in again from the “Claude Code” row of the Workstation card (or puts an API key in deploy/secrets/anthropic-api-key).": "A sessão Claude do Studio expirou ou falta: um administrador volta a iniciá-la a partir da linha «Claude Code» do cartão Posto de trabalho (ou coloca uma chave de API em deploy/secrets/anthropic-api-key).",
+"Reserved for the Studio's administrators: they sign the Studio's Claude Code in.": "Reservado aos administradores do Studio: são eles que iniciam a sessão do Claude Code do Studio.",
+"Claude Code is part of the Studio image.": "O Claude Code faz parte da imagem do Studio."
 }

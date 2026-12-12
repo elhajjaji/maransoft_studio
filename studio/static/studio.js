@@ -2155,7 +2155,7 @@ function renderEnv() {
     ["VS Code", tools.vscode.ok ? "ok" : "warn", tools.vscode.ok ? t("“code” command available") : t("Optional")],
   ].filter(([name]) => !(serverMode() && name === "VS Code"));
   if (serverMode()) rows.push(["Forgejo", "ok", t("{0} · organisation {1}", state.env.server.forgejo, state.env.server.org)]);
-  else rows.push(claudeRow());
+  rows.push(claudeRow());
   const icon = { ok: "✓", warn: "!", ko: "✕" };
   $("env").replaceChildren(
     ...rows.map(([name, level, detail, action]) =>
@@ -2178,18 +2178,34 @@ function claudeAccountLabel(method, plan) {
   return method ? t("Anthropic Console") : "";
 }
 
+/** Workstation: the person's own Claude Code. Server: the Studio's Claude Code, signed in by an administrator. */
+const canManageClaude = () => !serverMode() || state.env?.user?.role === "admin";
+
 /** Workstation card row: Claude Code installed? signed in? with the button that opens its dialog. */
 function claudeRow() {
   const claude = state.env.agent?.claude || {};
-  const button = (label) => h("button", { class: "link", type: "button", onclick: () => openClaudeDialog() }, label);
-  if (!claude.installed) return ["Claude Code", "warn", t("Not installed: the agents are unavailable"), button(t("Install"))];
+  const button = (label) => (canManageClaude() ? h("button", { class: "link", type: "button", onclick: () => openClaudeDialog() }, label) : null);
+  if (!claude.installed) return ["Claude Code", "warn", t("Not installed: the agents are unavailable"), serverMode() ? null : button(t("Install"))];
   if (claude.signed_in === false) return ["Claude Code", "warn", t("Not signed in: the agents are unavailable"), button(t("Sign in"))];
   const who = claudeAccountLabel(claude.method, claude.plan);
   return ["Claude Code", "ok", who ? t("Signed in · {0}", who) : t("Installed"), button(t("Manage"))];
 }
 
-/** Claude Code needs the person's action before the agents can run (workstation only). */
-const claudeNeedsAction = () => !serverMode() && Boolean(state.env?.agent?.claude) && !state.env.agent.ready;
+/** Claude Code needs a sign-in (or an installation) that the current person can do, before the agents can run. */
+const claudeNeedsAction = () => canManageClaude() && Boolean(state.env?.agent?.claude) && !state.env.agent.ready;
+
+/* Sign-in missing or expired: the dialog opens by itself, once per browser session (the row stays available). */
+function promptClaudeSignIn() {
+  const claude = state.env?.agent?.claude;
+  if (!claude?.installed || claude.signed_in !== false || !canManageClaude() || claudeDialog) return;
+  try {
+    if (sessionStorage.getItem("claude-asked")) return;
+    sessionStorage.setItem("claude-asked", "1");
+  } catch {
+    /* storage unavailable: ask anyway */
+  }
+  openClaudeDialog();
+}
 
 let claudeDialog = null;
 
@@ -2206,7 +2222,13 @@ async function openClaudeDialog() {
       "div",
       { class: "fs-purge-form" },
       h("h2", { id: "claude-title", class: "h3" }, "Claude Code"),
-      h("p", { class: "muted" }, t("The Writer and Developer agents run Claude Code with your own Claude account. The sign-in stays with Claude Code on this computer: the Studio never sees your password.")),
+      h(
+        "p",
+        { class: "muted" },
+        serverMode()
+          ? t("The Writer and Developer agents of the whole team run the Studio's Claude Code. An administrator signs it in with a Claude account, in the browser; the sign-in stays in the Studio's data. When it expires, the Studio asks again.")
+          : t("The Writer and Developer agents run Claude Code with your own Claude account. The sign-in stays with Claude Code on this computer: the Studio never sees your password."),
+      ),
       body,
       h("div", { class: "fs-claude-foot" }, close),
     ),
@@ -2218,7 +2240,10 @@ async function openClaudeDialog() {
   const act = async (path, payload, button) => {
     if (button) button.disabled = true;
     try {
-      render(await api(path, { method: "POST", body: payload || {} }));
+      const info = await api(path, { method: "POST", body: payload || {} });
+      // server: Claude Code runs in the container and cannot open this browser; the page opens it (new tab)
+      if (path === "/api/claude/login" && serverMode() && info.login?.url) window.open(info.login.url, "_blank", "noopener");
+      render(info);
     } catch (err) {
       toast(err.message, true);
       if (button) button.disabled = false;
@@ -2230,7 +2255,9 @@ async function openClaudeDialog() {
     if (wasSignedIn === false && signedIn) toast(t("Claude Code is signed in: the agents are available."));
     wasSignedIn = signedIn;
     const parts = [];
-    if (!info.installed) {
+    if (!info.installed && serverMode()) {
+      parts.push(h("p", {}, t("Claude Code is not installed on this computer.")));
+    } else if (!info.installed) {
       if (install.running) {
         parts.push(h("p", { class: "fs-claude-wait" }, hourglass(), t("Installing Claude Code…")), log(install.output));
       } else {
@@ -2244,6 +2271,7 @@ async function openClaudeDialog() {
       }
     } else if (signedIn) {
       const out = h("button", { class: "btn", type: "button" }, t("Sign out"));
+      if (auth.method === "api-key") out.hidden = true;
       out.addEventListener("click", () => {
         if (window.confirm(t("Sign Claude Code out on this computer? The agents will be unavailable until the next sign-in."))) act("/api/claude/logout", {}, out);
       });
@@ -2264,8 +2292,17 @@ async function openClaudeDialog() {
       const cancel = h("button", { class: "btn", type: "button" }, t("Cancel the sign-in"));
       cancel.addEventListener("click", () => act("/api/claude/cancel", {}, cancel));
       parts.push(
-        h("p", { class: "fs-claude-wait" }, hourglass(), t("The Anthropic sign-in page has opened in your browser: sign in, then authorise Claude Code.")),
-        login.url ? h("p", {}, h("a", { href: login.url, target: "_blank", rel: "noopener noreferrer" }, t("Open the sign-in page"))) : null,
+        h(
+          "p",
+          { class: "fs-claude-wait" },
+          hourglass(),
+          serverMode()
+            ? t("Sign in on the Anthropic page (new tab), authorise Claude Code, then paste here the code that the page shows.")
+            : t("The Anthropic sign-in page has opened in your browser: sign in, then authorise Claude Code."),
+        ),
+        login.url
+          ? h("p", {}, h("a", { class: serverMode() ? "btn main" : null, href: login.url, target: "_blank", rel: "noopener noreferrer" }, t("Open the sign-in page")))
+          : null,
         form,
         cancel,
       );
@@ -2278,7 +2315,15 @@ async function openClaudeDialog() {
         act("/api/claude/login", { method }, go);
       });
       parts.push(
-        h("p", {}, auth ? t("Claude Code is installed but not signed in.") : t("Claude Code is installed; its sign-in could not be checked.")),
+        h(
+          "p",
+          {},
+          serverMode()
+            ? t("The Studio's Claude sign-in has expired or has not been done yet: sign in again to give the agents back to the team.")
+            : auth
+              ? t("Claude Code is installed but not signed in.")
+              : t("Claude Code is installed; its sign-in could not be checked."),
+        ),
         h(
           "fieldset",
           { class: "fs-claude-methods" },
@@ -2401,6 +2446,7 @@ async function loadEnv() {
   if ($("name").value.trim()) runCheck();
   if (!$("docker-prefix").dataset.touched) $("docker-prefix").value = state.env.docker_prefix ?? "";
   renderEnv();
+  promptClaudeSignIn();
   renderOptions();
   renderFigs();
   renderPreview();

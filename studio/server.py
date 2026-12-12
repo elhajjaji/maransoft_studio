@@ -88,7 +88,7 @@ APP_EXPORT_FILE = re.compile(r"^/api/apps/([0-9a-f]{12})/exports/([A-Za-z0-9._-]
 APP_BRIEF_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/brief$")
 UPLOAD_REMOVE_PATH = re.compile(r"^/api/uploads/([0-9a-f]{16})/remove$")
 USER_ACTION_PATH = re.compile(r"^/api/admin/users/([A-Za-z0-9][A-Za-z0-9._-]{0,38})/(role|password|active)$")
-CLAUDE_ON_SERVER = "On the server, the agents use the Anthropic API key (deploy/secrets/anthropic-api-key)."
+CLAUDE_ON_SERVER = "Reserved for the Studio's administrators: they sign the Studio's Claude Code in."
 CLAUDE_ACTIONS = {"/api/claude/login", "/api/claude/code", "/api/claude/cancel", "/api/claude/logout", "/api/claude/install"}
 ADMIN_PATHS = {"/api/admin/setup", "/api/admin/login", "/api/admin/logout", "/api/admin/settings", "/api/admin/password"}
 STUDIO_NAME = "MaranSoft Studio"
@@ -2159,7 +2159,7 @@ class Handler(BaseHTTPRequestHandler):
                 env["trigram"] = user_trigram(user=self.session.user)
             self.send_json(env)
         elif path == "/api/claude":
-            if self.studio.platform:
+            if not self._claude_allowed():
                 self.send_problem(HTTPStatus.FORBIDDEN, CLAUDE_ON_SERVER)
                 return
             self.send_json(claude_account.overview(self.studio.claude_login, self.studio.claude_installer, query.get("fresh") == "1"))
@@ -2293,12 +2293,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_problem(HTTPStatus.CONFLICT, str(exc))
 
     # -- Claude Code on the workstation (the agents' sign-in)
-    def _claude_guard(self) -> None:
-        if self.studio.platform:
+    def _claude_allowed(self) -> bool:
+        """Workstation: the person's own Claude Code. Server: the Studio's Claude Code, for its administrators."""
+        return not self.studio.platform or (self.session is not None and self.session.user.is_admin)
+
+    def _claude_guard(self, path: str) -> None:
+        if not self._claude_allowed():
             raise BadRequest(CLAUDE_ON_SERVER, HTTPStatus.FORBIDDEN)
+        if self.studio.platform and path == "/api/claude/install":
+            raise BadRequest("Claude Code is part of the Studio image.", HTTPStatus.CONFLICT)
 
     def _claude_action(self, path: str, body: dict[str, Any]) -> None:
-        self._claude_guard()
+        self._claude_guard(path)
         login, installer = self.studio.claude_login, self.studio.claude_installer
         try:
             if path == "/api/claude/login":

@@ -839,7 +839,6 @@
 "The sign-in did not succeed:": "لم ينجح تسجيل الدخول:",
 "Claude Code is not installed: install it from the “Claude Code” row of the Workstation card.": "Claude Code غير مثبَّت: ثبّته من سطر «Claude Code» في بطاقة محطة العمل.",
 "Claude Code is not signed in: sign in from the “Claude Code” row of the Workstation card.": "لم يُسجَّل دخول Claude Code: سجّل الدخول من سطر «Claude Code» في بطاقة محطة العمل.",
-"On the server, the agents use the Anthropic API key (deploy/secrets/anthropic-api-key).": "على الخادم، يستخدم الوكلاء مفتاح Anthropic API ‏(deploy/secrets/anthropic-api-key).",
 "Unknown sign-in method.": "طريقة تسجيل دخول غير معروفة.",
 "Claude Code is not installed.": "Claude Code غير مثبَّت.",
 "Paste the code exactly as the sign-in page shows it.": "الصق الرمز تمامًا كما تعرضه صفحة تسجيل الدخول.",
@@ -847,5 +846,11 @@
 "Claude Code no longer accepts the code: start the sign-in again.": "لم يعد Claude Code يقبل الرمز: أعد بدء تسجيل الدخول.",
 "Claude Code is already installed.": "Claude Code مثبَّت بالفعل.",
 "The installer could not start: {0}": "تعذّر بدء المثبِّت: {0}",
-"Claude Code could not sign out.": "تعذّر تسجيل خروج Claude Code."
+"Claude Code could not sign out.": "تعذّر تسجيل خروج Claude Code.",
+"The Writer and Developer agents of the whole team run the Studio's Claude Code. An administrator signs it in with a Claude account, in the browser; the sign-in stays in the Studio's data. When it expires, the Studio asks again.": "يستخدم وكيلا الكتابة والتطوير لدى الفريق كله Claude Code الخاص بالاستوديو. يسجّل مسؤولٌ دخوله بحساب Claude عبر المتصفح، ويبقى تسجيل الدخول في بيانات الاستوديو. وعند انتهاء صلاحيته يطلبه الاستوديو من جديد.",
+"The Studio's Claude sign-in has expired or has not been done yet: sign in again to give the agents back to the team.": "انتهت صلاحية تسجيل دخول Claude في الاستوديو أو لم يتم بعد: سجّل الدخول من جديد لإعادة الوكلاء إلى الفريق.",
+"Sign in on the Anthropic page (new tab), authorise Claude Code, then paste here the code that the page shows.": "سجّل الدخول في صفحة Anthropic (علامة تبويب جديدة)، وامنح الإذن لـ Claude Code، ثم الصق هنا الرمز الذي تعرضه الصفحة.",
+"The Studio's Claude sign-in has expired or is missing: an administrator signs in again from the “Claude Code” row of the Workstation card (or puts an API key in deploy/secrets/anthropic-api-key).": "انتهت صلاحية تسجيل دخول Claude في الاستوديو أو أنه غير موجود: يعيد مسؤولٌ تسجيل الدخول من سطر «Claude Code» في بطاقة محطة العمل (أو يضع مفتاح API في deploy/secrets/anthropic-api-key).",
+"Reserved for the Studio's administrators: they sign the Studio's Claude Code in.": "مخصّص لمسؤولي الاستوديو: هم من يسجّلون دخول Claude Code الخاص بالاستوديو.",
+"Claude Code is part of the Studio image.": "Claude Code جزء من صورة الاستوديو."
 }

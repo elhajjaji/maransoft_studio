@@ -7,6 +7,9 @@ Usage:
     python deploy/unfabric.py down     # stops the platform (data kept in the volumes)
     python deploy/unfabric.py user add jane.doe --email jane.doe@example.com --name "Jane Doe" [--admin]
                                      # creates a Forgejo account and gives it access to the Studio (temporary password)
+    python deploy/unfabric.py claude login [--console]
+                                     # signs the Studio's Claude Code in, in the browser (agents Writer and Developer)
+    python deploy/unfabric.py claude status
 
 On the first `up`:
 1. starts Forgejo and waits until it answers;
@@ -17,7 +20,11 @@ On the first `up`:
 4. creates the `di` organisation, the `studio` team (write access to all the organisation's repositories) and
    the "UnFabric Studio" OAuth application that lets people sign in to the Studio with their Forgejo account
    (credentials in deploy/secrets/unfabric-oauth.json, mounted in the Studio as a Docker secret);
-5. builds and starts the Studio and Caddy.
+5. builds and starts the Studio and Caddy;
+6. signs the Studio's Claude Code in (Writer and Developer agents), unless an API key is in
+   deploy/secrets/anthropic-api-key: the Anthropic sign-in page opens in the browser, then the code it shows is
+   pasted in the terminal. The sign-in is kept in the `studio-data` volume (/data/claude). When it expires, the
+   Studio asks its administrators to sign in again, in the browser too.
 
 Rights in the Studio: `studio` team = user; `Owners` team (or Forgejo administrator) = administrator.
 They are managed in Forgejo (Organisation di > Teams) or with `user add`.
@@ -37,10 +44,12 @@ import secrets
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import webbrowser
 from pathlib import Path
 from typing import Any
 
@@ -328,6 +337,82 @@ def reconnect_old_apps() -> None:
             docker_run("network", "connect", APPS_NETWORK, container)  # already connected: error ignored
 
 
+# --------------------------------------------------------------------------- Claude Code in the Studio container
+CLAUDE_URL = re.compile(r"https://[^\s\"'<>]+")
+
+
+def claude_status() -> dict[str, Any] | None:
+    """`claude auth status` in the Studio container; None when it cannot be read (container stopped…)."""
+    result = compose("exec", "-T", "studio", "claude", "auth", "status", "--json", capture=True, check=False)
+    try:
+        data = json.loads(result.stdout)
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) and "loggedIn" in data else None
+
+
+def claude_login(console: bool = False) -> bool:
+    """Browser sign-in of the Studio's Claude Code: the Anthropic page opens here, its code is pasted in the terminal."""
+    docker = shutil.which("docker") or "docker"
+    method = "--console" if console else "--claudeai"
+    proc = subprocess.Popen(  # noqa: S603 - resolved executable, fixed arguments
+        [docker, "compose", "-f", str(DEPLOY / "docker-compose.yml"), "exec", "-T", "studio", "claude", "auth", "login", method],
+        cwd=DEPLOY, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, encoding="utf-8", errors="replace",
+    )  # fmt: skip
+    assert proc.stdin is not None and proc.stdout is not None
+    lines: list[str] = []
+    threading.Thread(target=lambda: lines.extend(line.rstrip() for line in proc.stdout), daemon=True).start()  # type: ignore[union-attr]
+    end = time.monotonic() + 60
+    url = ""
+    while not url and time.monotonic() < end and proc.poll() is None:
+        url = next((m.group(0) for line in list(lines) if (m := CLAUDE_URL.search(line))), "")
+        time.sleep(0.2)
+    if not url:
+        proc.kill()
+        print("Claude Code did not give its sign-in page:", *lines[-5:], sep="\n  ")
+        return False
+    print("\nThe Anthropic sign-in page opens in your browser.")
+    print(f"If it does not open, copy this address into it:\n  {url}\n")
+    webbrowser.open(url)
+    try:
+        code = input("After signing in, paste the code shown by the page (Enter: later): ").strip()
+    except EOFError:
+        code = ""
+    if not code:
+        proc.kill()
+        print("Sign-in postponed: python deploy/unfabric.py claude login, or from the Studio (administrators).")
+        return False
+    proc.stdin.write(code + "\n")
+    proc.stdin.flush()
+    try:
+        proc.wait(60)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    status = claude_status()
+    if status and status.get("loggedIn"):
+        print(f"Claude Code is signed in ({status.get('authMethod')}): the agents are available.")
+        return True
+    print("The sign-in did not succeed:", *lines[-3:], sep="\n  ")
+    return False
+
+
+def ensure_claude() -> None:
+    """Step 6 of `up`: the agents' sign-in, asked in the browser unless an API key is provided."""
+    if ANTHROPIC_FILE.read_text(encoding="utf-8").strip():
+        print("Claude Code: Anthropic API key provided (deploy/secrets/anthropic-api-key).")
+        return
+    status = claude_status()
+    if status and status.get("loggedIn"):
+        print(f"Claude Code: signed in ({status.get('authMethod')}).")
+        return
+    if not sys.stdin.isatty():
+        print("Claude Code is not signed in: run “python deploy/unfabric.py claude login” (or sign in from the Studio).")
+        return
+    print("\nClaude Code (Writer and Developer agents) is not signed in to an Anthropic account yet.")
+    claude_login()
+
+
 def up() -> int:
     stop_old_project()
     migrate_old_install()
@@ -348,8 +433,7 @@ def up() -> int:
     for label, url in URLS:
         print(f"  {label:<14} {url}")
     print(f"\nForgejo sign-in: {ADMIN} (password in {PASSWORD_FILE})")
-    if not ANTHROPIC_FILE.read_text(encoding="utf-8").strip():
-        print(f"Developer agent: put an Anthropic API key in {ANTHROPIC_FILE}, then run “up” again.")
+    ensure_claude()
     return 0
 
 
@@ -358,13 +442,22 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=["up", "down", "status", "user"])
-    parser.add_argument("verb", nargs="?", choices=["add"], help="with “user”: add")
+    parser.add_argument("action", choices=["up", "down", "status", "user", "claude"])
+    parser.add_argument("verb", nargs="?", choices=["add", "login", "status"], help="with “user”: add; with “claude”: login, status")
     parser.add_argument("login", nargs="?", help="with “user add”: account username")
     parser.add_argument("--email", help="with “user add”: e-mail address")
     parser.add_argument("--name", default="", help="with “user add”: first and last name")
     parser.add_argument("--admin", action="store_true", help="with “user add”: Studio administrator")
+    parser.add_argument("--console", action="store_true", help="with “claude login”: Anthropic Console account (API billing)")
     args = parser.parse_args(argv)
+    if args.action == "claude":
+        if args.verb == "login":
+            return 0 if claude_login(args.console) else 1
+        if args.verb == "status":
+            status = claude_status()
+            print("Claude Code:", "signed in" if status and status.get("loggedIn") else "not signed in", f"({status.get('authMethod')})" if status else "")
+            return 0
+        parser.error("usage: unfabric.py claude login [--console] | claude status")
     if args.action == "user":
         if args.verb != "add" or not args.login or not args.email:
             parser.error("usage: unfabric.py user add LOGIN --email ADDRESS [--name \"First Last\"] [--admin]")

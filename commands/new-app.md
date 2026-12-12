@@ -16,7 +16,7 @@ Harness scripts: `${CLAUDE_PLUGIN_ROOT}/scripts` (if it is not resolved, use the
 - List the templates: `python "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.py" --list`.
 
 ## 2. Generate
-- **Python web application** (default case): FastAPI API + interactive interface in the UnFabric design system look, with a theme selector; see the `ui-design-system` skill.
+- **Python web application** (default case): FastAPI API + interactive interface in the MaranSoft design system look, with a theme selector; see the `ui-design-system` skill.
   `python "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold.py" "<name>" --template python-api --dest "<folder>"`
   (add `--docker-prefix <prefix>` if the user asks for one, e.g. `hgs`: Docker names `hgs-<slug>`)
 - **Other stack, without a template**: create the structure by hand following the `project-conventions` skill (same level of rigour: lint, types, tests, multi-stage non-root Dockerfile, CI), then run `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" --root "<folder>" init` and fill in the check commands in `.harness/config.json` (`gates` key).

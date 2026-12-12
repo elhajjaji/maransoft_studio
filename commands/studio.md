@@ -5,7 +5,7 @@ allowed-tools: Bash
 ---
 
 Open **MaranSoft Studio** in the browser: a graphical wizard (Idea → Template → Look → Create)
-in the UnFabric design system look, which generates the application, installs the dependencies, runs the quality checks
+in the MaranSoft design system look, which generates the application, installs the dependencies, runs the quality checks
 and lists the applications already created (start, open the folder, VS Code). The interface is available in 9 languages.
 
 1. Proposed parent folder: `$ARGUMENTS` if given, otherwise the current folder.

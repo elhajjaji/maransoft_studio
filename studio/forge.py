@@ -1,23 +1,23 @@
 """MaranSoft Studio server mode: Forgejo repositories, images published to its registry, applications in containers.
 
-Enabled by UNFABRIC_MODE=server (see deploy/docker-compose.yml). Variables:
+Enabled by MARANSOFT_MODE=server (see deploy/docker-compose.yml). Variables:
 
 | Variable              | Default                       | Role                                                      |
 |-----------------------|-------------------------------|-----------------------------------------------------------|
-| UNFABRIC_STUDIO_HOSTS   | studio.localhost              | accepted Host headers (comma-separated list)              |
-| UNFABRIC_APPS_DOMAIN    | localhost                     | applications answer at <name>.<domain>                    |
-| UNFABRIC_PUBLIC_SCHEME  | http                          | scheme of public URLs                                     |
-| UNFABRIC_PUBLIC_PORT    | 80                            | Caddy's public port (omitted from URLs if 80/443)         |
-| UNFABRIC_APPS_NETWORK   | unfabric-apps                   | Docker network shared by Caddy and the applications       |
-| UNFABRIC_PROXY_URL      | http://caddy                  | Caddy as seen from the Studio (application tests)         |
-| UNFABRIC_REGISTRY       | localhost:3000                | image registry as seen by the Docker engine               |
+| MARANSOFT_STUDIO_HOSTS   | studio.localhost              | accepted Host headers (comma-separated list)              |
+| MARANSOFT_APPS_DOMAIN    | localhost                     | applications answer at <name>.<domain>                    |
+| MARANSOFT_PUBLIC_SCHEME  | http                          | scheme of public URLs                                     |
+| MARANSOFT_PUBLIC_PORT    | 80                            | Caddy's public port (omitted from URLs if 80/443)         |
+| MARANSOFT_APPS_NETWORK   | maransoft-apps                   | Docker network shared by Caddy and the applications       |
+| MARANSOFT_PROXY_URL      | http://caddy                  | Caddy as seen from the Studio (application tests)         |
+| MARANSOFT_REGISTRY       | localhost:3000                | image registry as seen by the Docker engine               |
 | FORGEJO_URL           | http://forgejo:3000           | Forgejo as seen from the Studio container (API, git push) |
 | FORGEJO_PUBLIC_URL    | http://localhost:3000         | Forgejo as seen by users (links, git clone)               |
 | FORGEJO_ORG           | di                            | organisation that receives the repositories and images    |
-| FORGEJO_USER          | unfabric-admin                  | the Studio's technical account                            |
+| FORGEJO_USER          | maransoft-admin                  | the Studio's technical account                            |
 | FORGEJO_TOKEN_FILE    | /run/secrets/forgejo_token    | this account's access token (Docker secret, never logged) |
-| UNFABRIC_TEAM           | studio                        | Forgejo team of the Studio's users                        |
-| UNFABRIC_OAUTH_FILE     | /run/secrets/unfabric_oauth     | the Studio's OAuth application (sign-in, see auth.py)     |
+| MARANSOFT_TEAM           | studio                        | Forgejo team of the Studio's users                        |
+| MARANSOFT_OAUTH_FILE     | /run/secrets/maransoft_oauth     | the Studio's OAuth application (sign-in, see auth.py)     |
 
 The token never appears on a command line: git receives it through environment variables
 (GIT_CONFIG_*), docker login through standard input.
@@ -43,6 +43,8 @@ from typing import Any
 Log = Callable[[str], None]
 NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 LOGIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,38}$")
+# Technical accounts of earlier product names (written in pieces so that a global rename does not catch them).
+OLD_TECHNICAL_ACCOUNTS = frozenset({"un" + "fab" + "ric-admin", "fab" + "ric-admin"})
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ROLES = ("admin", "user", "none")
 COMPOSE_FILE = "docker-compose.yml"
@@ -67,29 +69,29 @@ class ServerConfig:
     user: str
     token_file: Path
     team: str = "studio"
-    oauth_file: Path = Path("/run/secrets/unfabric_oauth")
+    oauth_file: Path = Path("/run/secrets/maransoft_oauth")
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> ServerConfig | None:
         env = dict(os.environ if env is None else env)
-        if env.get("UNFABRIC_MODE", "").lower() != "server":
+        if env.get("MARANSOFT_MODE", "").lower() != "server":
             return None
-        hosts = env.get("UNFABRIC_STUDIO_HOSTS", "studio.localhost")
+        hosts = env.get("MARANSOFT_STUDIO_HOSTS", "studio.localhost")
         return cls(
             studio_hosts=tuple(h.strip().lower() for h in hosts.split(",") if h.strip()),
-            apps_domain=env.get("UNFABRIC_APPS_DOMAIN", "localhost").strip(".").lower(),
-            scheme=env.get("UNFABRIC_PUBLIC_SCHEME", "http"),
-            port=int(env.get("UNFABRIC_PUBLIC_PORT", "80")),
-            network=env.get("UNFABRIC_APPS_NETWORK", "unfabric-apps"),
-            proxy_url=env.get("UNFABRIC_PROXY_URL", "http://caddy").rstrip("/") + "/",
-            registry=env.get("UNFABRIC_REGISTRY", "localhost:3000"),
+            apps_domain=env.get("MARANSOFT_APPS_DOMAIN", "localhost").strip(".").lower(),
+            scheme=env.get("MARANSOFT_PUBLIC_SCHEME", "http"),
+            port=int(env.get("MARANSOFT_PUBLIC_PORT", "80")),
+            network=env.get("MARANSOFT_APPS_NETWORK", "maransoft-apps"),
+            proxy_url=env.get("MARANSOFT_PROXY_URL", "http://caddy").rstrip("/") + "/",
+            registry=env.get("MARANSOFT_REGISTRY", "localhost:3000"),
             forgejo_url=env.get("FORGEJO_URL", "http://forgejo:3000").rstrip("/"),
             forgejo_public_url=env.get("FORGEJO_PUBLIC_URL", "http://localhost:3000").rstrip("/"),
             org=env.get("FORGEJO_ORG", "di"),
-            user=env.get("FORGEJO_USER", "unfabric-admin"),
+            user=env.get("FORGEJO_USER", "maransoft-admin"),
             token_file=Path(env.get("FORGEJO_TOKEN_FILE", "/run/secrets/forgejo_token")),
-            team=env.get("UNFABRIC_TEAM", "studio").strip().lower(),
-            oauth_file=Path(env.get("UNFABRIC_OAUTH_FILE", "/run/secrets/unfabric_oauth")),
+            team=env.get("MARANSOFT_TEAM", "studio").strip().lower(),
+            oauth_file=Path(env.get("MARANSOFT_OAUTH_FILE", "/run/secrets/maransoft_oauth")),
         )
 
     def public_url(self, host: str) -> str:
@@ -160,9 +162,9 @@ class Forge:
         try:
             value = self.config.token_file.read_text(encoding="utf-8").strip()
         except OSError as exc:
-            raise RuntimeError(f"Unreadable Forgejo token ({self.config.token_file}): run deploy/unfabric.py up.") from exc
+            raise RuntimeError(f"Unreadable Forgejo token ({self.config.token_file}): run deploy/maransoft.py up.") from exc
         if not value:
-            raise RuntimeError("Empty Forgejo token: run deploy/unfabric.py up again.")
+            raise RuntimeError("Empty Forgejo token: run deploy/maransoft.py up again.")
         return value
 
     def _git_env(self) -> dict[str, str]:
@@ -254,10 +256,10 @@ class Forge:
         for page in range(1, 41):
             status, data = self.api("GET", f"/admin/users?limit=50&page={page}")
             if status != 200 or not isinstance(data, list):
-                raise RuntimeError(f"Account list refused by Forgejo ({status}): run deploy/unfabric.py up again.")
+                raise RuntimeError(f"Account list refused by Forgejo ({status}): run deploy/maransoft.py up again.")
             for u in data:
                 login = str(u.get("login", ""))
-                if not login or login.lower() == self.config.user.lower():
+                if not login or self._technical(login):
                     continue
                 key = login.lower()
                 role = "admin" if (u.get("is_admin") or key in owners) else "user" if key in users else "none"
@@ -280,9 +282,13 @@ class Forge:
     def _check_login(self, login: str) -> str:
         if not isinstance(login, str) or not LOGIN.match(login):
             raise ValueError("Invalid username: letters, digits, dots and hyphens (40 characters at most).")
-        if login.lower() == self.config.user.lower():
+        if self._technical(login):
             raise ValueError("The Studio's technical account is not managed here.")
         return login
+
+    def _technical(self, login: str) -> bool:
+        """The Studio's technical account, current or from before a rename of the product."""
+        return login.lower() in {self.config.user.lower(), *OLD_TECHNICAL_ACCOUNTS}
 
     def create_user(self, login: str, name: str, email: str, role: str) -> str:
         """Creates an account with a temporary password (to change at first sign-in), returns that password."""
@@ -363,7 +369,7 @@ class Forge:
     def push(self, dest: Path, slug: str, message: str, log: Log, author: tuple[str, str] | None = None) -> bool:
         """First commit of the application (signed by the signed-in person) and push to Forgejo (main branch)."""
         url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
-        if not commit(dest, message, log, author, f"{self.config.user}@unfabric.local"):
+        if not commit(dest, message, log, author, f"{self.config.user}@maransoft.local"):
             return False
         return run(["git", "push", "-q", url, "HEAD:main"], log, cwd=dest, env=self._git_env(), timeout=300) == 0
 
@@ -374,7 +380,7 @@ class Forge:
         if not (dest / ".git").exists():
             return False
         name, email = author if author and author[0] else ("MaranSoft Studio", "")
-        identity = ["-c", f"user.name={name}", "-c", f"user.email={email or f'{self.config.user}@unfabric.local'}"]
+        identity = ["-c", f"user.name={name}", "-c", f"user.email={email or f'{self.config.user}@maransoft.local'}"]
         files = [p.as_posix() for p in paths]
         if run(["git", "add", "--", *files], _quiet, cwd=dest, timeout=60) != 0:
             return False
@@ -411,7 +417,7 @@ class Forge:
         network = [self.config.network] if not alias or alias == name else [self.config.network, "--network-alias", alias]
         cmd = [
             "docker", "run", "-d", "--name", name, "--network", *network,
-            "--restart", "unless-stopped", "--label", "unfabric.studio=app", image,
+            "--restart", "unless-stopped", "--label", "maransoft.studio=app", image,
         ]  # fmt: skip
         return run(cmd, log, timeout=300) == 0
 
@@ -478,10 +484,10 @@ class Forge:
             "    ports: !reset []\n"
             "    networks:\n"
             "      default: {}\n"
-            "      unfabric_apps:\n"
+            "      maransoft_apps:\n"
             f"        aliases: [{json.dumps(alias)}]\n"
             "networks:\n"
-            "  unfabric_apps:\n"
+            "  maransoft_apps:\n"
             f"    name: {json.dumps(self.config.network)}\n"
             "    external: true\n"
         )

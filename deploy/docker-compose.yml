@@ -1,21 +1,21 @@
-# UnFabric Studio in server mode: Caddy (HTTP entry), the Studio, Forgejo (Git + image registry).
-# Start with `python deploy/unfabric.py up` (creates the technical account and the token before starting the Studio).
+# MaranSoft Studio in server mode: Caddy (HTTP entry), the Studio, Forgejo (Git + image registry).
+# Start with `python deploy/maransoft.py up` (creates the technical account and the token before starting the Studio).
 #
-#   http://studio.localhost          -> UnFabric Studio
+#   http://studio.localhost          -> MaranSoft Studio
 #   http://localhost:3000            -> Forgejo (repositories, image registry localhost:3000/di/...)
 #   http://<application>.localhost   -> each application started by the Studio (container of the same name)
 #
 # On a server: replace the *.localhost and localhost:3000 hosts with the DNS names (see README, "Server mode").
-name: unfabric-studio
+name: maransoft-studio
 
 services:
   caddy:
     image: caddy:2.11.9-alpine
     ports:
-      - "${UNFABRIC_HTTP_PORT:-80}:80"
+      - "${MARANSOFT_HTTP_PORT:-80}:80"
     environment:
-      UNFABRIC_STUDIO_HOST: studio.localhost
-      UNFABRIC_APPS_DOMAIN: localhost
+      MARANSOFT_STUDIO_HOST: studio.localhost
+      MARANSOFT_APPS_DOMAIN: localhost
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -27,34 +27,34 @@ services:
     build:
       context: ..
       dockerfile: deploy/studio.Dockerfile
-    image: unfabric-studio:dev
+    image: maransoft-studio:dev
     environment:
-      UNFABRIC_MODE: server
-      UNFABRIC_STUDIO_HOSTS: studio.localhost
-      UNFABRIC_APPS_DOMAIN: localhost
-      UNFABRIC_PUBLIC_SCHEME: http
-      UNFABRIC_PUBLIC_PORT: "${UNFABRIC_HTTP_PORT:-80}"
-      UNFABRIC_APPS_NETWORK: unfabric-apps
-      UNFABRIC_PROXY_URL: http://caddy
-      UNFABRIC_REGISTRY: localhost:3000
+      MARANSOFT_MODE: server
+      MARANSOFT_STUDIO_HOSTS: studio.localhost
+      MARANSOFT_APPS_DOMAIN: localhost
+      MARANSOFT_PUBLIC_SCHEME: http
+      MARANSOFT_PUBLIC_PORT: "${MARANSOFT_HTTP_PORT:-80}"
+      MARANSOFT_APPS_NETWORK: maransoft-apps
+      MARANSOFT_PROXY_URL: http://caddy
+      MARANSOFT_REGISTRY: localhost:3000
       FORGEJO_URL: http://forgejo:3000
       FORGEJO_PUBLIC_URL: http://localhost:3000
       FORGEJO_ORG: di
-      FORGEJO_USER: unfabric-admin
+      FORGEJO_USER: maransoft-admin
       FORGEJO_TOKEN_FILE: /run/secrets/forgejo_token
-      UNFABRIC_TEAM: studio
-      UNFABRIC_OAUTH_FILE: /run/secrets/unfabric_oauth
+      MARANSOFT_TEAM: studio
+      MARANSOFT_OAUTH_FILE: /run/secrets/maransoft_oauth
       # Developer agent (Claude Code): API key, budget and duration per creation (see studio/developer.py).
       ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
-      UNFABRIC_AGENT_BUDGET_USD: "${UNFABRIC_AGENT_BUDGET_USD:-8}"
-      UNFABRIC_AGENT_TIMEOUT_MIN: "${UNFABRIC_AGENT_TIMEOUT_MIN:-45}"
-      UNFABRIC_AGENT_MODEL: "${UNFABRIC_AGENT_MODEL:-}"
+      MARANSOFT_AGENT_BUDGET_USD: "${MARANSOFT_AGENT_BUDGET_USD:-8}"
+      MARANSOFT_AGENT_TIMEOUT_MIN: "${MARANSOFT_AGENT_TIMEOUT_MIN:-45}"
+      MARANSOFT_AGENT_MODEL: "${MARANSOFT_AGENT_MODEL:-}"
     volumes:
       - studio-data:/data
       # The Studio builds the images and starts the applications: access to the Docker engine is equivalent to
-      # administration rights on the host. Reserve this server for UnFabric Studio.
+      # administration rights on the host. Reserve this server for MaranSoft Studio.
       - /var/run/docker.sock:/var/run/docker.sock
-    secrets: [forgejo_token, unfabric_oauth, anthropic_api_key]
+    secrets: [forgejo_token, maransoft_oauth, anthropic_api_key]
     # Not on the applications' network: an application cannot reach the Studio or Forgejo.
     networks: [edge, forge]
     depends_on:
@@ -94,25 +94,25 @@ networks:
   forge: {}
   apps:
     # Applications' network: Caddy reaches them by their container name (<name>.localhost -> <name>:8000).
-    name: unfabric-apps
+    name: maransoft-apps
 
 secrets:
   forgejo_token:
     file: ./secrets/forgejo-token
-  unfabric_oauth:
-    file: ./secrets/unfabric-oauth.json
+  maransoft_oauth:
+    file: ./secrets/maransoft-oauth.json
   anthropic_api_key:
     file: ./secrets/anthropic-api-key
 
-# Fixed names. Data from before the rename is copied by `python deploy/unfabric.py up`.
+# Fixed names. Data from before the rename is copied by `python deploy/maransoft.py up`.
 volumes:
   caddy-data:
-    name: unfabric-studio_caddy-data
+    name: maransoft-studio_caddy-data
   caddy-config:
-    name: unfabric-studio_caddy-config
+    name: maransoft-studio_caddy-config
   studio-data:
-    name: unfabric-studio_studio-data
+    name: maransoft-studio_studio-data
   forgejo-data:
-    name: unfabric-studio_forgejo-data
+    name: maransoft-studio_forgejo-data
   forgejo-config:
-    name: unfabric-studio_forgejo-config
+    name: maransoft-studio_forgejo-config

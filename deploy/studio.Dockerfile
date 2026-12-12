@@ -23,14 +23,14 @@ RUN set -eu; base=https://downloads.claude.ai/claude-code-releases; \
     echo "$sum  /usr/local/bin/claude" | sha256sum -c -; \
     chmod 755 /usr/local/bin/claude; rm /tmp/manifest.json; claude --version
 
-WORKDIR /opt/unfabric-studio
+WORKDIR /opt/maransoft-studio
 COPY scripts ./scripts
 COPY templates ./templates
 COPY studio ./studio
 
 # /data: generated applications, application registry, settings, uv cache (persistent volume).
 ENV APP_HARNESS_HOME=/data \
-    UNFABRIC_MODE=server \
+    MARANSOFT_MODE=server \
     DOCKER_CONFIG=/data/docker-config \
     UV_CACHE_DIR=/data/cache/uv \
     CLAUDE_CONFIG_DIR=/data/claude \

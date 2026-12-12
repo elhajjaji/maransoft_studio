@@ -8,10 +8,10 @@ Variables (optional):
 
 | Variable                  | Default | Role                                                             |
 |---------------------------|---------|------------------------------------------------------------------|
-| UNFABRIC_AGENT_MODEL        | —       | Claude Code model (otherwise the default one)                    |
-| UNFABRIC_AGENT_BUDGET_USD   | 8       | the agent's maximum spend for one creation (all rounds)          |
-| UNFABRIC_AGENT_TIMEOUT_MIN  | 45      | maximum duration of a round                                      |
-| UNFABRIC_AGENT_ROUNDS       | 3       | maximum rounds: build, then fixes                                |
+| MARANSOFT_AGENT_MODEL        | —       | Claude Code model (otherwise the default one)                    |
+| MARANSOFT_AGENT_BUDGET_USD   | 8       | the agent's maximum spend for one creation (all rounds)          |
+| MARANSOFT_AGENT_TIMEOUT_MIN  | 45      | maximum duration of a round                                      |
+| MARANSOFT_AGENT_ROUNDS       | 3       | maximum rounds: build, then fixes                                |
 | ANTHROPIC_API_KEY_FILE    | —       | API key file (server: Docker secret, never logged)               |
 """
 
@@ -146,10 +146,10 @@ class Settings:
                 return default
 
         return cls(
-            model=env.get("UNFABRIC_AGENT_MODEL") or None,
-            budget=number("UNFABRIC_AGENT_BUDGET_USD", 8, 0.5),
-            timeout=int(number("UNFABRIC_AGENT_TIMEOUT_MIN", 45, 5) * 60),
-            rounds=int(number("UNFABRIC_AGENT_ROUNDS", 3, 1)),
+            model=env.get("MARANSOFT_AGENT_MODEL") or None,
+            budget=number("MARANSOFT_AGENT_BUDGET_USD", 8, 0.5),
+            timeout=int(number("MARANSOFT_AGENT_TIMEOUT_MIN", 45, 5) * 60),
+            rounds=int(number("MARANSOFT_AGENT_ROUNDS", 3, 1)),
         )
 
 
@@ -310,7 +310,7 @@ def describe(event: dict[str, Any], root: Path) -> list[str]:
 
 # Studio variables the agent does not need to know: Forgejo and Studio configuration, tokens, passwords.
 # Claude Code's own variables (ANTHROPIC_*, CLAUDE_*: key, gateway, OAuth token) are still passed on.
-PRIVATE_ENV = re.compile(r"^(?!ANTHROPIC_|CLAUDE_)(?:(?:FORGEJO_|UNFABRIC_|GITEA_).*|.*(?:TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_KEY|OAUTH).*)$", re.IGNORECASE)
+PRIVATE_ENV = re.compile(r"^(?!ANTHROPIC_|CLAUDE_)(?:(?:FORGEJO_|MARANSOFT_|GITEA_).*|.*(?:TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_KEY|OAUTH).*)$", re.IGNORECASE)
 
 
 def child_env(env: dict[str, str] | None = None) -> dict[str, str]:
@@ -343,7 +343,7 @@ DIAG_KINDS: dict[str, tuple[str, str]] = {
     ),
     "acces-modele": (
         "Model access",
-        "The requested model is not open to this account or organisation. Check the allowed models (UNFABRIC_AGENT_MODEL).",
+        "The requested model is not open to this account or organisation. Check the allowed models (MARANSOFT_AGENT_MODEL).",
     ),
     "quota": (
         "Quotas and overload",
@@ -739,7 +739,7 @@ def assist(
 ) -> dict[str, Any]:
     """A proposal from the Writer agent: {text, kind, notes, cost}. Raises RuntimeError on failure."""
     settings = Settings.from_env(env)
-    with tempfile.TemporaryDirectory(prefix="unfabric-writer-") as cwd:  # empty folder: nothing to read or change
+    with tempfile.TemporaryDirectory(prefix="maransoft-writer-") as cwd:  # empty folder: nothing to read or change
         try:
             proc = subprocess.run(  # noqa: S603 - resolved executable, fixed arguments
                 assist_command(settings),

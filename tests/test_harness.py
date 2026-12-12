@@ -1,4 +1,4 @@
-"""Tests of the harness scripts: python -m pytest unfabric-studio/tests (or uv run --with pytest pytest ...)."""
+"""Tests of the harness scripts: python -m pytest maransoft-studio/tests (or uv run --with pytest pytest ...)."""
 
 from __future__ import annotations
 

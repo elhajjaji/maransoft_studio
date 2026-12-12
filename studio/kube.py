@@ -7,7 +7,7 @@ objects in the configured namespace, then waits until the application is ready:
 - Service `<name>`: port 80 to 8000;
 - Ingress `<name>`: https://<name>.<domain> (TLS if a secret is given).
 
-The Studio talks directly to the cluster's REST API (server-side apply, field manager "unfabric_studio"):
+The Studio talks directly to the cluster's REST API (server-side apply, field manager "maransoft_studio"):
 no kubectl to install, and a new creation simply updates the objects.
 
 The service account token (rights: deployments, services, ingresses of the namespace) and, if needed, the
@@ -33,7 +33,7 @@ from typing import Any
 
 TOKEN_FILE = Path("secrets") / "kube-token"
 CA_FILE = Path("secrets") / "kube-ca.pem"
-MANAGER = "unfabric_studio"
+MANAGER = "maransoft_studio"
 URL = re.compile(r"^https?://[A-Za-z0-9.-]+(?::\d{2,5})?(?:/[A-Za-z0-9._~%-]+)*$")
 DNS_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 DOMAIN = re.compile(r"^(?=.{1,200}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")

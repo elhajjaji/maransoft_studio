@@ -33,8 +33,8 @@ from typing import Any
 
 import forge
 
-SESSION_COOKIE = "unfabric_session"
-LOGIN_COOKIE = "unfabric_login"
+SESSION_COOKIE = "maransoft_session"
+LOGIN_COOKIE = "maransoft_login"
 SESSION_TTL = 8 * 3600
 LOGIN_TTL = 600
 MAX_PENDING = 1000
@@ -96,12 +96,12 @@ class Auth:
         return self.config.scheme == "https"
 
     def client(self) -> tuple[str, str]:
-        """Credentials of the Studio's OAuth application (created by deploy/unfabric.py, re-read on each use)."""
+        """Credentials of the Studio's OAuth application (created by deploy/maransoft.py, re-read on each use)."""
         try:
             data = json.loads(self.oauth_file.read_text(encoding="utf-8"))
             return str(data["client_id"]), str(data["client_secret"])
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            raise AuthError("Forgejo sign-in not configured: run deploy/unfabric.py up again.") from exc
+            raise AuthError("Forgejo sign-in not configured: run deploy/maransoft.py up again.") from exc
 
     # -- sign-in flow
     def begin(self) -> tuple[str, str]:

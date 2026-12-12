@@ -20,7 +20,7 @@
 
 ## Web interface
 - Served by FastAPI from `src/{{package_name}}/web/static/` (HTML, CSS, native JS, no build), using the `/api/*` API.
-- Required look: UnFabric design system. Colours **only** through `css/tokens.css`; reuse the components of `css/app.css`.
+- Required look: MaranSoft design system. Colours **only** through `css/tokens.css`; reuse the components of `css/app.css`.
 - Auto / Light / Dark theme and banner colour through `js/theme.js`: every new screen must work in both modes.
 - DOM built with `h()` (never `innerHTML` with data). Check in the browser, console without errors.
 

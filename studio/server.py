@@ -8,7 +8,7 @@ The server only listens on 127.0.0.1. Every /api/* call requires the session
 token injected into the page (X-Studio-Token header) and a local Host header.
 The administrator settings (Git, JFrog, default values) are described in settings.py; the
 /api/admin/* routes also require an administrator session (X-Admin-Token header).
-Server mode (UNFABRIC_MODE=server, see forge.py and auth.py): sign-in with Forgejo accounts; the page
+Server mode (MARANSOFT_MODE=server, see forge.py and auth.py): sign-in with Forgejo accounts; the page
 token is the session's, administration is reserved for the "admin" role.
 Standard library only: no dependency to install.
 """
@@ -929,7 +929,7 @@ class Creator:
         owner = req.get("owner") or {}
         author = (owner["name"], owner["email"]) if owner else None
         message = f"Initial commit of {req['name']} ({STUDIO_NAME})"
-        if not forge.commit(dest, message, job.write, author, f"{self.platform.config.user}@unfabric.local"):
+        if not forge.commit(dest, message, job.write, author, f"{self.platform.config.user}@maransoft.local"):
             step.status, step.detail = "warn", "Initial commit impossible: see the log"
             return
         push = ["git", "push", "-q", repo["remote"], "HEAD:main"]

@@ -1,6 +1,6 @@
 {
   "name": "app-harness",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Application development harness: Python/FastAPI + Docker scaffolding, guided spec → plan → TDD → review → delivery cycle, specialised agents and quality hooks (secrets, format/lint, quality gates).",
   "author": {
     "name": "app-harness"

@@ -502,7 +502,7 @@ body:not([data-mode="server"]) .fs-server-only { display: none; }
 /* Description (Markdown) */
 .fs-md-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .fs-md-head label { font-weight: 500; font-size: 14px; }
-textarea#brief, textarea#app-brief { font: 14px/1.55 var(--mono); min-height: 14em; }
+textarea#brief, textarea#app-brief { font-family: inherit; font-size: 15px; line-height: 1.6; min-height: 14em; } /* prose: the UI font shapes every script (Arabic, Devanagari…) */
 textarea#app-brief { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); resize: vertical; }
 textarea#app-brief:focus { outline: 2px solid var(--brick); outline-offset: 1px; background: var(--panel); }
 .fs-md {

@@ -786,5 +786,15 @@
 "Online at {0}: {1}/{2} checks passed": "Работает на {0}: пройдено проверок {1}/{2}",
 "Incomplete deployment": "Развёртывание не завершено",
 "Requires installing the dependencies": "Требуется установка зависимостей",
-"No check run": "Проверки не запускались"
+"No check run": "Проверки не запускались",
+"Blank plan to fill in": "Пустой план для заполнения",
+"Resource booking": "Бронирование ресурсов",
+"Request tracking with approval": "Учёт заявок с согласованием",
+"Equipment inventory and loans": "Инвентарь и выдача оборудования",
+"pytest tests ≥ 80 %, ruff, mypy strict": "Тесты pytest ≥ 80 %, ruff, строгий mypy",
+"{0} files created": "Создано файлов: {0}",
+".venv environment ready": "Окружение .venv готово",
+"{0}/{1} checks passed": "Пройдено проверок: {0}/{1}",
+"Repository initialised ({0})": "Репозиторий инициализирован ({0})",
+"Online at {0}: {1}/{2} checks passed; image {3}": "Работает на {0}: пройдено проверок {1}/{2}; образ {3}"
 }

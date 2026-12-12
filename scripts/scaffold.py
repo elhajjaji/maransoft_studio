@@ -14,6 +14,7 @@ of the Python package.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import os
 import re
@@ -70,11 +71,17 @@ def technical_name(name: str, trigram: str | None = None) -> str:
 
     Lowercase without accents, stop words removed (application, of, the…), words joined by "_",
     40 characters at most, prefixed with the trigram of the person requesting the generation.
+    A name written without Latin letters gives "app_<6 hex digits>" (stable for the same name).
     """
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii").lower()
     words = re.findall(r"[a-z0-9]+", ascii_name)
     if not words:
-        raise ValueError(f"invalid application name: {name!r}")
+        if not any(ch.isalnum() for ch in name):
+            raise ValueError(f"invalid application name: {name!r}")
+        # Name without Latin letters (Arabic, Cyrillic, Devanagari, Chinese…): stable short identifier.
+        digest = hashlib.sha1(name.strip().encode("utf-8")).hexdigest()[:6]
+        prefix = normalize_trigram(trigram).lower()
+        return f"{prefix}_app_{digest}" if prefix else f"app_{digest}"
     kept = [w for w in words if w not in STOPWORDS] or words
     prefix = normalize_trigram(trigram).lower()
     if prefix and kept[0] == prefix:

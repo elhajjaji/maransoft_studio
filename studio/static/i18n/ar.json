@@ -796,5 +796,15 @@
 "Online at {0}: {1}/{2} checks passed": "متاح على {0}: نجح {1}/{2} من الفحوص",
 "Incomplete deployment": "نشر غير مكتمل",
 "Requires installing the dependencies": "يتطلب تثبيت الاعتماديات",
-"No check run": "لم يُشغَّل أي فحص"
+"No check run": "لم يُشغَّل أي فحص",
+"Blank plan to fill in": "مخطط فارغ للإكمال",
+"Resource booking": "حجز الموارد",
+"Request tracking with approval": "متابعة الطلبات مع الموافقة",
+"Equipment inventory and loans": "جرد المعدات وإعارتها",
+"pytest tests ≥ 80 %, ruff, mypy strict": "اختبارات pytest ≥ 80٪، وruff، وmypy الصارم",
+"{0} files created": "أُنشئ {0} ملفًا",
+".venv environment ready": "بيئة ‎.venv جاهزة",
+"{0}/{1} checks passed": "نجح {0}/{1} من الفحوص",
+"Repository initialised ({0})": "تمت تهيئة المستودع ({0})",
+"Online at {0}: {1}/{2} checks passed; image {3}": "متاح على {0}: نجح {1}/{2} من الفحوص؛ الصورة {3}"
 }

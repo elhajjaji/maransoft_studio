@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import sys
 import threading
 from collections.abc import Iterator
@@ -189,11 +190,21 @@ def test_free_port_skips_busy_port(fake_app: tuple[str, type[FakeApp]]) -> None:
     assert deploy.free_port(busy) != busy
 
 
+def test_free_port_skips_port_published_on_all_interfaces() -> None:
+    """Docker publishes on 0.0.0.0: on Windows a 127.0.0.1 bind alone would still succeed."""
+    with socket.socket() as server:
+        server.bind(("0.0.0.0", 0))  # noqa: S104 - test listener
+        server.listen()
+        busy = server.getsockname()[1]
+        assert deploy._port_is_free(busy) is False
+        assert deploy.free_port(busy) != busy
+
+
 def test_previous_port_requires_matching_project(tmp_path: Path) -> None:
     harness = tmp_path / ".harness"
     harness.mkdir()
     assert deploy.previous_port(tmp_path) is None  # no deployment
-    (harness / "last_deploy.json").write_text('{"url": "http://127.0.0.1:8123/", "project": "autre"}', encoding="utf-8")
+    (harness / "last_deploy.json").write_text('{"url": "http://127.0.0.1:8123/", "project": "other"}', encoding="utf-8")
     assert deploy.previous_port(tmp_path) is None  # another project
     (harness / "last_deploy.json").write_text("not json", encoding="utf-8")
     assert deploy.previous_port(tmp_path) is None

@@ -830,9 +830,9 @@ function renderTemplates() {
       }),
       h("span", { class: "tick", "aria-hidden": "true" }, "✓"),
       tpl.recommended ? h("span", { class: "badge" }, t("Recommended")) : null,
-      h("strong", {}, tpl.title),
-      h("p", {}, tpl.summary),
-      tpl.features.length ? h("ul", {}, tpl.features.map((f) => h("li", {}, f))) : null,
+      h("strong", {}, tMsg(tpl.title)),
+      h("p", {}, tMsg(tpl.summary)),
+      tpl.features.length ? h("ul", {}, tpl.features.map((f) => h("li", {}, tMsg(f)))) : null,
     ),
   );
   const other = h(
@@ -1008,7 +1008,7 @@ function renderPreview() {
   const lines = $("brief").value.trim() ? $("brief").value.trim().split("\n").length : 0;
   const facts = [
     [serverMode() ? t("Repository") : t("Folder"), state.check?.dest ? code(serverMode() ? `${state.env.server.org}/${state.check.slug}` : state.check.dest) : pending()],
-    [t("Template"), tpl ? tpl.title : state.template],
+    [t("Template"), tpl ? tMsg(tpl.title) : state.template],
     [t("Banner"), t(accentInfo(state.accent)[1])],
     ["Docker", state.check?.slug ? code(dockerName()) : pending()],
     [t("Description"), lines ? tn(lines, "{0} line", "{0} lines", lines) : h("span", { class: "muted" }, t("to be written"))],
@@ -1036,7 +1036,7 @@ function renderRecap() {
   const rows = [
     [t("Name"), $("name").value.trim()],
     [serverMode() ? t("Repository") : t("Folder"), code(serverMode() ? `${state.env?.server?.org}/${state.check?.slug ?? ""}` : state.check?.dest ?? "")],
-    [t("Template"), state.templates.find((x) => x.id === state.template)?.title ?? state.template],
+    [t("Template"), tMsg(state.templates.find((x) => x.id === state.template)?.title ?? state.template)],
     [t("Tagline"), tagline() || h("span", { class: "muted" }, t("default text"))],
     [t("Description"), brief ? h("div", { class: "fs-md fs-md-sm" }, markdown(brief)) : h("span", { class: "muted" }, t("none (documents only)"))],
     [t("Documents"), state.docs.length ? state.docs.map((d) => d.source).join(", ") : h("span", { class: "muted" }, t("none"))],
@@ -1682,7 +1682,7 @@ function renderAppView() {
     ),
   );
   $("app-title").textContent = APP_TABS.find(([k]) => k === state.appTab)[1];
-  $("app-lead").textContent = t("Created on {0}{1} · template {2}", formatDate(app.created), app.owner_name ? t(" by {0}", isMine(app) ? t("you") : app.owner_name) : "", state.templates.find((x) => x.id === app.template)?.title ?? app.template);
+  $("app-lead").textContent = t("Created on {0}{1} · template {2}", formatDate(app.created), app.owner_name ? t(" by {0}", isMine(app) ? t("you") : app.owner_name) : "", tMsg(state.templates.find((x) => x.id === app.template)?.title ?? app.template));
   renderAppPreview(app);
   if (state.appTab === "description") renderAppBrief(app, body);
   else if (state.appTab === "journal") renderAppJournal(app, body);
@@ -2270,15 +2270,15 @@ async function setupBriefTools() {
   select.dataset.ready = "1";
   try {
     const templates = await api("/api/brief-templates");
-    for (const tpl of templates) select.append(h("option", { value: tpl.id }, tpl.title));
+    for (const tpl of templates) select.append(h("option", { value: tpl.id }, tMsg(tpl.title)));
     select.addEventListener("change", () => {
       const tpl = templates.find((x) => x.id === select.value);
       select.value = "";
       if (!tpl) return;
-      if (brief.value.trim() && !window.confirm(t("Replace the current description with the “{0}” template?", tpl.title))) return;
+      if (brief.value.trim() && !window.confirm(t("Replace the current description with the “{0}” template?", tMsg(tpl.title)))) return;
       setBrief(tpl.text);
       brief.focus();
-      toast(t("“{0}” template applied: adapt it to your application.", tpl.title));
+      toast(t("“{0}” template applied: adapt it to your application.", tMsg(tpl.title)));
     });
   } catch (err) {
     select.disabled = true;

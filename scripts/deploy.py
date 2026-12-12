@@ -65,15 +65,30 @@ def free_port(preferred: int) -> int:
         return port
 
 
+def _port_is_free(port: int) -> bool:
+    """Nothing answers on the port and it can be bound on every interface.
+
+    On Windows, binding 127.0.0.1 succeeds even when Docker already publishes the port on 0.0.0.0:
+    the connection test and the 0.0.0.0 bind catch that case.
+    """
+    with socket.socket() as probe:
+        probe.settimeout(0.3)
+        if probe.connect_ex(("127.0.0.1", port)) == 0:
+            return False
+    for host in ("127.0.0.1", "0.0.0.0"):  # noqa: S104 - probe only, closed at once
+        with socket.socket() as sock:
+            try:
+                sock.bind((host, port))
+            except OSError:
+                return False
+    return True
+
+
 def _free_port(preferred: int, reserved: set[int]) -> int:
     for port in range(preferred, preferred + 50):
         if port in reserved:
             continue
-        with socket.socket() as sock:
-            try:
-                sock.bind(("127.0.0.1", port))
-            except OSError:
-                continue
+        if _port_is_free(port):
             return port
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

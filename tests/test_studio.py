@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 import sys
 import threading
 import time
@@ -216,6 +217,11 @@ def test_technical_name_is_short_and_carries_the_trigram() -> None:
     assert server.scaffold.technical_name("Application de gestion des frais", "ael") == "ael_gestion_frais"
     assert server.scaffold.technical_name("Expense management application", "ael") == "ael_expense_management"
     assert server.scaffold.technical_name("The tool for the expenses of the team") == "expenses_team"
+    arabic = server.scaffold.technical_name("حجز قاعات الاجتماعات", "ael")
+    assert re.fullmatch(r"ael_app_[0-9a-f]{6}", arabic) and arabic == server.scaffold.technical_name("حجز قاعات الاجتماعات", "AEL")
+    assert re.fullmatch(r"app_[0-9a-f]{6}", server.scaffold.technical_name("预订会议室"))
+    with pytest.raises(ValueError):
+        server.scaffold.technical_name("!!! ---")
     assert server.scaffold.technical_name("AEL gestion des frais", "AEL") == "ael_gestion_frais"  # no duplicate
     assert server.scaffold.technical_name("Suivi d'interventions Synaltic - MVP") == "suivi_interventions_synaltic_mvp"
     assert server.scaffold.technical_name("2026 budget") == "app_2026_budget"

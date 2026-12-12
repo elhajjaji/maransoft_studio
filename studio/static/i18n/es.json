@@ -776,5 +776,15 @@
 "Online at {0}: {1}/{2} checks passed": "En línea en {0}: {1}/{2} controles superados",
 "Incomplete deployment": "Despliegue incompleto",
 "Requires installing the dependencies": "Requiere instalar las dependencias",
-"No check run": "Ningún control ejecutado"
+"No check run": "Ningún control ejecutado",
+"Blank plan to fill in": "Plan en blanco para completar",
+"Resource booking": "Reserva de recursos",
+"Request tracking with approval": "Seguimiento de solicitudes con aprobación",
+"Equipment inventory and loans": "Inventario y préstamo de equipos",
+"pytest tests ≥ 80 %, ruff, mypy strict": "Pruebas pytest ≥ 80 %, ruff, mypy estricto",
+"{0} files created": "{0} archivos creados",
+".venv environment ready": "Entorno .venv listo",
+"{0}/{1} checks passed": "{0}/{1} controles superados",
+"Repository initialised ({0})": "Repositorio inicializado ({0})",
+"Online at {0}: {1}/{2} checks passed; image {3}": "En línea en {0}: {1}/{2} controles superados; imagen {3}"
 }

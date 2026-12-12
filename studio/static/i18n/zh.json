@@ -771,5 +771,15 @@
 "Online at {0}: {1}/{2} checks passed": "已在 {0} 上线：通过 {1}/{2} 项检查",
 "Incomplete deployment": "部署未完成",
 "Requires installing the dependencies": "需要安装依赖",
-"No check run": "未运行任何检查"
+"No check run": "未运行任何检查",
+"Blank plan to fill in": "待填写的空白方案",
+"Resource booking": "资源预订",
+"Request tracking with approval": "带审批的请求跟踪",
+"Equipment inventory and loans": "设备清单与借用",
+"pytest tests ≥ 80 %, ruff, mypy strict": "pytest 测试覆盖率 ≥ 80%、ruff、严格模式 mypy",
+"{0} files created": "已创建 {0} 个文件",
+".venv environment ready": ".venv 环境已就绪",
+"{0}/{1} checks passed": "通过 {0}/{1} 项检查",
+"Repository initialised ({0})": "仓库已初始化（{0}）",
+"Online at {0}: {1}/{2} checks passed; image {3}": "已在 {0} 上线：通过 {1}/{2} 项检查；镜像 {3}"
 }

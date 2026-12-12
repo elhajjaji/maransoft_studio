@@ -776,5 +776,15 @@
 "Online at {0}: {1}/{2} checks passed": "{0} पर ऑनलाइन: {1}/{2} जाँच सफल",
 "Incomplete deployment": "अधूरा डिप्लॉयमेंट",
 "Requires installing the dependencies": "डिपेंडेंसी इंस्टॉल करना आवश्यक है",
-"No check run": "कोई जाँच नहीं चलाई गई"
+"No check run": "कोई जाँच नहीं चलाई गई",
+"Blank plan to fill in": "भरने के लिए खाली योजना",
+"Resource booking": "संसाधन बुकिंग",
+"Request tracking with approval": "स्वीकृति के साथ अनुरोध ट्रैकिंग",
+"Equipment inventory and loans": "उपकरण सूची और उधार",
+"pytest tests ≥ 80 %, ruff, mypy strict": "pytest टेस्ट ≥ 80 %, ruff, सख़्त mypy",
+"{0} files created": "{0} फ़ाइलें बनाई गईं",
+".venv environment ready": ".venv वातावरण तैयार",
+"{0}/{1} checks passed": "{0}/{1} जाँच सफल",
+"Repository initialised ({0})": "रिपॉज़िटरी तैयार ({0})",
+"Online at {0}: {1}/{2} checks passed; image {3}": "{0} पर ऑनलाइन: {1}/{2} जाँच सफल; इमेज {3}"
 }

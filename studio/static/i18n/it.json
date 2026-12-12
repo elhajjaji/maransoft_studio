@@ -776,5 +776,15 @@
 "Online at {0}: {1}/{2} checks passed": "Online su {0}: {1}/{2} controlli superati",
 "Incomplete deployment": "Distribuzione incompleta",
 "Requires installing the dependencies": "Richiede l'installazione delle dipendenze",
-"No check run": "Nessun controllo eseguito"
+"No check run": "Nessun controllo eseguito",
+"Blank plan to fill in": "Schema vuoto da completare",
+"Resource booking": "Prenotazione di risorse",
+"Request tracking with approval": "Gestione delle richieste con approvazione",
+"Equipment inventory and loans": "Inventario e prestito di attrezzature",
+"pytest tests ≥ 80 %, ruff, mypy strict": "Test pytest ≥ 80 %, ruff, mypy strict",
+"{0} files created": "{0} file creati",
+".venv environment ready": "Ambiente .venv pronto",
+"{0}/{1} checks passed": "{0}/{1} controlli superati",
+"Repository initialised ({0})": "Repository inizializzato ({0})",
+"Online at {0}: {1}/{2} checks passed; image {3}": "Online su {0}: {1}/{2} controlli superati; immagine {3}"
 }

@@ -368,7 +368,7 @@ def add_user(login: str, email: str, name: str, admin: bool) -> int:
 
 # Earlier names of the product, newest first: Compose project, volumes, network, OAuth secret, application label.
 # Written in pieces so that a global rename does not catch them.
-OLD_NAMES = ("un" + "fab" + "ric", "fab" + "ric")
+OLD_NAMES = ("maran" + "soft", "un" + "fab" + "ric", "fab" + "ric")
 OLD_PROJECTS = tuple(f"{name}-studio" for name in OLD_NAMES)
 PROJECT = "utilsparc-studio"
 VOLUMES = ("caddy-data", "caddy-config", "studio-data", "forgejo-data", "forgejo-config")

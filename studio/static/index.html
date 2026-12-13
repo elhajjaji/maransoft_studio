@@ -567,7 +567,7 @@
 
       <section class="fs-page help" data-page="help" aria-labelledby="help-title" hidden>
         <div class="fs-hello">
-          <h1 id="help-title">Help: the demo in 2 minutes 37</h1>
+          <h1 id="help-title">Help: the demo in 3 minutes 59</h1>
           <p class="muted">From the description to the application built, deployed, then enriched step by step. For the details of each screen and the architecture: <a href="#/guide">user guide</a>.</p>
         </div>
         <div class="help-grid">
@@ -577,19 +577,18 @@
               Your browser cannot play MP4 video: use Edge, Chrome or Firefox.
             </video>
             <p class="demo-lang"><label for="demo-lang">Voice and subtitles</label> <select id="demo-lang"></select></p>
-            <figcaption id="demo-cap" class="muted">The goal of UtilsParc Studio, three applications built by the agents (sped up) and its architecture. The voice and the subtitles follow the language of the interface; you can change them under the video. The data is fictitious.</figcaption>
+            <figcaption id="demo-cap" class="muted">Three applications described in a Markdown brief and built by the agents (extracts of the run), with their code and a tour of each result. The voice and the subtitles follow the language of the interface; you can change them under the video. The data is fictitious.</figcaption>
           </figure>
           <nav class="fs-card chapters" aria-label="Demo chapters">
             <h2 class="h3">Chapters</h2>
             <ol id="chapters">
-              <li><button type="button" data-t="0.0"><span class="t">0:00</span> The goal</button></li>
-              <li><button type="button" data-t="18.21"><span class="t">0:18</span> Describe, then create</button></li>
-              <li><button type="button" data-t="36.18"><span class="t">0:36</span> The agents at work (sped up)</button></li>
-              <li><button type="button" data-t="56.91"><span class="t">0:56</span> Use case: contractor hours</button></li>
-              <li><button type="button" data-t="74.8"><span class="t">1:14</span> Use case: quick notes</button></li>
-              <li><button type="button" data-t="89.98"><span class="t">1:29</span> Use case: homework help</button></li>
-              <li><button type="button" data-t="108.38"><span class="t">1:48</span> Architecture</button></li>
-              <li><button type="button" data-t="140.48"><span class="t">2:20</span> Nine languages, open source</button></li>
+              <li><button type="button" data-t="0.00"><span class="t">0:00</span> Meet UtilsParc Studio</button></li>
+              <li><button type="button" data-t="16.50"><span class="t">0:16</span> Nine interface languages</button></li>
+              <li><button type="button" data-t="33.80"><span class="t">0:33</span> Example 1: contractor time tracker</button></li>
+              <li><button type="button" data-t="96.20"><span class="t">1:36</span> Example 2: task calendar</button></li>
+              <li><button type="button" data-t="157.91"><span class="t">2:37</span> Example 3: maths games for children</button></li>
+              <li><button type="button" data-t="205.53"><span class="t">3:25</span> Space and usage, export</button></li>
+              <li><button type="button" data-t="224.07"><span class="t">3:44</span> Open source, Apache 2.0</button></li>
             </ol>
           </nav>
         </div>
@@ -601,14 +600,13 @@
         </div>
         <details class="fs-card transcript">
           <summary>Full transcript</summary>
-            <p><button type="button" class="link" data-t="0.0">0:00</button> UtilsParc Studio has one goal: to turn an idea, written in plain words, into a real business application. Tested, packaged with Docker, and yours to keep, without a development project.</p>
-            <p><button type="button" class="link" data-t="18.21">0:18</button> You describe the app: who uses it, what it must do, and its rules. Then you pick a colour, tick Build the application, and click Create.</p>
-            <p><button type="button" class="link" data-t="36.18">0:36</button> Claude Code agents take over: they write the code and the tests; the Studio checks the quality and deploys the app. Here, three applications are built at the same time, sped up about eighty times.</p>
-            <p><button type="button" class="link" data-t="56.91">0:56</button> First use case: tracking the time of contractors. Weekly timesheets, approval by the manager, the budget used per project, and a CSV export ready for invoicing.</p>
-            <p><button type="button" class="link" data-t="74.8">1:14</button> Second use case: taking notes. Markdown with a live preview, notebooks and tags, pinned notes, and instant search.</p>
-            <p><button type="button" class="link" data-t="89.98">1:29</button> Third use case: homework help. Pupils follow their homework and ask for help; tutors answer with hints, and flashcards turn into a quiz with a score.</p>
-            <p><button type="button" class="link" data-t="108.38">1:48</button> Under the hood, the Studio is a lightweight Python server. It drives Claude Code with the app-harness plugin: specialised agents, skills and hooks. Each application is a FastAPI project with its own SQLite or PostgreSQL database, its tests and its Docker Compose file. The Studio runs on a workstation, or on a server from its Docker image.</p>
-            <p><button type="button" class="link" data-t="140.48">2:20</button> The interface speaks nine languages, and UtilsParc Studio is open source, under the Apache license. Describe your next application: the agents will build it.</p>
+            <p><button type="button" class="link" data-t="0.00">0:00</button> Meet UtilsParc Studio. You describe an application in your own words; agents write it, build it and test it, and the Studio deploys it.</p>
+            <p><button type="button" class="link" data-t="16.50">0:16</button> The interface speaks nine languages: English, French, Arabic from right to left, Spanish, Italian, Portuguese, Russian, Hindi and Chinese.</p>
+            <p><button type="button" class="link" data-t="33.80">0:33</button> Example one: tracking the time of external contractors. We write our request in a Markdown brief: who uses the application, what it must do, and its rules. We click Create. The agents work step by step: analysis, development, quality checks, then the Docker build. Here is an extract of the run. Everything they wrote stays visible in the Studio, read-only: the files, an extract of the code, and the history. And here is the generated application, in a quick tour: contractors enter their hours, the project manager validates them, and the dashboard shows hours and cost.</p>
+            <p><button type="button" class="link" data-t="96.20">1:36</button> Example two: managing tasks in a calendar, with done, abandoned and postponed statuses. Again, a short Markdown brief says who uses it, what it does and its rules. Same flow: the agents analyse, develop, check the quality and build the Docker image. Here is an extract. The code is there to read: the files, an extract of the calendar logic, and the history. The generated calendar shows each task on its day, coloured by status; one click marks it done, abandons it or postpones it, and the dashboard shows the completion rate.</p>
+            <p><button type="button" class="link" data-t="157.91">2:37</button> Example three: maths games for children. The brief explains who plays, which games there are, and the rule that a mistake is never punished. And again the same steps, until the application is running. Here is an extract. Here too the code is visible: the files, an extract of the question generator, and the history. The children's games have big colourful buttons, stars and medals, and parents follow each child's progress in their own dashboard.</p>
+            <p><button type="button" class="link" data-t="205.53">3:25</button> Space and usage shows the disk space and the activity of each application. The export produces the image and the scripts to deploy it elsewhere, with Docker or Kubernetes.</p>
+            <p><button type="button" class="link" data-t="224.07">3:44</button> UtilsParc Studio is open source, under the Apache 2.0 licence. Describe your next application: the agents will build it.</p>
         </details>
       </section>
     </div>

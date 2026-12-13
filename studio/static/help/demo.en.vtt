@@ -1,113 +1,177 @@
 WEBVTT
 
 1
-00:00:00.700 --> 00:00:07.231
-UtilsParc Studio has one goal: to turn an
-idea, written in plain words, into a real
+00:00:00.700 --> 00:00:03.254
+Meet UtilsParc Studio.
 
 2
-00:00:07.231 --> 00:00:09.134
-business application.
+00:00:03.454 --> 00:00:08.691
+You describe an application in your own
+words; agents write it, build it and test
 
 3
-00:00:09.334 --> 00:00:15.272
-Tested, packaged with Docker, and yours
-to keep, without a development project.
+00:00:08.691 --> 00:00:10.880
+it, and the Studio deploys it.
 
 4
-00:00:18.910 --> 00:00:24.176
-You describe the app: who uses it,
-what it must do, and its rules.
+00:00:17.200 --> 00:00:23.647
+The interface speaks nine languages:
+English, French, Arabic from right to left,
 
 5
-00:00:24.376 --> 00:00:28.634
-Then you pick a colour, tick Build
-the application, and click Create.
+00:00:23.647 --> 00:00:28.490
+Spanish, Italian, Portuguese,
+Russian, Hindi and Chinese.
 
 6
-00:00:36.880 --> 00:00:42.163
-Claude Code agents take over: they write
-the code and the tests; the Studio checks
+00:00:35.750 --> 00:00:40.128
+Example one: tracking the
+time of external contractors.
 
 7
-00:00:42.163 --> 00:00:44.474
-the quality and deploys the app.
+00:00:40.328 --> 00:00:46.870
+We write our request in a Markdown brief:
+who uses the application, what it must do,
 
 8
-00:00:44.674 --> 00:00:50.324
-Here, three applications are built at the
-same time, sped up about eighty times.
+00:00:46.870 --> 00:00:48.210
+and its rules.
 
 9
-00:00:57.610 --> 00:01:01.508
-First use case: tracking
-the time of contractors.
+00:00:53.070 --> 00:00:58.217
+We click Create. The agents work step
+by step: analysis, development, quality
 
 10
-00:01:01.708 --> 00:01:08.081
-Weekly timesheets, approval by the manager,
-the budget used per project, and a CSV
+00:00:58.217 --> 00:01:00.472
+checks, then the Docker build.
 
 11
-00:01:08.081 --> 00:01:10.430
-export ready for invoicing.
+00:01:00.672 --> 00:01:03.082
+Here is an extract of the run.
 
 12
-00:01:15.500 --> 00:01:18.390
-Second use case: taking notes.
+00:01:10.360 --> 00:01:16.247
+Everything they wrote stays visible in the
+Studio, read-only: the files, an extract
 
 13
-00:01:18.590 --> 00:01:25.080
-Markdown with a live preview, notebooks
-and tags, pinned notes, and instant search.
+00:01:16.247 --> 00:01:18.554
+of the code, and the history.
 
 14
-00:01:30.680 --> 00:01:33.258
-Third use case: homework help.
+00:01:21.640 --> 00:01:26.798
+And here is the generated application,
+in a quick tour: contractors enter their
 
 15
-00:01:33.458 --> 00:01:38.369
-Pupils follow their homework and ask
-for help; tutors answer with hints, and
+00:01:26.798 --> 00:01:32.402
+hours, the project manager validates them,
+and the dashboard shows hours and cost.
 
 16
-00:01:38.369 --> 00:01:41.268
-flashcards turn into a quiz with a score.
+00:01:38.150 --> 00:01:44.360
+Example two: managing tasks in a calendar,
+with done, abandoned and postponed
 
 17
-00:01:49.080 --> 00:01:54.538
-Under the hood, the Studio is a lightweight
-Python server. It drives Claude Code
+00:01:44.360 --> 00:01:45.336
+statuses.
 
 18
-00:01:54.538 --> 00:01:59.290
-with the app-harness plugin:
-specialised agents, skills and hooks.
+00:01:45.536 --> 00:01:51.282
+Again, a short Markdown brief says who
+uses it, what it does and its rules.
 
 19
-00:01:59.490 --> 00:02:05.730
-Each application is a FastAPI project with
-its own SQLite or PostgreSQL database,
+00:01:59.360 --> 00:02:05.192
+Same flow: the agents analyse, develop,
+check the quality and build the Docker
 
 20
-00:02:05.730 --> 00:02:08.908
-its tests and its Docker Compose file.
+00:02:05.192 --> 00:02:07.386
+image. Here is an extract.
 
 21
-00:02:09.108 --> 00:02:13.918
-The Studio runs on a workstation, or
-on a server from its Docker image.
+00:02:13.400 --> 00:02:19.066
+The code is there to read: the files, an
+extract of the calendar logic, and the
 
 22
-00:02:21.180 --> 00:02:27.603
-The interface speaks nine languages, and
-UtilsParc Studio is open source, under the
+00:02:19.066 --> 00:02:19.890
+history.
 
 23
-00:02:27.603 --> 00:02:29.014
-Apache license.
+00:02:23.760 --> 00:02:29.256
+The generated calendar shows each task
+on its day, coloured by status; one click
 
 24
-00:02:29.214 --> 00:02:33.112
+00:02:29.256 --> 00:02:34.889
+marks it done, abandons it or postpones
+it, and the dashboard shows the completion
+
+25
+00:02:34.889 --> 00:02:35.482
+rate.
+
+26
+00:02:39.860 --> 00:02:43.494
+Example three: maths games for children.
+
+27
+00:02:43.694 --> 00:02:49.142
+The brief explains who plays, which games
+there are, and the rule that a mistake is
+
+28
+00:02:49.142 --> 00:02:50.376
+never punished.
+
+29
+00:02:54.680 --> 00:03:00.522
+And again the same steps, until the
+application is running. Here is an extract.
+
+30
+00:03:04.200 --> 00:03:10.104
+Here too the code is visible: the files,
+an extract of the question generator, and
+
+31
+00:03:10.104 --> 00:03:11.218
+the history.
+
+32
+00:03:14.230 --> 00:03:18.924
+The children's games have big colourful
+buttons, stars and medals, and parents
+
+33
+00:03:18.924 --> 00:03:22.304
+follow each child's progress
+in their own dashboard.
+
+34
+00:03:26.230 --> 00:03:31.688
+Space and usage shows the disk space
+and the activity of each application.
+
+35
+00:03:31.888 --> 00:03:37.257
+The export produces the image and the scripts
+to deploy it elsewhere, with Docker or
+
+36
+00:03:37.257 --> 00:03:38.210
+Kubernetes.
+
+37
+00:03:44.770 --> 00:03:51.116
+UtilsParc Studio is open source,
+under the Apache 2.0 licence.
+
+38
+00:03:51.316 --> 00:03:55.214
 Describe your next application:
 the agents will build it.

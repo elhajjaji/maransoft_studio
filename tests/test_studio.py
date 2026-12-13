@@ -101,11 +101,11 @@ def test_help_section_embeds_demo_video(studio: tuple[Client, Path, server.Studi
     _, page, headers = client.request("GET", "/", token=None)
     assert 'href="#/help"' in page  # "Help and demo" page of the sidebar
     assert 'src="/static/help/demo.mp4"' in page
-    assert page.count('data-t="') >= 2 * 8  # chapters + transcript (8 scenes)
+    assert page.count('data-t="') >= 2 * 7  # chapters + transcript (7 parts)
     assert 'id="demo-lang"' in page  # voice and subtitles selector
     help_section = page.split('id="help-title"')[1].split("</section>")[0]
-    for chapter in ("The goal", "Use case: contractor hours", "Use case: quick notes", "Use case: homework help", "Architecture"):
-        assert chapter in help_section  # goal, three use cases, architecture
+    for chapter in ("Meet UtilsParc Studio", "Example 1: contractor time tracker", "Example 2: task calendar", "Example 3: maths games for children", "Open source, Apache 2.0"):
+        assert chapter in help_section  # introduction, the three examples, outro
     assert "media-src 'self'" in headers["Content-Security-Policy"]
     poster = _raw(client, "/static/help/demo-poster.jpg")
     assert poster.status == 200

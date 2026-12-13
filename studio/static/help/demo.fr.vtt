@@ -1,136 +1,186 @@
 WEBVTT
 
 1
-00:00:00.700 --> 00:00:06.244
-UtilsParc Studio a un objectif : transformer
-une idée, écrite avec des mots simples,
+00:00:00.700 --> 00:00:03.518
+Voici UtilsParc Studio.
 
 2
-00:00:06.244 --> 00:00:08.606
-en une vraie application métier.
+00:00:03.718 --> 00:00:08.237
+Vous décrivez une application avec vos
+propres mots ; des agents l'écrivent, la
 
 3
-00:00:08.806 --> 00:00:13.557
-Testée, empaquetée avec Docker, et
-elle vous appartient, sans projet de
+00:00:08.237 --> 00:00:11.576
+construisent et la testent,
+puis le Studio la déploie.
 
 4
-00:00:13.557 --> 00:00:14.744
-développement.
+00:00:17.200 --> 00:00:22.800
+L'interface parle neuf langues : anglais,
+français, arabe de droite à gauche,
 
 5
-00:00:18.910 --> 00:00:24.560
-Vous décrivez l'application : qui l'utilise,
-ce qu'elle doit faire, et ses règles.
+00:00:22.800 --> 00:00:26.978
+espagnol, italien, portugais,
+russe, hindi et chinois.
 
 6
-00:00:24.760 --> 00:00:29.936
-Puis vous choisissez une couleur, cochez
-Build the application, et cliquez sur
+00:00:35.750 --> 00:00:40.368
+Premier exemple : le suivi du
+temps des prestataires externes.
 
 7
-00:00:29.936 --> 00:00:30.650
-Create.
+00:00:40.568 --> 00:00:45.138
+On écrit sa demande dans un brief en
+Markdown : qui utilise l'application, ce
 
 8
-00:00:36.880 --> 00:00:41.526
-Les agents Claude Code prennent le relais
-: ils écrivent le code et les tests ; le
+00:00:45.138 --> 00:00:47.346
+qu'elle doit faire et ses règles.
 
 9
-00:00:41.526 --> 00:00:44.666
-Studio vérifie la qualité
-et déploie l'application.
+00:00:53.070 --> 00:00:57.852
+On clique sur Créer. Les agents
+travaillent étape par étape : analyse,
 
 10
-00:00:44.866 --> 00:00:49.834
-Ici, trois applications sont construites
-en même temps, en accéléré, environ
+00:00:57.852 --> 00:01:03.088
+développement, contrôles de qualité,
+puis construction de l'image Docker.
 
 11
-00:00:49.834 --> 00:00:51.980
-quatre-vingts fois plus vite.
+00:01:03.288 --> 00:01:06.322
+Voici un extrait du déroulement.
 
 12
-00:00:57.610 --> 00:01:01.508
-Premier cas : le suivi du
-temps des prestataires.
+00:01:10.360 --> 00:01:15.086
+Tout ce qu'ils ont écrit reste visible
+dans le Studio, en lecture seule : les
 
 13
-00:01:01.708 --> 00:01:07.102
-Feuilles de temps hebdomadaires, validation
-par le responsable, budget consommé par
+00:01:15.086 --> 00:01:18.098
+fichiers, un extrait du
+code et l'historique.
 
 14
-00:01:07.102 --> 00:01:10.406
-projet, et export CSV
-prêt pour la facturation.
+00:01:21.640 --> 00:01:26.433
+Et voici l'application générée, en survol
+rapide : les prestataires saisissent leurs
 
 15
-00:01:15.500 --> 00:01:18.774
-Deuxième cas : la prise de notes.
+00:01:26.433 --> 00:01:31.418
+heures, le chef de projet les valide, et
+le tableau de bord montre heures et coûts.
 
 16
-00:01:18.974 --> 00:01:23.748
-Du Markdown avec aperçu en direct, des
-carnets et des étiquettes, des notes
+00:01:38.150 --> 00:01:43.422
+Deuxième exemple : gérer ses tâches dans
+un calendrier, avec les statuts fait,
 
 17
-00:01:23.748 --> 00:01:26.544
-épinglées, et une recherche instantanée.
+00:01:43.422 --> 00:01:45.024
+abandonné et décalé.
 
 18
-00:01:30.680 --> 00:01:33.882
-Troisième cas : l'aide aux devoirs.
+00:01:45.224 --> 00:01:50.361
+Là encore, un court brief en Markdown
+dit qui l'utilise, ce qu'elle fait et ses
 
 19
-00:01:34.082 --> 00:01:38.439
-Les élèves suivent leurs devoirs et demandent
-de l'aide ; les tuteurs répondent par
+00:01:50.361 --> 00:01:51.066
+règles.
 
 20
-00:01:38.439 --> 00:01:42.468
-des indices, et les cartes de révision
-deviennent un quiz avec un score.
+00:01:59.360 --> 00:02:04.840
+Même déroulement : les agents analysent,
+développent, contrôlent la qualité et
 
 21
-00:01:49.080 --> 00:01:54.755
-Sous le capot, le Studio est un serveur
-Python léger. Il pilote Claude Code avec le
+00:02:04.840 --> 00:02:08.322
+construisent l'image
+Docker. Voici un extrait.
 
 22
-00:01:54.755 --> 00:01:59.722
-plugin app-harness : des agents
-spécialisés, des skills et des hooks.
+00:02:13.400 --> 00:02:18.521
+Le code est là pour être lu : les fichiers,
+un extrait de la logique du calendrier
 
 23
-00:01:59.922 --> 00:02:05.374
-Chaque application est un projet FastAPI
-avec sa propre base SQLite ou PostgreSQL,
+00:02:18.521 --> 00:02:19.770
+et l'historique.
 
 24
-00:02:05.374 --> 00:02:08.284
-ses tests et son fichier Docker Compose.
+00:02:23.760 --> 00:02:28.620
+Le calendrier généré affiche chaque tâche
+à sa date, colorée selon son statut ; un
 
 25
-00:02:08.484 --> 00:02:13.918
-Le Studio tourne sur un poste de travail,
-ou sur un serveur à partir de son image
+00:02:28.620 --> 00:02:33.599
+clic la marque faite, l'abandonne ou la
+décale, et le tableau de bord montre le taux
 
 26
-00:02:13.918 --> 00:02:14.638
-Docker.
+00:02:33.599 --> 00:02:34.738
+de réalisation.
 
 27
-00:02:21.180 --> 00:02:26.769
-L'interface parle neuf langues, et UtilsParc
-Studio est open source, sous licence
+00:02:39.860 --> 00:02:43.830
+Troisième exemple : des jeux
+de maths pour les enfants.
 
 28
-00:02:26.769 --> 00:02:27.502
-Apache.
+00:02:44.030 --> 00:02:49.021
+Le brief explique qui joue, quels jeux il
+y a, et la règle selon laquelle une erreur
 
 29
-00:02:27.702 --> 00:02:32.248
+00:02:49.021 --> 00:02:50.400
+n'est jamais punie.
+
+30
+00:02:54.680 --> 00:03:01.362
+Et toujours les mêmes étapes, jusqu'à ce
+que l'application tourne. Voici un extrait.
+
+31
+00:03:04.200 --> 00:03:09.572
+Ici aussi le code est visible : les fichiers,
+un extrait du générateur de questions
+
+32
+00:03:09.572 --> 00:03:10.858
+et l'historique.
+
+33
+00:03:14.230 --> 00:03:18.517
+Les jeux des enfants ont de gros boutons
+colorés, des étoiles et des médailles, et
+
+34
+00:03:18.517 --> 00:03:22.688
+les parents suivent les progrès de
+chaque enfant dans leur tableau de bord.
+
+35
+00:03:26.230 --> 00:03:31.112
+Espace et usage montre la place disque
+et l'activité de chaque application.
+
+36
+00:03:31.312 --> 00:03:36.299
+L'export produit l'image et les scripts
+pour la déployer ailleurs, avec Docker ou
+
+37
+00:03:36.299 --> 00:03:37.226
+Kubernetes.
+
+38
+00:03:44.770 --> 00:03:49.844
+UtilsParc Studio est open
+source, sous licence Apache 2.0.
+
+39
+00:03:50.044 --> 00:03:54.590
 Décrivez votre prochaine application
 : les agents la construiront.

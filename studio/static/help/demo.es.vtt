@@ -1,126 +1,184 @@
 WEBVTT
 
 1
-00:00:00.700 --> 00:00:05.940
-UtilsParc Studio tiene un objetivo:
-convertir una idea, escrita con palabras
+00:00:00.700 --> 00:00:04.022
+Le presentamos UtilsParc Studio.
 
 2
-00:00:05.940 --> 00:00:09.638
-sencillas, en una verdadera
-aplicación de negocio.
+00:00:04.222 --> 00:00:09.774
+Usted describe una aplicación con sus propias
+palabras; unos agentes la escriben, la
 
 3
-00:00:09.838 --> 00:00:15.488
-Probada, empaquetada con Docker y
-suya, sin un proyecto de desarrollo.
+00:00:09.774 --> 00:00:13.328
+construyen y la prueban,
+y el Studio la despliega.
 
 4
-00:00:18.910 --> 00:00:24.536
-Usted describe la aplicación: quién
-la usa, qué debe hacer y sus reglas.
+00:00:17.200 --> 00:00:23.461
+La interfaz habla nueve idiomas: inglés,
+francés, árabe de derecha a izquierda,
 
 5
-00:00:24.736 --> 00:00:29.954
-Luego elige un color, marca Build the
-application y hace clic en Create.
+00:00:23.461 --> 00:00:27.674
+español, italiano, portugués,
+ruso, hindi y chino.
 
 6
-00:00:36.880 --> 00:00:42.110
-Los agentes de Claude Code toman el relevo:
-escriben el código y las pruebas; el
+00:00:35.750 --> 00:00:40.824
+Primer ejemplo: el seguimiento del
+tiempo de los proveedores externos.
 
 7
-00:00:42.110 --> 00:00:45.890
-Studio comprueba la calidad
-y despliega la aplicación.
+00:00:41.024 --> 00:00:46.512
+Escribimos la petición en un resumen en
+Markdown: quién usa la aplicación, qué debe
 
 8
-00:00:46.090 --> 00:00:51.812
-Aquí se construyen tres aplicaciones a
-la vez, aceleradas unas ochenta veces.
+00:00:46.512 --> 00:00:48.018
+hacer y sus reglas.
 
 9
-00:00:57.610 --> 00:01:02.588
-Primer caso: el control del tiempo
-de los proveedores externos.
+00:00:53.070 --> 00:00:59.467
+Pulsamos Crear. Los agentes trabajan paso
+a paso: análisis, desarrollo, controles de
 
 10
-00:01:02.788 --> 00:01:08.170
-Hojas de horas semanales, aprobación del
-responsable, presupuesto consumido por
+00:00:59.467 --> 00:01:02.992
+calidad y construcción
+de la imagen Docker.
 
 11
-00:01:08.170 --> 00:01:11.894
-proyecto y una exportación
-CSV lista para facturar.
+00:01:03.192 --> 00:01:06.490
+Aquí tienes un extracto del proceso.
 
 12
-00:01:15.500 --> 00:01:18.942
-Segundo caso: la toma de notas.
+00:01:10.360 --> 00:01:15.706
+Todo lo que escribieron queda visible en
+el Studio, en solo lectura: los archivos,
 
 13
-00:01:19.142 --> 00:01:24.426
-Markdown con vista previa en directo,
-cuadernos y etiquetas, notas fijadas y
+00:01:15.706 --> 00:01:18.434
+un extracto del código y el historial.
 
 14
-00:01:24.426 --> 00:01:26.136
-búsqueda instantánea.
+00:01:21.640 --> 00:01:27.083
+Y aquí está la aplicación generada, en un
+vistazo rápido: los proveedores introducen
 
 15
-00:01:30.680 --> 00:01:34.410
-Tercer caso: la ayuda con los deberes.
+00:01:27.083 --> 00:01:32.258
+sus horas, el jefe de proyecto las
+valida y el panel muestra horas y costes.
 
 16
-00:01:34.610 --> 00:01:39.713
-Los alumnos siguen sus deberes y piden
-ayuda; los tutores responden con pistas, y
+00:01:38.150 --> 00:01:43.700
+Segundo ejemplo: gestionar tareas en
+un calendario, con los estados hecha,
 
 17
-00:01:39.713 --> 00:01:44.436
-las tarjetas de repaso se convierten
-en un cuestionario con puntuación.
+00:01:43.700 --> 00:01:45.600
+abandonada y aplazada.
 
 18
-00:01:49.080 --> 00:01:55.321
-Por dentro, el Studio es un servidor Python
-ligero. Dirige Claude Code con el plugin
+00:01:45.800 --> 00:01:51.714
+De nuevo, un breve resumen en Markdown
+dice quién la usa, qué hace y sus reglas.
 
 19
-00:01:55.321 --> 00:01:59.434
-app-harness: agentes
-especializados, skills y hooks.
+00:01:59.360 --> 00:02:05.671
+Mismo proceso: los agentes analizan,
+desarrollan, controlan la calidad y construyen
 
 20
-00:01:59.634 --> 00:02:04.864
-Cada aplicación es un proyecto FastAPI
-con su propia base de datos SQLite o
+00:02:05.671 --> 00:02:09.114
+la imagen Docker. Aquí tienes un extracto.
 
 21
-00:02:04.864 --> 00:02:08.740
-PostgreSQL, sus pruebas y
-su archivo Docker Compose.
+00:02:13.400 --> 00:02:18.248
+El código está ahí para leerlo: los
+archivos, un extracto de la lógica del
 
 22
-00:02:08.940 --> 00:02:14.358
-El Studio funciona en un puesto de trabajo
-o en un servidor, a partir de su imagen
+00:02:18.248 --> 00:02:20.202
+calendario y el historial.
 
 23
-00:02:14.358 --> 00:02:15.070
-Docker.
+00:02:23.760 --> 00:02:29.058
+El calendario generado muestra cada tarea
+en su fecha, con un color según su estado;
 
 24
-00:02:21.180 --> 00:02:26.684
-La interfaz habla nueve idiomas, y
-UtilsParc Studio es de código abierto, con
+00:02:29.058 --> 00:02:34.292
+un clic la marca como hecha, la abandona
+o la aplaza, y el panel muestra la tasa de
 
 25
-00:02:26.684 --> 00:02:28.078
-licencia Apache.
+00:02:34.292 --> 00:02:35.362
+cumplimiento.
 
 26
-00:02:28.278 --> 00:02:33.064
+00:02:39.860 --> 00:02:44.166
+Tercer ejemplo: juegos de
+matemáticas para niños.
+
+27
+00:02:44.366 --> 00:02:49.701
+El resumen explica quién juega, qué juegos
+hay y la regla de que un error nunca se
+
+28
+00:02:49.701 --> 00:02:50.472
+castiga.
+
+29
+00:02:54.680 --> 00:03:00.804
+Y otra vez los mismos pasos, hasta que
+la aplicación funciona. Aquí tienes un
+
+30
+00:03:00.804 --> 00:03:01.770
+extracto.
+
+31
+00:03:04.200 --> 00:03:09.291
+Aquí también el código es visible: los
+archivos, un extracto del generador de
+
+32
+00:03:09.291 --> 00:03:11.194
+preguntas y el historial.
+
+33
+00:03:14.230 --> 00:03:19.484
+Los juegos de los niños tienen botones
+grandes y coloridos, estrellas y medallas, y
+
+34
+00:03:19.484 --> 00:03:23.216
+los padres siguen el progreso
+de cada niño en su panel.
+
+35
+00:03:26.230 --> 00:03:31.448
+Espacio y uso muestra el espacio en
+disco y la actividad de cada aplicación.
+
+36
+00:03:31.648 --> 00:03:37.018
+La exportación genera la imagen y los
+scripts para desplegarla en otro lugar, con
+
+37
+00:03:37.018 --> 00:03:38.594
+Docker o Kubernetes.
+
+38
+00:03:44.770 --> 00:03:50.660
+UtilsParc Studio es de código
+abierto, con licencia Apache 2.0.
+
+39
+00:03:50.860 --> 00:03:55.646
 Describa su próxima aplicación:
 los agentes la construirán.

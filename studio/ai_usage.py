@@ -137,7 +137,7 @@ def probe(env: dict[str, str] | None = None) -> bool:
         _finish("Claude Code is not installed.")
         return False
     found = False
-    with tempfile.TemporaryDirectory(prefix="maransoft-usage-") as cwd:
+    with tempfile.TemporaryDirectory(prefix="utilsparc-usage-") as cwd:
         try:
             proc = subprocess.Popen(  # noqa: S603 - resolved executable, fixed arguments
                 probe_command(), cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,

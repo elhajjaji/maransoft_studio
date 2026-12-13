@@ -1,4 +1,4 @@
-# HTTP(S) entry point of MaranSoft Studio: global options only.
+# HTTP(S) entry point of UtilsParc Studio: global options only.
 # The sites (Studio, Forgejo, applications) are written by the Studio into /etc/caddy/sites/studio.caddy
 # from Settings > Publication, then Caddy is reloaded through its administration API (local to the container).
 {

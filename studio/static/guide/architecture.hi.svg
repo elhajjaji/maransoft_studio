@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="hi" viewBox="0 0 1280 840" width="1280" height="840" role="img" aria-labelledby="t d" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
-  <title id="t">MaranSoft Studio आर्किटेक्चर</title>
+  <title id="t">UtilsParc Studio आर्किटेक्चर</title>
   <desc id="d">लोग Studio के वेब इंटरफ़ेस का उपयोग करते हैं। Studio सर्वर एजेंटों (Claude), हार्नेस (टेम्पलेट, गुणवत्ता जाँच, Docker) और अपने डेटा को चलाता है। यह ऐप्लिकेशन बनाता है और उन्हें Docker से, और वैकल्पिक रूप से Git, इमेज रजिस्ट्री और Kubernetes से डिप्लॉय करता है। हर ऐप्लिकेशन को कहीं और डिप्लॉय करने के लिए एक्सपोर्ट (इमेज और स्क्रिप्ट) किया जा सकता है।</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -30,7 +30,7 @@
   </defs>
 
   <rect class="bg" width="1280" height="840"/>
-  <text class="h1" x="40" y="48">MaranSoft Studio आर्किटेक्चर</text>
+  <text class="h1" x="40" y="48">UtilsParc Studio आर्किटेक्चर</text>
   <text class="sub" x="40" y="72">ऐप्लिकेशन का वर्णन करें, एजेंट उसे बनाएँ, जाँचें, डिप्लॉय करें, फिर उसे कहीं और डिप्लॉय करने के लिए एक्सपोर्ट करें।</text>
 
   <!-- People -->
@@ -57,15 +57,15 @@
   <rect class="opt" x="56" y="446" width="50" height="26" rx="6"/>
   <text class="x" x="116" y="464">वैकल्पिक</text>
   <rect class="studio" x="56" y="488" width="50" height="26" rx="6"/>
-  <text class="x" x="116" y="506">MaranSoft Studio</text>
+  <text class="x" x="116" y="506">UtilsParc Studio</text>
   <rect class="accent" x="56" y="522" width="50" height="16" rx="5"/>
   <text class="x" x="116" y="534">डिलीवरेबल</text>
   <rect class="forge" x="56" y="544" width="50" height="12" rx="4"/>
   <text class="x" x="116" y="554">एम्बेडेड Forgejo</text>
 
-  <!-- MaranSoft Studio -->
+  <!-- UtilsParc Studio -->
   <rect class="studio" x="300" y="95" width="610" height="465" rx="16"/>
-  <text class="tl" x="320" y="124">MaranSoft Studio</text>
+  <text class="tl" x="320" y="124">UtilsParc Studio</text>
 
   <rect class="soft" x="320" y="136" width="570" height="76" rx="10"/>
   <text class="t" x="336" y="160">वेब इंटरफ़ेस (ब्राउज़र)</text>

@@ -1,7 +1,7 @@
 # {{project_name}}
 
 Python web application (FastAPI) managed with [uv](https://docs.astral.sh/uv/) and delivered as a Docker image.
-Interactive interface in the MaranSoft design system: topic register, instant search and filters, creation and edit record, clickable lifecycle, log, Auto / Light / Dark theme and a choice of banner colour.
+Interactive interface in the UtilsParc design system: topic register, instant search and filters, creation and edit record, clickable lifecycle, log, Auto / Light / Dark theme and a choice of banner colour.
 
 ## Getting started
 

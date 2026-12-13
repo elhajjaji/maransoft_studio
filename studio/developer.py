@@ -1,4 +1,4 @@
-"""MaranSoft Studio's Developer agent: Claude Code builds the described application, in its folder.
+"""UtilsParc Studio's Developer agent: Claude Code builds the described application, in its folder.
 
 Claude Code runs non-interactively (`claude -p`, stream-json output) with only the app-harness plugin (agents,
 commands, quality hooks), without the user's settings or MCP servers. It writes the code; the Studio then runs
@@ -8,10 +8,10 @@ Variables (optional):
 
 | Variable                  | Default | Role                                                             |
 |---------------------------|---------|------------------------------------------------------------------|
-| MARANSOFT_AGENT_MODEL        | —       | Claude Code model (otherwise the default one)                    |
-| MARANSOFT_AGENT_BUDGET_USD   | 8       | the agent's maximum spend for one creation (all rounds)          |
-| MARANSOFT_AGENT_TIMEOUT_MIN  | 45      | maximum duration of a round                                      |
-| MARANSOFT_AGENT_ROUNDS       | 3       | maximum rounds: build, then fixes                                |
+| UTILSPARC_AGENT_MODEL        | —       | Claude Code model (otherwise the default one)                    |
+| UTILSPARC_AGENT_BUDGET_USD   | 8       | the agent's maximum spend for one creation (all rounds)          |
+| UTILSPARC_AGENT_TIMEOUT_MIN  | 45      | maximum duration of a round                                      |
+| UTILSPARC_AGENT_ROUNDS       | 3       | maximum rounds: build, then fixes                                |
 | ANTHROPIC_API_KEY_FILE    | —       | API key file (server: Docker secret, never logged)               |
 """
 
@@ -47,7 +47,7 @@ ALLOWED_TOOLS = (
 HEARTBEAT = 45  # seconds of agent silence before a sign of life in the log
 DENIED_TOOLS = "Bash(docker *),Bash(git push*),Bash(curl *),Bash(wget *),WebFetch,WebSearch"
 
-BUILD_PROMPT = """You are MaranSoft Studio's Developer agent. Build the application "{name}" described by its team, in
+BUILD_PROMPT = """You are UtilsParc Studio's Developer agent. Build the application "{name}" described by its team, in
 the current folder (a Python/FastAPI project already generated from the Studio's template).
 Write everything the users will read (interface, error messages, analysis and final summary) in the language the
 description is written in; write code, identifiers and code comments in English.
@@ -90,6 +90,8 @@ Everyone must be signed in to use the application (unless the description explic
 - the session created at sign-in is committed to the database BEFORE the response is sent (explicit commit in the
   sign-in service): with a dependency that commits after the response, the browser's next request (/api/auth/me)
   can arrive first and get 401 "Session expired"; a test signs in then immediately calls /api/auth/me, 20 times;
+- SQLite: open the connection with `check_same_thread=False` (the server handles requests in several threads);
+  in the browser code, never pass null/undefined children to `replaceChildren`/`append` (filter them out first);
 - hashed passwords (hashlib.scrypt or salted pbkdf2, never in clear text nor in the logs); cookie session
   HttpOnly, SameSite=Strict, limited duration; a "Sign out" button; the signed-in person's name visible;
 - tests: access refused without a session, successful and failed sign-in, administrator rights.
@@ -123,7 +125,7 @@ commands are refused by Claude Code.
 Finish with a 5 to 10 line summary: what is built, the storage chosen and why, the known limits.
 """
 
-FIX_PROMPT = """The quality checks run by MaranSoft Studio fail. Fix the code (or the tests if they are wrong)
+FIX_PROMPT = """The quality checks run by UtilsParc Studio fail. Fix the code (or the tests if they are wrong)
 without weakening the tests, disabling ruff or mypy rules, or lowering the coverage threshold.
 
 {failures}
@@ -150,10 +152,10 @@ class Settings:
                 return default
 
         return cls(
-            model=env.get("MARANSOFT_AGENT_MODEL") or None,
-            budget=number("MARANSOFT_AGENT_BUDGET_USD", 8, 0.5),
-            timeout=int(number("MARANSOFT_AGENT_TIMEOUT_MIN", 45, 5) * 60),
-            rounds=int(number("MARANSOFT_AGENT_ROUNDS", 3, 1)),
+            model=env.get("UTILSPARC_AGENT_MODEL") or None,
+            budget=number("UTILSPARC_AGENT_BUDGET_USD", 8, 0.5),
+            timeout=int(number("UTILSPARC_AGENT_TIMEOUT_MIN", 45, 5) * 60),
+            rounds=int(number("UTILSPARC_AGENT_ROUNDS", 3, 1)),
         )
 
 
@@ -314,7 +316,7 @@ def describe(event: dict[str, Any], root: Path) -> list[str]:
 
 # Studio variables the agent does not need to know: Forgejo and Studio configuration, tokens, passwords.
 # Claude Code's own variables (ANTHROPIC_*, CLAUDE_*: key, gateway, OAuth token) are still passed on.
-PRIVATE_ENV = re.compile(r"^(?!ANTHROPIC_|CLAUDE_)(?:(?:FORGEJO_|MARANSOFT_|GITEA_).*|.*(?:TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_KEY|OAUTH).*)$", re.IGNORECASE)
+PRIVATE_ENV = re.compile(r"^(?!ANTHROPIC_|CLAUDE_)(?:(?:FORGEJO_|UTILSPARC_|GITEA_).*|.*(?:TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_KEY|OAUTH).*)$", re.IGNORECASE)
 
 
 def child_env(env: dict[str, str] | None = None) -> dict[str, str]:
@@ -347,7 +349,7 @@ DIAG_KINDS: dict[str, tuple[str, str]] = {
     ),
     "acces-modele": (
         "Model access",
-        "The requested model is not open to this account or organisation. Check the allowed models (MARANSOFT_AGENT_MODEL).",
+        "The requested model is not open to this account or organisation. Check the allowed models (UTILSPARC_AGENT_MODEL).",
     ),
     "quota": (
         "Quotas and overload",
@@ -497,7 +499,7 @@ class Diagnostic:
         lines = [
             f"# Claude diagnostic: {app}",
             "",
-            f"Generated on {data['generated'].replace('T', ' at ')} by MaranSoft Studio.",
+            f"Generated on {data['generated'].replace('T', ' at ')} by UtilsParc Studio.",
             "",
             "| Context | Value |",
             "|---|---|",
@@ -662,7 +664,7 @@ ASSIST_TASKS = {
         "description: only the request."
     ),
 }
-ASSIST_PROMPT = """You are MaranSoft Studio's Writer agent. Strictly apply the "description-besoin" skill
+ASSIST_PROMPT = """You are UtilsParc Studio's Writer agent. Strictly apply the "description-besoin" skill
 (given in your system instructions). {task} Write in the language of the author's text.
 
 Answer ONLY in this format, with nothing before or after:
@@ -744,7 +746,7 @@ def assist(
 ) -> dict[str, Any]:
     """A proposal from the Writer agent: {text, kind, notes, cost}. Raises RuntimeError on failure."""
     settings = Settings.from_env(env)
-    with tempfile.TemporaryDirectory(prefix="maransoft-writer-") as cwd:  # empty folder: nothing to read or change
+    with tempfile.TemporaryDirectory(prefix="utilsparc-writer-") as cwd:  # empty folder: nothing to read or change
         try:
             proc = subprocess.run(  # noqa: S603 - resolved executable, fixed arguments
                 assist_command(settings),

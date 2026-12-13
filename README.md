@@ -4,13 +4,13 @@ A Claude Code plugin that guides the creation and evolution of applications. It 
 
 | Component | Content |
 |-----------|---------|
-| **MaranSoft Studio (graphical interface)** | `/app-harness:studio` or double-click `studio/Studio.cmd`: 4-step creation wizard, live preview, workstation status, progress and log, "My applications" list (start, open, VS Code). Interface in 9 languages |
-| **Scaffolding** | `/app-harness:new-app`: FastAPI application (uv, ruff, mypy strict, pytest ≥ 80 %, multi-stage non-root Dockerfile, docker-compose, GitHub Actions CI, CLAUDE.md) with an **interactive web interface in the MaranSoft design system look** and an Auto / Light / Dark theme selector + banner colour |
+| **UtilsParc Studio (graphical interface)** | `/app-harness:studio` or double-click `studio/Studio.cmd`: 4-step creation wizard, live preview, workstation status, progress and log, "My applications" list (start, open, VS Code). Interface in 9 languages |
+| **Scaffolding** | `/app-harness:new-app`: FastAPI application (uv, ruff, mypy strict, pytest ≥ 80 %, multi-stage non-root Dockerfile, docker-compose, GitHub Actions CI, CLAUDE.md) with an **interactive web interface in the UtilsParc design system look** and an Auto / Light / Dark theme selector + banner colour |
 | **Input documents** | `/app-harness:analyze <files>`: specifications, requirements, Excel appendices, emails, PDF, mock-ups… **in any format**; the `requirements-analyst` agent turns them into a traceable analysis (`EX-nnn` requirements, rules, questions, breakdown) reused by the spec |
 | **Guided cycle** | `/app-harness:spec` → `plan` → `implement` (TDD) → `review` → `ship`, plus `status` and `verify` |
 | **Deployment** | `/app-harness:deploy`: `docker compose up --build --wait`, wait for `/health`, then smoke test (page, OpenAPI, each GET route of the API); report in `.harness/last_deploy.json` |
 | **Agents** | `requirements-analyst`, `planner`, `test-engineer`, `code-reviewer`, `security-reviewer`, `devops-engineer`, `ui-engineer` |
-| **Skills** | `dev-workflow` (cycle and `.harness/` files), `project-conventions` (Python, Docker, other stacks), `ui-design-system` (MaranSoft look, themes, interactivity), `description-besoin` (writing descriptions) |
+| **Skills** | `dev-workflow` (cycle and `.harness/` files), `project-conventions` (Python, Docker, other stacks), `ui-design-system` (UtilsParc look, themes, interactivity), `description-besoin` (writing descriptions) |
 | **Hooks** | blocks secrets and `.env` files; automatic format and lint; quality gates before the end of a turn; status reminder at start-up |
 
 ## Installation
@@ -20,11 +20,11 @@ Requirements: `python` on the PATH (3.10 or later), `uv`, and Docker for the con
 To use it without installing it:
 
 ```
-claude --plugin-dir d:\dev\fabric\maransoft-studio
+claude --plugin-dir d:\dev\fabric\utilsparc-studio
 ```
 
 Installing it needs a local marketplace: a `.claude-plugin/marketplace.json` file in `d:\dev\fabric`
-that references `./maransoft-studio` (not present yet). Then, from Claude Code:
+that references `./utilsparc-studio` (not present yet). Then, from Claude Code:
 
 ```
 /plugin marketplace add d:\dev\fabric
@@ -64,17 +64,17 @@ template's demo register with the described domain: data, storage, API, screens,
   sends the errors back to the same session (3 turns at most). The agent is isolated from the person's settings,
   plugins and MCP servers (only the app-harness plugin is loaded); the `docker`, `git push`, `curl` and `wget`
   commands and the web tools are refused, and it does not receive the Studio's secret variables (tokens, passwords,
-  `FORGEJO_*`, `MARANSOFT_*`). **Known limit**: it keeps `python` and `uv`, and pytest runs the code it writes; so
+  `FORGEJO_*`, `UTILSPARC_*`). **Known limit**: it keeps `python` and `uv`, and pytest runs the code it writes; so
   it is not a sandbox. In server mode it runs in the Studio container (Docker socket, `/run/secrets`): only give
   generation to trusted people and documents, until there is a container dedicated to the agent.
-- **Duration**: 10 to 40 minutes. Operating settings: maximum duration of a turn `MARANSOFT_AGENT_TIMEOUT_MIN` (45),
-  model `MARANSOFT_AGENT_MODEL` (optional), technical safeguard `MARANSOFT_AGENT_BUDGET_USD` (8 by default).
+- **Duration**: 10 to 40 minutes. Operating settings: maximum duration of a turn `UTILSPARC_AGENT_TIMEOUT_MIN` (45),
+  model `UTILSPARC_AGENT_MODEL` (optional), technical safeguard `UTILSPARC_AGENT_BUDGET_USD` (8 by default).
 - **On a workstation**: uses the person's Claude Code sign-in (the `claude` command). The "Claude Code" row of the
   Workstation card shows it and opens a dialog to install Claude Code (Anthropic's official installer) or sign in
   with a Claude subscription (Pro, Max, Team, Enterprise) or an Anthropic Console account (`claude auth login`: the
   Anthropic page opens in the browser; if it shows a code, paste it in the dialog). **On the server**: Claude Code
-  is part of the Studio image. `python deploy/maransoft.py up` asks for its sign-in in the browser: the Anthropic page
-  opens, then the code it shows is pasted in the terminal (`python deploy/maransoft.py claude login [--console]` to do
+  is part of the Studio image. `python deploy/utilsparc.py up` asks for its sign-in in the browser: the Anthropic page
+  opens, then the code it shows is pasted in the terminal (`python deploy/utilsparc.py claude login [--console]` to do
   it again). The sign-in is kept in the `studio-data` volume; when it expires, the Studio opens the same browser
   sign-in for its administrators (Workstation card, "Claude Code" row), and the other users see that the agents
   wait for it. An Anthropic API key in `deploy/secrets/anthropic-api-key` (Docker secret, never shown) replaces the
@@ -179,9 +179,9 @@ or `APP_HARNESS_HOME`), filterable and searchable, and can start them on a free 
 In step 1 you can upload the project documents (specifications, appendices, emails…): the Studio suggests the name
 and the tagline, imports them into `.harness/specs/sources/` and can deploy then test the application in Docker.
 
-**MaranSoft Studio** is the name of the Studio (with its logo); "DI" is highlighted for the Data Intelligence team.
+**UtilsParc Studio** is the name of the Studio (with its logo); "DI" is highlighted for the Data Intelligence team.
 "FAST" is not a name of the tool: it is a possible domain name for a deployment, for example
-`https://fast.example.com/` (see `MARANSOFT_STUDIO_URL` in "Server mode").
+`https://fast.example.com/` (see `UTILSPARC_STUDIO_URL` in "Server mode").
 
 **Administration**: the "Settings" and "Connections" pages of the side bar open the workstation settings, protected
 by an administrator password (set on first access, 10 characters minimum, stored as a PBKDF2 hash; 30-minute
@@ -189,7 +189,7 @@ session; 5 failures lock for 60 s). File: `~/.app-harness/studio-settings.json` 
 
 | Section | Settings | Effect on creation |
 |---------|----------|--------------------|
-| General | default Docker prefix, default parent folder | values offered in step 3 and step 1 (`--parent` keeps priority; never the MaranSoft Studio folder, where Claude Code forbids the agent to write) |
+| General | default Docker prefix, default parent folder | values offered in step 3 and step 1 (`--parent` keeps priority; never the UtilsParc Studio folder, where Claude Code forbids the agent to write) |
 | Git | commit author and email, remote repository URL pattern (`https://gitlab.example.com/di/{slug}.git`), branch, HTTPS username and token, automatic push | `git init` on the chosen branch, local identity, `origin`; when push is on: initial commit and `git push -u origin <branch>` at the end of creation |
 | JFrog | registry (`example.jfrog.io`), Docker repository, username and token | "Publish the image (JFrog)" option: image pushed as `<registry>/<repository>/<prefix>-<slug>:<version>` and `:latest` |
 
@@ -223,20 +223,20 @@ Existing project: `python <plugin>/scripts/harness_state.py init` at the root, t
 
 ## Server mode (shared team service)
 
-MaranSoft Studio can also run on a server, for the whole team. The server needs Docker and Python 3.12,
+UtilsParc Studio can also run on a server, for the whole team. The server needs Docker and Python 3.12,
 and three containers started by `deploy/docker-compose.yml`:
 
 | Container | Role | Local address |
 |-----------|------|---------------|
 | `caddy` | single entry point (ports 80 and 443): Studio, Forgejo and applications | — |
-| `studio` | MaranSoft Studio (`MARANSOFT_MODE=server`): creates, builds and runs the applications | `http://studio.localhost/` |
+| `studio` | UtilsParc Studio (`UTILSPARC_MODE=server`): creates, builds and runs the applications | `http://studio.localhost/` |
 | `forgejo` | Git repositories and image registry of the `di` organisation | `http://localhost:3000/` |
 
 ```
-python deploy/maransoft.py up       # starts everything (first time: maransoft-admin account, token, build)
-python deploy/maransoft.py status   # container status
-python deploy/maransoft.py down     # stops (data kept in the Docker volumes)
-python deploy/maransoft.py user add jane.doe --email jane.doe@example.com --name "Jane Doe" [--admin]
+python deploy/utilsparc.py up       # starts everything (first time: utilsparc-admin account, token, build)
+python deploy/utilsparc.py status   # container status
+python deploy/utilsparc.py down     # stops (data kept in the Docker volumes)
+python deploy/utilsparc.py user add jane.doe --email jane.doe@example.com --name "Jane Doe" [--admin]
 ```
 
 **Creating an application** in server mode: scaffold, installation, quality checks, then
@@ -248,7 +248,7 @@ python deploy/maransoft.py user add jane.doe --email jane.doe@example.com --name
 The "My applications" cards offer "Open", "Stop / Start", "Repository ↗" and "Copy git clone".
 
 **Sign-in and rights**: you sign in to the Studio with your Forgejo account (OAuth2 with PKCE). The first time,
-Forgejo asks to authorise the "MaranSoft Studio" application; the Studio only keeps the identity (name, email),
+Forgejo asks to authorise the "UtilsParc Studio" application; the Studio only keeps the identity (name, email),
 not the token. The role is recomputed at each sign-in:
 
 | In Forgejo (`di` organisation) | In the Studio |
@@ -257,7 +257,7 @@ not the token. The role is recomputed at each sign-in:
 | `Owners` team, or Forgejo administrator | **administrator**: drives all applications, "Administration" screen |
 | none of these teams | access refused, with a message naming the team to ask for |
 
-- Adding a person: `python deploy/maransoft.py user add <login> --email <address> --name "First Last"`
+- Adding a person: `python deploy/utilsparc.py user add <login> --email <address> --name "First Last"`
   (`--admin` for the Owners team). The temporary password shown must be changed at first sign-in. For an existing
   account, the command only adds it to the team. Teams can also be managed in Forgejo
   (`di` organisation > Teams); removing someone from the team closes the Studio to them at their next sign-in.
@@ -276,7 +276,7 @@ password) without the command line:
   (a disabled account can no longer sign in, neither to the Studio nor to Forgejo);
 - each change closes the person's open sessions; you cannot change your own account.
 
-For this the Studio token has the `write:admin` scope; `maransoft.py up` renews an old token that lacks it.
+For this the Studio token has the `write:admin` scope; `utilsparc.py up` renews an old token that lacks it.
 
 **Connections (step 3)**: section of the "Administration" screen, reserved for administrators. Each external tool
 of your organisation is optional and disabled by default; when disabled, the Studio works on its own.
@@ -284,7 +284,7 @@ of your organisation is optional and disabled by default; when disabled, the Stu
 | Connection | Status | Effect once enabled |
 |------------|--------|---------------------|
 | JFrog | available, **not wired** | "Publish the image (JFrog)" option in step 3: the image already published in Forgejo (or built for the occasion) is also pushed as `<registry>/<repository>/<prefix>-<slug>:<version>` and `:latest`; the application card shows it |
-| Azure DevOps | available, **not wired** | "Publish the code to Azure DevOps" option: repository `<slug>` created in the configured project, same commit as in Forgejo (signed by its author); when "Create the pipeline" is ticked, `azure-pipelines.yml` (ruff, mypy, pytest then Docker image) is added to the application and the pipeline is created in the "MaranSoft Studio" folder. The card offers "Azure DevOps ↗" and "Pipeline ↗" |
+| Azure DevOps | available, **not wired** | "Publish the code to Azure DevOps" option: repository `<slug>` created in the configured project, same commit as in Forgejo (signed by its author); when "Create the pipeline" is ticked, `azure-pipelines.yml` (ruff, mypy, pytest then Docker image) is added to the application and the pipeline is created in the "UtilsParc Studio" folder. The card offers "Azure DevOps ↗" and "Pipeline ↗" |
 | Kubernetes | available, **not wired** | "Deploy to Kubernetes" option (requires the JFrog option: the cluster pulls the image from JFrog): Deployment, Service and Ingress `<prefix>-<slug>` applied in the namespace, then wait for a ready pod; the application answers on `https://<name>.<domain>`. The card offers "Kubernetes ↗" |
 
 Azure DevOps: address of the organisation (`https://dev.azure.com/<organisation>`) or of the collection of an
@@ -298,7 +298,7 @@ Kubernetes: address of the cluster API, namespace, application domain (wildcard 
 optionally the ingress class, the Kubernetes secret used to pull the JFrog images, the domain's TLS secret and the
 cluster's certificate authority. The service-account token (rights on the namespace's Deployments, Services and
 Ingresses) is checked when saved, then kept separately (`/data/secrets/kube-token`, mode 600). The Studio talks
-directly to the cluster API (server-side apply, field manager `maransoft_studio`): no kubectl; re-creating an
+directly to the cluster API (server-side apply, field manager `utilsparc_studio`): no kubectl; re-creating an
 application simply updates its objects.
 
 The JFrog token is used for `docker login` (checked when saved); the login is kept in the Studio volume
@@ -307,51 +307,51 @@ JFrog, a fake Azure DevOps (REST API and real Git repositories) and a fake Kuber
 to your organisation's real services is still to do (addresses, project, technical accounts and tokens).
 
 **Security**
-- The Forgejo token of the technical account is generated by `maransoft.py` in `deploy/secrets/` (ignored by Git)
+- The Forgejo token of the technical account is generated by `utilsparc.py` in `deploy/secrets/` (ignored by Git)
   and passed to the Studio as a Docker secret. It never appears on a command line: Git receives it through
-  environment variables, `docker login` through standard input. The `maransoft-admin` password is in
+  environment variables, `docker login` through standard input. The `utilsparc-admin` password is in
   `deploy/secrets/forgejo-admin-password`.
-- Applications are on the `maransoft-apps` network, with Caddy only: they can reach neither the Studio nor Forgejo.
+- Applications are on the `utilsparc-apps` network, with Caddy only: they can reach neither the Studio nor Forgejo.
   An unknown host name gets 404; a stopped application, 502.
 - The Studio mounts `/var/run/docker.sock`: this is equivalent to administrator rights on the server. Dedicate this
-  server to MaranSoft Studio.
-- The Studio only accepts the host names in `MARANSOFT_STUDIO_HOSTS`. Each call requires the session cookie
+  server to UtilsParc Studio.
+- The Studio only accepts the host names in `UTILSPARC_STUDIO_HOSTS`. Each call requires the session cookie
   (HttpOnly, SameSite=Lax, Secure over HTTPS) **and** the anti-CSRF token of that session.
-- The OAuth application is created by `maransoft.py` (credentials in `deploy/secrets/maransoft-oauth.json`, Docker
-  secret `maransoft_oauth`) with the redirect address `http://studio.localhost/auth/callback`, plus the Studio
-  address of Settings > Publication once `maransoft.py up` has been run again.
+- The OAuth application is created by `utilsparc.py` (credentials in `deploy/secrets/utilsparc-oauth.json`, Docker
+  secret `utilsparc_oauth`) with the redirect address `http://studio.localhost/auth/callback`, plus the Studio
+  address of Settings > Publication once `utilsparc.py up` has been run again.
 - Outside a trusted network, switch to HTTPS first: otherwise cookies and passwords travel in plain text.
 
 **Moving from the local machine to a real server: Settings > Publication** (administrators, server mode).
-Example for the domain `maransoft.example.com`:
+Example for the domain `utilsparc.example.com`:
 
 | Field | Example | Effect |
 |-------|---------|--------|
-| Studio address | `maransoft.example.com` | the Studio's public name (the local `studio.localhost` keeps working) |
-| Forgejo address | `git.maransoft.example.com` | Forgejo served by Caddy; with HTTPS, also the image registry |
-| Application domain | `maransoft.example.com` | each application answers on `<name>.maransoft.example.com` |
+| Studio address | `utilsparc.example.com` | the Studio's public name (the local `studio.localhost` keeps working) |
+| Forgejo address | `git.utilsparc.example.com` | Forgejo served by Caddy; with HTTPS, also the image registry |
+| Application domain | `utilsparc.example.com` | each application answers on `<name>.utilsparc.example.com` |
 | HTTPS (+ e-mail) | on | Caddy obtains a Let's Encrypt certificate for each address at its first visit ("on-demand TLS"), only for the addresses the Studio recognises (`/internal/tls-ask`): the Studio, Forgejo and existing applications |
 | Direct access by port | off | each application also gets a fixed port of the range (e.g. `20000-20999`) on the chosen listening address, in plain HTTP without Caddy: for an internal network |
 
-1. DNS: point `maransoft.example.com`, `git.maransoft.example.com` and the wildcard `*.maransoft.example.com` to the
+1. DNS: point `utilsparc.example.com`, `git.utilsparc.example.com` and the wildcard `*.utilsparc.example.com` to the
    server; open ports 80 and 443 (and the port range if direct access is on). "Check the DNS" verifies the three names.
 2. Save: the Studio writes Caddy's site file (shared volume `caddy-sites`) and reloads Caddy; the application
    addresses change at once. The names `www`, `git`, `studio`, `api`, `admin`… and the Studio's and Forgejo's own
    labels are reserved: no application can take them.
    From a workstation, the same tab prepares the addresses and shows the command to run on the server, e.g.
-   `python deploy/maransoft.py up --domain maransoft.example.com --https` (options `--studio-host`, `--forgejo-host`,
+   `python deploy/utilsparc.py up --domain utilsparc.example.com --https` (options `--studio-host`, `--forgejo-host`,
    `--apps-domain`, `--acme-email`, `--direct-ports`, `--port-range`, `--bind`: they are saved in the Settings).
-3. Run `python deploy/maransoft.py up` again: it reads the publication settings, gives Forgejo its new public
+3. Run `python deploy/utilsparc.py up` again: it reads the publication settings, gives Forgejo its new public
    address (`ROOT_URL`) and registers the new sign-in return address. Until then, sign-in keeps using the address
    already registered, so nobody is locked out.
 
 **Studio administrator account** (server mode): `deploy/.env` (not versioned, model `deploy/.env.example`) gives
-`MARANSOFT_ADMIN_LOGIN` and `MARANSOFT_ADMIN_PASSWORD`; `maransoft.py up` creates the account or resets its password.
+`UTILSPARC_ADMIN_LOGIN` and `UTILSPARC_ADMIN_PASSWORD`; `utilsparc.py up` creates the account or resets its password.
 Without them: `studio-admin` / `secret` (Forgejo's minimum password length is lowered to 6 for that): set a real
 password before exposing a server to the Internet. Forgejo reserves the name `admin`.
 
 **Organisation** (Settings > Organisation, both modes): name, team, logo (PNG, JPEG or WebP, 300 KB at most; SVG
-is refused because it can carry scripts), main colour (replaces the MaranSoft blue in the whole Studio), support
+is refused because it can carry scripts), main colour (replaces the UtilsParc blue in the whole Studio), support
 contact, legal notice, default language for people who have not chosen one, and in server mode the Forgejo
 organisation (`di` by default; changing it renames the organisation in Forgejo, repositories and images follow).
 New applications show the logo, the legal notice and the contact in their header and footer.
@@ -372,14 +372,14 @@ set in Settings > Publication.
 
 | Variable | Default | To set |
 |----------|---------|--------|
-| `MARANSOFT_STUDIO_HOSTS` | `studio.localhost` | DNS name(s) of the Studio, comma-separated |
-| `MARANSOFT_APPS_DOMAIN` | `localhost` | application domain (wildcard DNS `*.apps.example.com`) |
-| `MARANSOFT_PUBLIC_SCHEME` / `MARANSOFT_PUBLIC_PORT` | `http` / `80` | `https` / `443` behind a certificate |
-| `MARANSOFT_REGISTRY` | `localhost:3000` | registry name as seen by the Docker engine (HTTPS outside `localhost`) |
+| `UTILSPARC_STUDIO_HOSTS` | `studio.localhost` | DNS name(s) of the Studio, comma-separated |
+| `UTILSPARC_APPS_DOMAIN` | `localhost` | application domain (wildcard DNS `*.apps.example.com`) |
+| `UTILSPARC_PUBLIC_SCHEME` / `UTILSPARC_PUBLIC_PORT` | `http` / `80` | `https` / `443` behind a certificate |
+| `UTILSPARC_REGISTRY` | `localhost:3000` | registry name as seen by the Docker engine (HTTPS outside `localhost`) |
 | `FORGEJO_PUBLIC_URL` | `http://localhost:3000` | Forgejo address for users |
-| `MARANSOFT_PROXY_URL` | `http://caddy` | Caddy as seen from the Studio (smoke tests) |
-| `MARANSOFT_TEAM`, `MARANSOFT_OAUTH_FILE` | `studio`, `/run/secrets/maransoft_oauth` | Forgejo team of the users; OAuth credentials |
-| `FORGEJO_URL`, `FORGEJO_ORG`, `FORGEJO_USER` | `http://forgejo:3000`, `di`, `maransoft-admin` | rarely |
+| `UTILSPARC_PROXY_URL` | `http://caddy` | Caddy as seen from the Studio (smoke tests) |
+| `UTILSPARC_TEAM`, `UTILSPARC_OAUTH_FILE` | `studio`, `/run/secrets/utilsparc_oauth` | Forgejo team of the users; OAuth credentials |
+| `FORGEJO_URL`, `FORGEJO_ORG`, `FORGEJO_USER` | `http://forgejo:3000`, `di`, `utilsparc-admin` | rarely |
 
 `deploy/Caddyfile` only holds Caddy's global options (local administration API, on-demand TLS) and imports the site
 file written by the Studio; there is nothing to edit in it any more.
@@ -437,8 +437,8 @@ Create `templates/<name>/`. Files can use `{{project_name}}`, `{{project_slug}}`
 ## Developing the plugin
 
 ```
-uv run --with pytest pytest maransoft-studio/tests -q
-claude plugin validate maransoft-studio
+uv run --with pytest pytest utilsparc-studio/tests -q
+claude plugin validate utilsparc-studio
 ```
 
 ## Licence

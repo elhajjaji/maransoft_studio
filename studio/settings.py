@@ -1,4 +1,4 @@
-"""MaranSoft Studio administrator settings: protected access, Git, JFrog and default values.
+"""UtilsParc Studio administrator settings: protected access, Git, JFrog and default values.
 
 File: `<APP_HARNESS_HOME>/studio-settings.json`, without any secret.
 - The administrator password is kept as a salted PBKDF2-SHA256 hash.
@@ -73,7 +73,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "ca_saved": None,
     },
     # Organisation: what makes the Studio and the generated applications look like the organisation's own.
-    # color: main colour (#rrggbb, empty: MaranSoft blue); language: default interface language (empty: browser);
+    # color: main colour (#rrggbb, empty: UtilsParc blue); language: default interface language (empty: browser);
     # logo: file name of the uploaded logo (see LOGO_TYPES), empty without logo; forgejo_org: server mode only.
     "organization": {"color": "", "contact": "", "legal": "", "language": "", "logo": "", "forgejo_org": ""},
     # Server mode: public addresses, HTTPS and direct access by port (empty: values of the deployment's environment).
@@ -230,7 +230,7 @@ def _host(value: Any, label: str) -> str:
     for scheme in ("https://", "http://"):
         if isinstance(text, str) and text.startswith(scheme):
             text = text[len(scheme):].rstrip("/")
-    return _text(text, label, limit=253, pattern=HOST, hint="a DNS name such as maransoft.example.com")
+    return _text(text, label, limit=253, pattern=HOST, hint="a DNS name such as utilsparc.example.com")
 
 
 def validate_organization(org: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:

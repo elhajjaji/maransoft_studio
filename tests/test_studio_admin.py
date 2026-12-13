@@ -1,4 +1,4 @@
-"""MaranSoft Studio administration tests: protected access, Git/JFrog settings, effect on creation."""
+"""UtilsParc Studio administration tests: protected access, Git/JFrog settings, effect on creation."""
 
 from __future__ import annotations
 
@@ -73,18 +73,18 @@ def login(client: Client) -> str:
     return data["admin_token"]
 
 
-def test_page_is_branded_maransoft_studio(studio: Studio) -> None:
+def test_page_is_branded_utilsparc_studio(studio: Studio) -> None:
     client, _, _ = studio
     _, page, _ = client.request("GET", "/", token=None)
-    assert "<title>MaranSoft Studio</title>" in page
+    assert "<title>UtilsParc Studio</title>" in page
     old = "Un" + "Fab" + "ric"  # earlier product name, in pieces so that a global rename does not catch it
     assert "stuDIo" not in page and f"{old} stu" not in page and old.lower() not in page.lower()  # old name removed
-    assert 'src="/static/maransoft-studio-logo.png"' in page
+    assert 'src="/static/utilsparc-studio-logo.png"' in page
     assert "Powered by" not in page  # mention removed on request
     assert 'href="#/settings"' in page and 'href="#/connections"' in page  # administration: sidebar
     assert "FAST" not in page  # FAST: possible domain name, not the tool's name
     conn = http.client.HTTPConnection("127.0.0.1", client.port, timeout=30)
-    conn.request("GET", "/static/maransoft-studio-logo.png", headers={"Host": f"127.0.0.1:{client.port}"})
+    conn.request("GET", "/static/utilsparc-studio-logo.png", headers={"Host": f"127.0.0.1:{client.port}"})
     resp = conn.getresponse()
     assert resp.status == 200
     assert resp.getheader("Content-Type") == "image/png"

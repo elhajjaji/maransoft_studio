@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="fr" viewBox="0 0 1280 840" width="1280" height="840" role="img" aria-labelledby="t d" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
-  <title id="t">Architecture de MaranSoft Studio</title>
+  <title id="t">Architecture de UtilsParc Studio</title>
   <desc id="d">Les personnes utilisent l'interface web du Studio. Le serveur du Studio pilote les agents (Claude), le harnais (modèle, contrôles qualité, Docker) et ses données. Il crée les applications et les déploie avec Docker et, en option, Git, un registre d'images et Kubernetes. Chaque application peut être exportée (image et scripts) pour être déployée ailleurs.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -30,7 +30,7 @@
   </defs>
 
   <rect class="bg" width="1280" height="840"/>
-  <text class="h1" x="40" y="48">Architecture de MaranSoft Studio</text>
+  <text class="h1" x="40" y="48">Architecture de UtilsParc Studio</text>
   <text class="sub" x="40" y="72">Décrire une application, la faire construire par des agents, la vérifier, la déployer, puis l'exporter pour la déployer ailleurs.</text>
 
   <!-- People -->
@@ -57,15 +57,15 @@
   <rect class="opt" x="56" y="446" width="50" height="26" rx="6"/>
   <text class="x" x="116" y="464">facultatif</text>
   <rect class="studio" x="56" y="488" width="50" height="26" rx="6"/>
-  <text class="x" x="116" y="506">MaranSoft Studio</text>
+  <text class="x" x="116" y="506">UtilsParc Studio</text>
   <rect class="accent" x="56" y="522" width="50" height="16" rx="5"/>
   <text class="x" x="116" y="534">livrable</text>
   <rect class="forge" x="56" y="544" width="50" height="12" rx="4"/>
   <text class="x" x="116" y="554">Forgejo embarqué</text>
 
-  <!-- MaranSoft Studio -->
+  <!-- UtilsParc Studio -->
   <rect class="studio" x="300" y="95" width="610" height="465" rx="16"/>
-  <text class="tl" x="320" y="124">MaranSoft Studio</text>
+  <text class="tl" x="320" y="124">UtilsParc Studio</text>
 
   <rect class="soft" x="320" y="136" width="570" height="76" rx="10"/>
   <text class="t" x="336" y="160">Interface web (navigateur)</text>

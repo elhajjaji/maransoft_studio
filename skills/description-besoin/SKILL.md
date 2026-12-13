@@ -1,9 +1,9 @@
 ---
 name: description-besoin
-description: Write, structure, review or evolve the Markdown description of a MaranSoft Studio application (besoin.md) - original version and typed change requests (addition, removal, correction, improvement). Use to write or improve an application description, turn notes into a structured need, or phrase a clear change request.
+description: Write, structure, review or evolve the Markdown description of a UtilsParc Studio application (besoin.md) - original version and typed change requests (addition, removal, correction, improvement). Use to write or improve an application description, turn notes into a structured need, or phrase a clear change request.
 ---
 
-# Application description (MaranSoft Studio)
+# Application description (UtilsParc Studio)
 
 The description is the only specification the Developer agent reads: it must be **complete, concrete and
 verifiable**, written by and for business people. It is plain Markdown, written **in the language of the author's

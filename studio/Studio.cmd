@@ -1,5 +1,5 @@
 @echo off
-rem MaranSoft Studio: double-click to open the application creation wizard.
+rem UtilsParc Studio: double-click to open the application creation wizard.
 setlocal
 set "SERVER=%~dp0server.py"
 cd /d "%USERPROFILE%"

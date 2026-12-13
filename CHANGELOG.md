@@ -3,12 +3,12 @@
 ## 1.1.0 (2026-12-12): publication, organisation, friendlier interface, AI usage
 
 ### Publication (server mode, Settings > Publication)
-- Public addresses set in the Studio: Studio, Forgejo and application domain (e.g. `<name>.maransoft.example.com`).
+- Public addresses set in the Studio: Studio, Forgejo and application domain (e.g. `<name>.utilsparc.example.com`).
   The Studio writes Caddy's sites and reloads it; `deploy/Caddyfile` now only holds the global options.
 - HTTPS with one Let's Encrypt certificate per address at its first visit, only for addresses the Studio knows.
 - Optional direct access by port: a fixed port per application, in a chosen range and on a chosen address.
 - "Check the DNS" button; names reserved for the platform (`git`, `www`, `studio`…) refused for applications.
-- `deploy/maransoft.py up` applies the new Forgejo address and registers the new sign-in address; until then,
+- `deploy/utilsparc.py up` applies the new Forgejo address and registers the new sign-in address; until then,
   sign-in keeps the registered one.
 
 - The "Domain and publication" tab is also visible on a workstation, read-only, with an explanation: the
@@ -37,7 +37,7 @@
   mode) and to the remote repository when one is set (credentials never shown).
 
 ### Deployment and fixes
-- `maransoft.py up --domain …` (and `--https`, `--direct-ports`…): public addresses given on the command line;
+- `utilsparc.py up --domain …` (and `--https`, `--direct-ports`…): public addresses given on the command line;
   Settings > Domain and publication is editable from a workstation (it prepares the server's addresses, checks the DNS).
 - Administrator account from `deploy/.env` (`studio-admin` / `secret` by default), recreated at each `up`.
 - Optional technical name when creating an application; warning when it cannot be derived from the name.
@@ -46,14 +46,14 @@
 - Generated applications: default administrator `admin` / `secret`; the session is committed before the sign-in
   response (a sign-in could be followed by "Session expired").
 
-## 1.0.2 (2026-12-12): the code is named MaranSoft Studio too
+## 1.0.2 (2026-12-12): the code is named UtilsParc Studio too
 
-- Every remaining "UnFabric" name is now "MaranSoft": `deploy/maransoft.py` (was `deploy/unfabric.py`), the
-  `MARANSOFT_*` environment variables (were `UNFABRIC_*`), the Compose project, volumes, network, OAuth secret,
-  application label and technical account (`maransoft-admin`), the session cookies and the design-system name.
-- Upgrading a server: `python deploy/maransoft.py up` stops the old project, copies its volumes and OAuth secret,
+- Every remaining "UnFabric" name is now "UtilsParc": `deploy/utilsparc.py` (was `deploy/unfabric.py`), the
+  `UTILSPARC_*` environment variables (were `UNFABRIC_*`), the Compose project, volumes, network, OAuth secret,
+  application label and technical account (`utilsparc-admin`), the session cookies and the design-system name.
+- Upgrading a server: `python deploy/utilsparc.py up` stops the old project, copies its volumes and OAuth secret,
   reconnects the deployed applications and creates the new technical account and token. The old volumes stay
-  until you delete them. Set any `UNFABRIC_*` variable you had customised under its `MARANSOFT_*` name.
+  until you delete them. Set any `UNFABRIC_*` variable you had customised under its `UTILSPARC_*` name.
 - People signed in to a server Studio sign in again once (renamed session cookie).
 
 ## 1.0.1 (2026-12-12): new demo video, user guide in nine languages
@@ -71,11 +71,11 @@
 
 ## 1.0.0 (2026-12-12): first stable version
 
-MaranSoft Studio: describe an application in your own words; agents write it, build it and test it, and the
+UtilsParc Studio: describe an application in your own words; agents write it, build it and test it, and the
 Studio deploys it.
 
 ### Studio
-- Modern interface with a collapsible menu, MaranSoft Studio branding and a redesigned home page.
+- Modern interface with a collapsible menu, UtilsParc Studio branding and a redesigned home page.
 - Interface in nine languages: English, French, Arabic (right to left), Spanish, Italian, Portuguese, Russian,
   Hindi and Chinese. Code base and documentation in English (Apache 2.0 licence).
 - Application names in any script (Arabic, Cyrillic, Devanagari, Chinese…): stable technical name.

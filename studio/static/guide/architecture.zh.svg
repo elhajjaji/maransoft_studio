@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh" viewBox="0 0 1280 840" width="1280" height="840" role="img" aria-labelledby="t d" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
-  <title id="t">MaranSoft Studio 架构</title>
+  <title id="t">UtilsParc Studio 架构</title>
   <desc id="d">用户使用 Studio 的 Web 界面。Studio 服务器驱动代理（Claude）、Harness（模板、质量检查、Docker）及其数据。它创建应用，并通过 Docker 部署，还可选用 Git、镜像仓库和 Kubernetes。每个应用都可以导出（镜像和脚本），以便部署到其他地方。</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -30,7 +30,7 @@
   </defs>
 
   <rect class="bg" width="1280" height="840"/>
-  <text class="h1" x="40" y="48">MaranSoft Studio 架构</text>
+  <text class="h1" x="40" y="48">UtilsParc Studio 架构</text>
   <text class="sub" x="40" y="72">描述一个应用，由代理构建、检查并部署，然后导出以部署到其他地方。</text>
 
   <!-- People -->
@@ -57,15 +57,15 @@
   <rect class="opt" x="56" y="446" width="50" height="26" rx="6"/>
   <text class="x" x="116" y="464">可选</text>
   <rect class="studio" x="56" y="488" width="50" height="26" rx="6"/>
-  <text class="x" x="116" y="506">MaranSoft Studio</text>
+  <text class="x" x="116" y="506">UtilsParc Studio</text>
   <rect class="accent" x="56" y="522" width="50" height="16" rx="5"/>
   <text class="x" x="116" y="534">交付物</text>
   <rect class="forge" x="56" y="544" width="50" height="12" rx="4"/>
   <text class="x" x="116" y="554">内置 Forgejo</text>
 
-  <!-- MaranSoft Studio -->
+  <!-- UtilsParc Studio -->
   <rect class="studio" x="300" y="95" width="610" height="465" rx="16"/>
-  <text class="tl" x="320" y="124">MaranSoft Studio</text>
+  <text class="tl" x="320" y="124">UtilsParc Studio</text>
 
   <rect class="soft" x="320" y="136" width="570" height="76" rx="10"/>
   <text class="t" x="336" y="160">Web 界面（浏览器）</text>

@@ -34,7 +34,7 @@ def test_command_is_isolated_and_cannot_deploy() -> None:
 
 
 def test_settings_from_env_have_safe_floors() -> None:
-    s = developer.Settings.from_env({"MARANSOFT_AGENT_BUDGET_USD": "0.01", "MARANSOFT_AGENT_ROUNDS": "x", "MARANSOFT_AGENT_TIMEOUT_MIN": "1"})
+    s = developer.Settings.from_env({"UTILSPARC_AGENT_BUDGET_USD": "0.01", "UTILSPARC_AGENT_ROUNDS": "x", "UTILSPARC_AGENT_TIMEOUT_MIN": "1"})
     assert s.budget == 0.5 and s.rounds == 3 and s.timeout == 300 and s.model is None
 
 
@@ -51,7 +51,7 @@ def test_status_on_server_needs_an_api_key(tmp_path: Path, monkeypatch: pytest.M
     studio_env = {
         "PATH": "/usr/bin", "HOME": "/home/studio", "ANTHROPIC_BASE_URL": "https://gw", "CLAUDE_CODE_OAUTH_TOKEN": "t",
         "FORGEJO_TOKEN_FILE": "/run/secrets/forgejo_token", "FORGEJO_URL": "http://forgejo:3000",
-        "MARANSOFT_OAUTH_FILE": "/run/secrets/maransoft_oauth", "GITHUB_TOKEN": "x", "DB_PASSWORD": "y", "AWS_SECRET_ACCESS_KEY": "z",
+        "UTILSPARC_OAUTH_FILE": "/run/secrets/utilsparc_oauth", "GITHUB_TOKEN": "x", "DB_PASSWORD": "y", "AWS_SECRET_ACCESS_KEY": "z",
     }  # fmt: skip
     assert set(developer.child_env(studio_env)) == {"PATH", "HOME", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"}
     monkeypatch.setattr(server.claude_account.shutil, "which", lambda _name: None)

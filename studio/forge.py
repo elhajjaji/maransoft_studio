@@ -1,23 +1,23 @@
-"""MaranSoft Studio server mode: Forgejo repositories, images published to its registry, applications in containers.
+"""UtilsParc Studio server mode: Forgejo repositories, images published to its registry, applications in containers.
 
-Enabled by MARANSOFT_MODE=server (see deploy/docker-compose.yml). Variables:
+Enabled by UTILSPARC_MODE=server (see deploy/docker-compose.yml). Variables:
 
 | Variable              | Default                       | Role                                                      |
 |-----------------------|-------------------------------|-----------------------------------------------------------|
-| MARANSOFT_STUDIO_HOSTS   | studio.localhost              | accepted Host headers (comma-separated list)              |
-| MARANSOFT_APPS_DOMAIN    | localhost                     | applications answer at <name>.<domain>                    |
-| MARANSOFT_PUBLIC_SCHEME  | http                          | scheme of public URLs                                     |
-| MARANSOFT_PUBLIC_PORT    | 80                            | Caddy's public port (omitted from URLs if 80/443)         |
-| MARANSOFT_APPS_NETWORK   | maransoft-apps                   | Docker network shared by Caddy and the applications       |
-| MARANSOFT_PROXY_URL      | http://caddy                  | Caddy as seen from the Studio (application tests)         |
-| MARANSOFT_REGISTRY       | localhost:3000                | image registry as seen by the Docker engine               |
+| UTILSPARC_STUDIO_HOSTS   | studio.localhost              | accepted Host headers (comma-separated list)              |
+| UTILSPARC_APPS_DOMAIN    | localhost                     | applications answer at <name>.<domain>                    |
+| UTILSPARC_PUBLIC_SCHEME  | http                          | scheme of public URLs                                     |
+| UTILSPARC_PUBLIC_PORT    | 80                            | Caddy's public port (omitted from URLs if 80/443)         |
+| UTILSPARC_APPS_NETWORK   | utilsparc-apps                   | Docker network shared by Caddy and the applications       |
+| UTILSPARC_PROXY_URL      | http://caddy                  | Caddy as seen from the Studio (application tests)         |
+| UTILSPARC_REGISTRY       | localhost:3000                | image registry as seen by the Docker engine               |
 | FORGEJO_URL           | http://forgejo:3000           | Forgejo as seen from the Studio container (API, git push) |
 | FORGEJO_PUBLIC_URL    | http://localhost:3000         | Forgejo as seen by users (links, git clone)               |
 | FORGEJO_ORG           | di                            | organisation that receives the repositories and images    |
-| FORGEJO_USER          | maransoft-admin                  | the Studio's technical account                            |
+| FORGEJO_USER          | utilsparc-admin                  | the Studio's technical account                            |
 | FORGEJO_TOKEN_FILE    | /run/secrets/forgejo_token    | this account's access token (Docker secret, never logged) |
-| MARANSOFT_TEAM           | studio                        | Forgejo team of the Studio's users                        |
-| MARANSOFT_OAUTH_FILE     | /run/secrets/maransoft_oauth     | the Studio's OAuth application (sign-in, see auth.py)     |
+| UTILSPARC_TEAM           | studio                        | Forgejo team of the Studio's users                        |
+| UTILSPARC_OAUTH_FILE     | /run/secrets/utilsparc_oauth     | the Studio's OAuth application (sign-in, see auth.py)     |
 
 The token never appears on a command line: git receives it through environment variables
 (GIT_CONFIG_*), docker login through standard input.
@@ -69,29 +69,29 @@ class ServerConfig:
     user: str
     token_file: Path
     team: str = "studio"
-    oauth_file: Path = Path("/run/secrets/maransoft_oauth")
+    oauth_file: Path = Path("/run/secrets/utilsparc_oauth")
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> ServerConfig | None:
         env = dict(os.environ if env is None else env)
-        if env.get("MARANSOFT_MODE", "").lower() != "server":
+        if env.get("UTILSPARC_MODE", "").lower() != "server":
             return None
-        hosts = env.get("MARANSOFT_STUDIO_HOSTS", "studio.localhost")
+        hosts = env.get("UTILSPARC_STUDIO_HOSTS", "studio.localhost")
         return cls(
             studio_hosts=tuple(h.strip().lower() for h in hosts.split(",") if h.strip()),
-            apps_domain=env.get("MARANSOFT_APPS_DOMAIN", "localhost").strip(".").lower(),
-            scheme=env.get("MARANSOFT_PUBLIC_SCHEME", "http"),
-            port=int(env.get("MARANSOFT_PUBLIC_PORT", "80")),
-            network=env.get("MARANSOFT_APPS_NETWORK", "maransoft-apps"),
-            proxy_url=env.get("MARANSOFT_PROXY_URL", "http://caddy").rstrip("/") + "/",
-            registry=env.get("MARANSOFT_REGISTRY", "localhost:3000"),
+            apps_domain=env.get("UTILSPARC_APPS_DOMAIN", "localhost").strip(".").lower(),
+            scheme=env.get("UTILSPARC_PUBLIC_SCHEME", "http"),
+            port=int(env.get("UTILSPARC_PUBLIC_PORT", "80")),
+            network=env.get("UTILSPARC_APPS_NETWORK", "utilsparc-apps"),
+            proxy_url=env.get("UTILSPARC_PROXY_URL", "http://caddy").rstrip("/") + "/",
+            registry=env.get("UTILSPARC_REGISTRY", "localhost:3000"),
             forgejo_url=env.get("FORGEJO_URL", "http://forgejo:3000").rstrip("/"),
             forgejo_public_url=env.get("FORGEJO_PUBLIC_URL", "http://localhost:3000").rstrip("/"),
             org=env.get("FORGEJO_ORG", "di"),
-            user=env.get("FORGEJO_USER", "maransoft-admin"),
+            user=env.get("FORGEJO_USER", "utilsparc-admin"),
             token_file=Path(env.get("FORGEJO_TOKEN_FILE", "/run/secrets/forgejo_token")),
-            team=env.get("MARANSOFT_TEAM", "studio").strip().lower(),
-            oauth_file=Path(env.get("MARANSOFT_OAUTH_FILE", "/run/secrets/maransoft_oauth")),
+            team=env.get("UTILSPARC_TEAM", "studio").strip().lower(),
+            oauth_file=Path(env.get("UTILSPARC_OAUTH_FILE", "/run/secrets/utilsparc_oauth")),
         )
 
     def public_url(self, host: str) -> str:
@@ -144,7 +144,7 @@ def commit(dest: Path, message: str, log: Log, author: tuple[str, str] | None, f
     """Initial commit of the application (only once: reused by each remote repository)."""
     if (dest / ".git").exists() and run(["git", "rev-parse", "-q", "--verify", "HEAD"], _quiet, cwd=dest, timeout=30) == 0:
         return True
-    name, email = author if author and author[0] else ("MaranSoft Studio", "")
+    name, email = author if author and author[0] else ("UtilsParc Studio", "")
     identity = ["-c", f"user.name={name}", "-c", f"user.email={email or fallback_email}"]
     steps = [] if (dest / ".git").exists() else [["git", "init", "-q", "-b", "main"]]
     steps += [["git", "add", "-A"], ["git", *identity, "commit", "-q", "-m", message]]
@@ -164,9 +164,9 @@ class Forge:
         try:
             value = self.config.token_file.read_text(encoding="utf-8").strip()
         except OSError as exc:
-            raise RuntimeError(f"Unreadable Forgejo token ({self.config.token_file}): run deploy/maransoft.py up.") from exc
+            raise RuntimeError(f"Unreadable Forgejo token ({self.config.token_file}): run deploy/utilsparc.py up.") from exc
         if not value:
-            raise RuntimeError("Empty Forgejo token: run deploy/maransoft.py up again.")
+            raise RuntimeError("Empty Forgejo token: run deploy/utilsparc.py up again.")
         return value
 
     def _git_env(self) -> dict[str, str]:
@@ -258,7 +258,7 @@ class Forge:
         for page in range(1, 41):
             status, data = self.api("GET", f"/admin/users?limit=50&page={page}")
             if status != 200 or not isinstance(data, list):
-                raise RuntimeError(f"Account list refused by Forgejo ({status}): run deploy/maransoft.py up again.")
+                raise RuntimeError(f"Account list refused by Forgejo ({status}): run deploy/utilsparc.py up again.")
             for u in data:
                 login = str(u.get("login", ""))
                 if not login or self._technical(login):
@@ -385,7 +385,7 @@ class Forge:
     def push(self, dest: Path, slug: str, message: str, log: Log, author: tuple[str, str] | None = None) -> bool:
         """First commit of the application (signed by the signed-in person) and push to Forgejo (main branch)."""
         url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
-        if not commit(dest, message, log, author, f"{self.config.user}@maransoft.local"):
+        if not commit(dest, message, log, author, f"{self.config.user}@utilsparc.local"):
             return False
         return run(["git", "push", "-q", url, "HEAD:main"], log, cwd=dest, env=self._git_env(), timeout=300) == 0
 
@@ -395,8 +395,8 @@ class Forge:
         """Commit of a few files (e.g. the application description) and push to main. Nothing to commit: success."""
         if not (dest / ".git").exists():
             return False
-        name, email = author if author and author[0] else ("MaranSoft Studio", "")
-        identity = ["-c", f"user.name={name}", "-c", f"user.email={email or f'{self.config.user}@maransoft.local'}"]
+        name, email = author if author and author[0] else ("UtilsParc Studio", "")
+        identity = ["-c", f"user.name={name}", "-c", f"user.email={email or f'{self.config.user}@utilsparc.local'}"]
         files = [p.as_posix() for p in paths]
         if run(["git", "add", "--", *files], _quiet, cwd=dest, timeout=60) != 0:
             return False
@@ -435,7 +435,7 @@ class Forge:
         publish = ["-p", f"{direct[0]}:{direct[1]}:8000"] if direct else []
         cmd = [
             "docker", "run", "-d", "--name", name, "--network", *network, *publish,
-            "--restart", "unless-stopped", "--label", "maransoft.studio=app", image,
+            "--restart", "unless-stopped", "--label", "utilsparc.studio=app", image,
         ]  # fmt: skip
         return run(cmd, log, timeout=300) == 0
 
@@ -505,10 +505,10 @@ class Forge:
             f"    ports: {ports}\n"
             "    networks:\n"
             "      default: {}\n"
-            "      maransoft_apps:\n"
+            "      utilsparc_apps:\n"
             f"        aliases: [{json.dumps(alias)}]\n"
             "networks:\n"
-            "  maransoft_apps:\n"
+            "  utilsparc_apps:\n"
             f"    name: {json.dumps(self.config.network)}\n"
             "    external: true\n"
         )

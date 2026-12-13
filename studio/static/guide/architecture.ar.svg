@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="ar" viewBox="0 0 1280 840" width="1280" height="840" role="img" aria-labelledby="t d" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
-  <title id="t">بنية MaranSoft Studio</title>
+  <title id="t">بنية UtilsParc Studio</title>
   <desc id="d">يستخدم الأشخاص واجهة الويب الخاصة بالـ Studio. يدير خادم الـ Studio الوكلاء (Claude) والحزام (القالب، التحقق من الجودة، Docker) وبياناته. ينشئ التطبيقات وينشرها عبر Docker، واختياريًا عبر Git وسجلّ صور وKubernetes. يمكن تصدير كل تطبيق (الصورة والسكربتات) لنشره في مكان آخر.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -30,7 +30,7 @@
   </defs>
 
   <rect class="bg" width="1280" height="840"/>
-  <text class="h1" x="1240.0" y="48" text-anchor="start" direction="rtl" unicode-bidi="embed">بنية MaranSoft Studio</text>
+  <text class="h1" x="1240.0" y="48" text-anchor="start" direction="rtl" unicode-bidi="embed">بنية UtilsParc Studio</text>
   <text class="sub" x="1240.0" y="72" text-anchor="start" direction="rtl" unicode-bidi="embed">صِف تطبيقًا، ودع الوكلاء يبنونه ويتحققون منه وينشرونه، ثم صدّره لنشره في مكان آخر.</text>
 
   <!-- People -->
@@ -57,15 +57,15 @@
   <rect class="opt" x="56" y="446" width="50" height="26" rx="6"/>
   <text class="x" x="116" y="464" direction="rtl" text-anchor="end">اختياري</text>
   <rect class="studio" x="56" y="488" width="50" height="26" rx="6"/>
-  <text class="x" x="116" y="506" direction="rtl" text-anchor="end">MaranSoft Studio</text>
+  <text class="x" x="116" y="506" direction="rtl" text-anchor="end">UtilsParc Studio</text>
   <rect class="accent" x="56" y="522" width="50" height="16" rx="5"/>
   <text class="x" x="116" y="534" direction="rtl" text-anchor="end">مُخرَج</text>
   <rect class="forge" x="56" y="544" width="50" height="12" rx="4"/>
   <text class="x" x="116" y="554" direction="rtl" text-anchor="end">Forgejo المدمج</text>
 
-  <!-- MaranSoft Studio -->
+  <!-- UtilsParc Studio -->
   <rect class="studio" x="300" y="95" width="610" height="465" rx="16"/>
-  <text class="tl" x="890.0" y="124" text-anchor="end" direction="ltr">MaranSoft Studio</text>
+  <text class="tl" x="890.0" y="124" text-anchor="end" direction="ltr">UtilsParc Studio</text>
 
   <rect class="soft" x="320" y="136" width="570" height="76" rx="10"/>
   <text class="t" x="874.0" y="160" text-anchor="start" direction="rtl" unicode-bidi="embed">واجهة الويب (المتصفح)</text>

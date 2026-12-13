@@ -23,7 +23,7 @@ RUN set -eu; base=https://downloads.claude.ai/claude-code-releases; \
     echo "$sum  /usr/local/bin/claude" | sha256sum -c -; \
     chmod 755 /usr/local/bin/claude; rm /tmp/manifest.json; claude --version
 
-WORKDIR /opt/maransoft-studio
+WORKDIR /opt/utilsparc-studio
 COPY scripts ./scripts
 COPY templates ./templates
 COPY studio ./studio
@@ -36,7 +36,7 @@ COPY .claude-plugin ./.claude-plugin
 
 # /data: generated applications, application registry, settings, uv cache (persistent volume).
 ENV APP_HARNESS_HOME=/data \
-    MARANSOFT_MODE=server \
+    UTILSPARC_MODE=server \
     DOCKER_CONFIG=/data/docker-config \
     UV_CACHE_DIR=/data/cache/uv \
     CLAUDE_CONFIG_DIR=/data/claude \

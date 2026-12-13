@@ -1,20 +1,20 @@
-# MaranSoft Studio in server mode: Caddy (HTTP entry), the Studio, Forgejo (Git + image registry).
-# Start with `python deploy/maransoft.py up` (creates the technical account and the token before starting the Studio).
+# UtilsParc Studio in server mode: Caddy (HTTP entry), the Studio, Forgejo (Git + image registry).
+# Start with `python deploy/utilsparc.py up` (creates the technical account and the token before starting the Studio).
 #
-#   http://studio.localhost          -> MaranSoft Studio
+#   http://studio.localhost          -> UtilsParc Studio
 #   http://localhost:3000            -> Forgejo (repositories, image registry localhost:3000/di/...)
 #   http://<application>.localhost   -> each application started by the Studio (container of the same name)
 #
-# On a server: set the public addresses in the Studio (Settings > Publication), then run `python deploy/maransoft.py up`
+# On a server: set the public addresses in the Studio (Settings > Publication), then run `python deploy/utilsparc.py up`
 # again so that Forgejo and the sign-in follow (see README, "Server mode").
-name: maransoft-studio
+name: utilsparc-studio
 
 services:
   caddy:
     image: caddy:2.11.9-alpine
     ports:
-      - "${MARANSOFT_HTTP_PORT:-80}:80"
-      - "${MARANSOFT_HTTPS_PORT:-443}:443"
+      - "${UTILSPARC_HTTP_PORT:-80}:80"
+      - "${UTILSPARC_HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # Site file written by the Studio (Settings > Publication).
@@ -28,36 +28,36 @@ services:
     build:
       context: ..
       dockerfile: deploy/studio.Dockerfile
-    image: maransoft-studio:dev
+    image: utilsparc-studio:dev
     environment:
-      MARANSOFT_MODE: server
-      MARANSOFT_STUDIO_HOSTS: studio.localhost
-      MARANSOFT_APPS_DOMAIN: localhost
-      MARANSOFT_PUBLIC_SCHEME: http
-      MARANSOFT_PUBLIC_PORT: "${MARANSOFT_HTTP_PORT:-80}"
-      MARANSOFT_APPS_NETWORK: maransoft-apps
-      MARANSOFT_PROXY_URL: http://caddy
-      MARANSOFT_REGISTRY: localhost:3000
+      UTILSPARC_MODE: server
+      UTILSPARC_STUDIO_HOSTS: studio.localhost
+      UTILSPARC_APPS_DOMAIN: localhost
+      UTILSPARC_PUBLIC_SCHEME: http
+      UTILSPARC_PUBLIC_PORT: "${UTILSPARC_HTTP_PORT:-80}"
+      UTILSPARC_APPS_NETWORK: utilsparc-apps
+      UTILSPARC_PROXY_URL: http://caddy
+      UTILSPARC_REGISTRY: localhost:3000
       FORGEJO_URL: http://forgejo:3000
       FORGEJO_PUBLIC_URL: http://localhost:3000
       FORGEJO_ORG: di
-      FORGEJO_USER: maransoft-admin
+      FORGEJO_USER: utilsparc-admin
       FORGEJO_TOKEN_FILE: /run/secrets/forgejo_token
-      MARANSOFT_TEAM: studio
-      MARANSOFT_OAUTH_FILE: /run/secrets/maransoft_oauth
-      MARANSOFT_CADDY_SITES: /srv/caddy-sites
+      UTILSPARC_TEAM: studio
+      UTILSPARC_OAUTH_FILE: /run/secrets/utilsparc_oauth
+      UTILSPARC_CADDY_SITES: /srv/caddy-sites
       # Developer agent (Claude Code): API key, budget and duration per creation (see studio/developer.py).
       ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
-      MARANSOFT_AGENT_BUDGET_USD: "${MARANSOFT_AGENT_BUDGET_USD:-8}"
-      MARANSOFT_AGENT_TIMEOUT_MIN: "${MARANSOFT_AGENT_TIMEOUT_MIN:-45}"
-      MARANSOFT_AGENT_MODEL: "${MARANSOFT_AGENT_MODEL:-}"
+      UTILSPARC_AGENT_BUDGET_USD: "${UTILSPARC_AGENT_BUDGET_USD:-8}"
+      UTILSPARC_AGENT_TIMEOUT_MIN: "${UTILSPARC_AGENT_TIMEOUT_MIN:-45}"
+      UTILSPARC_AGENT_MODEL: "${UTILSPARC_AGENT_MODEL:-}"
     volumes:
       - studio-data:/data
       - caddy-sites:/srv/caddy-sites
       # The Studio builds the images and starts the applications: access to the Docker engine is equivalent to
-      # administration rights on the host. Reserve this server for MaranSoft Studio.
+      # administration rights on the host. Reserve this server for UtilsParc Studio.
       - /var/run/docker.sock:/var/run/docker.sock
-    secrets: [forgejo_token, maransoft_oauth, anthropic_api_key]
+    secrets: [forgejo_token, utilsparc_oauth, anthropic_api_key]
     # Not on the applications' network: an application cannot reach the Studio or Forgejo.
     networks: [edge, forge]
     depends_on:
@@ -69,13 +69,13 @@ services:
     image: codeberg.org/forgejo/forgejo:17.0.2-rootless
     environment:
       FORGEJO__database__DB_TYPE: sqlite3
-      # Public address: Settings > Publication, applied by `python deploy/maransoft.py up`.
-      FORGEJO__server__DOMAIN: "${MARANSOFT_FORGEJO_DOMAIN:-localhost}"
+      # Public address: Settings > Publication, applied by `python deploy/utilsparc.py up`.
+      FORGEJO__server__DOMAIN: "${UTILSPARC_FORGEJO_DOMAIN:-localhost}"
       FORGEJO__server__HTTP_PORT: "3000"
-      FORGEJO__server__ROOT_URL: "${MARANSOFT_FORGEJO_ROOT_URL:-http://localhost:3000/}"
+      FORGEJO__server__ROOT_URL: "${UTILSPARC_FORGEJO_ROOT_URL:-http://localhost:3000/}"
       FORGEJO__server__DISABLE_SSH: "true"
       FORGEJO__security__INSTALL_LOCK: "true"
-      FORGEJO__security__MIN_PASSWORD_LENGTH: "6"  # allows the default administrator password (see deploy/maransoft.py)
+      FORGEJO__security__MIN_PASSWORD_LENGTH: "6"  # allows the default administrator password (see deploy/utilsparc.py)
       FORGEJO__service__DISABLE_REGISTRATION: "true"
       FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
       FORGEJO__repository__DEFAULT_BRANCH: main
@@ -100,27 +100,27 @@ networks:
   forge: {}
   apps:
     # Applications' network: Caddy reaches them by their container name (<name>.localhost -> <name>:8000).
-    name: maransoft-apps
+    name: utilsparc-apps
 
 secrets:
   forgejo_token:
     file: ./secrets/forgejo-token
-  maransoft_oauth:
-    file: ./secrets/maransoft-oauth.json
+  utilsparc_oauth:
+    file: ./secrets/utilsparc-oauth.json
   anthropic_api_key:
     file: ./secrets/anthropic-api-key
 
-# Fixed names. Data from before the rename is copied by `python deploy/maransoft.py up`.
+# Fixed names. Data from before the rename is copied by `python deploy/utilsparc.py up`.
 volumes:
   caddy-data:
-    name: maransoft-studio_caddy-data
+    name: utilsparc-studio_caddy-data
   caddy-config:
-    name: maransoft-studio_caddy-config
+    name: utilsparc-studio_caddy-config
   caddy-sites:
-    name: maransoft-studio_caddy-sites
+    name: utilsparc-studio_caddy-sites
   studio-data:
-    name: maransoft-studio_studio-data
+    name: utilsparc-studio_studio-data
   forgejo-data:
-    name: maransoft-studio_forgejo-data
+    name: utilsparc-studio_forgejo-data
   forgejo-config:
-    name: maransoft-studio_forgejo-config
+    name: utilsparc-studio_forgejo-config

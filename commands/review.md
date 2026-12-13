@@ -12,7 +12,7 @@ allowed-tools: Bash, Read, Write, Edit, Glob, Grep, Agent
    - `code-reviewer`: correctness, compliance with the spec (is each AC implemented and tested? and, if the spec has a Traceability section, is each EX-nnn requirement of the specification covered?), readability, maintainability;
    - `security-reviewer`: input, authentication and authorisation, secrets, injection, personal data, dependencies;
    - `devops-engineer`, **only** if a Dockerfile, a compose file, the CI or the configuration changed;
-   - `ui-engineer`, **only** if the web interface (`web/static/`, HTML, CSS, JS) changed: compliance with the MaranSoft design system, light and dark themes, accessibility.
+   - `ui-engineer`, **only** if the web interface (`web/static/`, HTML, CSS, JS) changed: compliance with the UtilsParc design system, light and dark themes, accessibility.
 4. **Consolidate** into `.harness/reviews/<slug>.md`: table `Severity | File:line | Finding | Proposed fix`, severities BLOCKER / MAJOR / MINOR / SUGGESTION, without duplicates. Check each BLOCKER and MAJOR yourself in the code before keeping it.
 5. `python "${CLAUDE_PLUGIN_ROOT}/scripts/harness_state.py" set --phase review`.
 6. Fix the BLOCKERs and MAJORs (with TDD if it is a bug), re-run the gates and mark the items handled in the review file. For a fix that changes the design, ask first.

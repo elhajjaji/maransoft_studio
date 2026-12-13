@@ -1,4 +1,4 @@
-/* MaranSoft Studio.
+/* UtilsParc Studio.
    Home, applications, administration and help in a sidebar; creating an application and its page
    in a full-screen workspace (one application on screen); hourglass and agent logs. */
 import { ACCENTS, initThemePicker } from "/shared/theme.js";
@@ -101,7 +101,7 @@ const AGENTS = {
   publish: [t("JFrog Publisher"), "#7fd1c7"],
   kube: [t("Kubernetes Pilot"), "#b39dff"],
 };
-const agentOf = (key) => AGENTS[key] ?? ["MaranSoft Studio", "#a8a29a"];
+const agentOf = (key) => AGENTS[key] ?? ["UtilsParc Studio", "#a8a29a"];
 
 const KIND_COLOR = { pdf: "#c4503a", docx: "#1666d8", doc: "#1666d8", xlsx: "#0f9d58", xls: "#0f9d58", pptx: "#d65f45", image: "#6b46c1" };
 const STATUS_ICON = { ok: "✓", warn: "!", fail: "✕", skip: "–" };
@@ -2965,8 +2965,8 @@ const WRITE_ONLY = new Set(["token", "ca"]); // never shown again: empty = keep 
 const savedOn = (iso) => (iso ? dateFormat.format(new Date(iso)) : null);
 const ADMIN_PAGES = {
   settings: [t("Settings"), t("Values offered to new applications.")],
-  connections: [t("Connections"), t("External tools, all optional: when disabled, MaranSoft Studio works on its own.")],
-  accounts: [t("Accounts"), t("The people who can sign in to MaranSoft Studio, and their role.")],
+  connections: [t("Connections"), t("External tools, all optional: when disabled, UtilsParc Studio works on its own.")],
+  accounts: [t("Accounts"), t("The people who can sign in to UtilsParc Studio, and their role.")],
 };
 
 function adminError(id, message) {
@@ -3129,7 +3129,7 @@ function applyOrgColor(color) {
 function serverCommand() {
   const v = (id) => $(id).value.trim().toLowerCase().replace(/\.+$/, "");
   const studio = v("adm-pub-studio"), forgejo = v("adm-pub-forgejo"), domain = v("adm-pub-domain");
-  const args = ["python deploy/maransoft.py up"];
+  const args = ["python deploy/utilsparc.py up"];
   if (studio && domain === studio && (!forgejo || forgejo === `git.${studio}`)) args.push(`--domain ${studio}`);
   else {
     if (studio) args.push(`--studio-host ${studio}`);
@@ -3604,7 +3604,7 @@ function spaceCard(app, biggest) {
 
 $("space-refresh").addEventListener("click", loadSpace);
 
-/* ---------- navigation: MaranSoft Studio pages and an application's workspace ---------- */
+/* ---------- navigation: UtilsParc Studio pages and an application's workspace ---------- */
 
 const SHELL_PAGES = { home: "home", apps: "apps", space: "space", settings: "admin", connections: "admin", accounts: "admin", help: "help", guide: "guide" };
 const ADMIN_ROUTES = new Set(["settings", "connections", "accounts"]);
@@ -3645,11 +3645,11 @@ function route() {
       renderWsTitle();
       renderPreview();
       renderStageTitle();
-      document.title = t("New application · MaranSoft Studio");
+      document.title = t("New application · UtilsParc Studio");
       if (!state.job) $("name").focus({ preventScroll: true });
     } else {
       renderAppView();
-      document.title = `${state.apps.find((a) => a.id === arg)?.name ?? t("Application")} · MaranSoft Studio`;
+      document.title = `${state.apps.find((a) => a.id === arg)?.name ?? t("Application")} · UtilsParc Studio`;
     }
   } else {
     for (const page of document.querySelectorAll(".fs-page")) page.hidden = page.dataset.page !== SHELL_PAGES[name];
@@ -3657,7 +3657,7 @@ function route() {
     if (name === "space") loadSpace();
     if (name === "guide") loadGuide();
     const titles = { home: "", apps: t("Applications · "), space: t("Space and usage · "), help: t("Help · "), guide: t("User guide · "), settings: t("Settings · "), connections: t("Connections · "), accounts: t("Accounts · ") };
-    document.title = `${titles[name] ?? ""}MaranSoft Studio`;
+    document.title = `${titles[name] ?? ""}UtilsParc Studio`;
   }
   window.scrollTo(0, 0);
 }

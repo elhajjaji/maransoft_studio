@@ -1,6 +1,6 @@
 """Server mode: public addresses of the Studio, of Forgejo and of the applications, set in Settings > Publication.
 
-- The deployment's environment (MARANSOFT_STUDIO_HOSTS, MARANSOFT_APPS_DOMAIN…) gives the starting values; a value
+- The deployment's environment (UTILSPARC_STUDIO_HOSTS, UTILSPARC_APPS_DOMAIN…) gives the starting values; a value
   set in the Studio replaces it (`effective`).
 - The Studio writes Caddy's site file (`caddy_sites`) into a folder shared with Caddy, then asks Caddy to reload.
 - HTTPS: Caddy obtains one certificate per address at its first visit ("on-demand TLS"), after asking the Studio
@@ -27,9 +27,9 @@ import forge
 
 # First labels an application cannot take: they would hide another service of the same domain.
 RESERVED = frozenset({"www", "studio", "git", "forgejo", "caddy", "api", "admin", "mail", "smtp", "registry", "auth"})
-SITES_ENV = "MARANSOFT_CADDY_SITES"  # folder shared with Caddy (deploy/docker-compose.yml)
+SITES_ENV = "UTILSPARC_CADDY_SITES"  # folder shared with Caddy (deploy/docker-compose.yml)
 DEFAULT_SITES = "/srv/caddy-sites"
-CADDY_ENV = "MARANSOFT_CADDY_CONTAINER"
+CADDY_ENV = "UTILSPARC_CADDY_CONTAINER"
 LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 
 
@@ -71,7 +71,7 @@ def caddy_sites(config: forge.ServerConfig, pub: dict[str, Any]) -> str:
     forgejo = pub.get("forgejo_host") or ""
     public = [h for h in config.studio_hosts if not (https and _local(h))]
     local = [h for h in config.studio_hosts if https and _local(h)]  # no certificate for *.localhost: kept in HTTP
-    blocks = ["# Written by MaranSoft Studio (Settings > Publication): do not edit, your changes would be replaced."]
+    blocks = ["# Written by UtilsParc Studio (Settings > Publication): do not edit, your changes would be replaced."]
     if public:
         blocks.append(f"{', '.join(prefix + h for h in public)} {{{tls}\n\treverse_proxy studio:8765\n}}")
     if local:
@@ -83,7 +83,7 @@ def caddy_sites(config: forge.ServerConfig, pub: dict[str, Any]) -> str:
         "\t@app header_regexp app Host ^([a-z0-9][a-z0-9-]{0,61}[a-z0-9])\\.\n"
         "\thandle @app {\n\t\treverse_proxy {re.app.1}:8000\n\t}\n"
         '\thandle {\n\t\trespond "Unknown address." 404\n\t}\n'
-        '\thandle_errors {\n\t\trespond "Application stopped or not found: start it again from MaranSoft Studio." 502\n\t}\n}'
+        '\thandle_errors {\n\t\trespond "Application stopped or not found: start it again from UtilsParc Studio." 502\n\t}\n}'
     )
     if not https:
         blocks.append('http:// {\n\trespond "Unknown address." 404\n}')
@@ -125,7 +125,7 @@ def caddy_container() -> str | None:
     if not docker:
         return None
     out = subprocess.run(  # noqa: S603 - resolved executable, fixed arguments
-        [docker, "ps", "-q", "--filter", "label=com.docker.compose.service=caddy", "--filter", "label=com.docker.compose.project=maransoft-studio"],
+        [docker, "ps", "-q", "--filter", "label=com.docker.compose.service=caddy", "--filter", "label=com.docker.compose.project=utilsparc-studio"],
         capture_output=True, text=True, timeout=20, check=False,
     )  # fmt: skip
     ids = out.stdout.split()

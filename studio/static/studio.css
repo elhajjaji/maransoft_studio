@@ -6,7 +6,7 @@
   border-radius: 999px; background: var(--brick); color: var(--on-accent); font-size: 13px; font-weight: 700;
 }
 
-/* ---------- Layout: see "MaranSoft Studio: shell and workshop" at the end of the file ---------- */
+/* ---------- Layout: see "UtilsParc Studio: shell and workshop" at the end of the file ---------- */
 .card { background: var(--panel); border-radius: 12px; padding: 18px; }
 
 .wizard {
@@ -235,7 +235,7 @@
   border: 0; padding: 0 4px; background: none; color: var(--brick); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
 }
 
-/* ---------- Brand: MaranSoft Studio (blue logo on a white plate, readable in light and dark) ---------- */
+/* ---------- Brand: UtilsParc Studio (blue logo on a white plate, readable in light and dark) ---------- */
 .di {
   display: inline-block; text-decoration: none; cursor: help; font-weight: 700; line-height: 1.05;
   padding: 0 .14em; margin: 0 .02em; border-radius: .14em; background: linear-gradient(135deg, #f7830f, #e2570c); color: #fff;
@@ -322,7 +322,7 @@ body[data-mode="server"] .adm-accounts { display: grid; gap: 12px; }
 @media (max-width: 760px) { .acc-new { grid-template-columns: 1fr 1fr; } }
 
 /* =====================================================================
-   MaranSoft Studio: shell (sidebar) and workshop (a single application)
+   UtilsParc Studio: shell (sidebar) and workshop (a single application)
    ===================================================================== */
 [hidden] { display: none !important; }
 body { margin: 0; }
@@ -733,7 +733,7 @@ dialog.fs-drawer[open] { display: grid; animation: drawer-in .22s ease-out; }
   --brick-tint: light-dark(#fbe9e4, #2a1d1b);
   --brick-ink: light-dark(#a63b24, #ffb4a3);
   --prus: light-dark(#3b5bdb, #8ea2ff);
-  /* MaranSoft logo blue: main actions and active page; --brick stays the error colour */
+  /* UtilsParc logo blue: main actions and active page; --brick stays the error colour */
   --brand: light-dark(#1565c0, #6cb0ff);
   --brand-tint: light-dark(#e8f1fc, #16243a);
   --brand-ink: light-dark(#0d4a94, #a9d0ff);

@@ -20,16 +20,16 @@ deployer = server.deployer
 auth = server.auth
 
 SERVER_ENV = {
-    "MARANSOFT_MODE": "server",
-    "MARANSOFT_STUDIO_HOSTS": "studio.localhost, Studio.Example.com",
-    "MARANSOFT_APPS_DOMAIN": "apps.example.com.",
-    "MARANSOFT_PUBLIC_SCHEME": "https",
-    "MARANSOFT_PUBLIC_PORT": "443",
-    "MARANSOFT_REGISTRY": "registry.example.com",
+    "UTILSPARC_MODE": "server",
+    "UTILSPARC_STUDIO_HOSTS": "studio.localhost, Studio.Example.com",
+    "UTILSPARC_APPS_DOMAIN": "apps.example.com.",
+    "UTILSPARC_PUBLIC_SCHEME": "https",
+    "UTILSPARC_PUBLIC_PORT": "443",
+    "UTILSPARC_REGISTRY": "registry.example.com",
     "FORGEJO_URL": "http://forgejo:3000/",
     "FORGEJO_PUBLIC_URL": "https://git.example.com",
     "FORGEJO_ORG": "di",
-    "FORGEJO_USER": "maransoft-admin",
+    "FORGEJO_USER": "utilsparc-admin",
 }
 TOKEN = "test-token-0123456789"
 
@@ -61,7 +61,7 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 def test_local_mode_has_no_server_config() -> None:
     assert forge.ServerConfig.from_env({}) is None
-    assert forge.ServerConfig.from_env({"MARANSOFT_MODE": "local"}) is None
+    assert forge.ServerConfig.from_env({"UTILSPARC_MODE": "local"}) is None
 
 
 def test_server_config_normalises_values(config: forge.ServerConfig) -> None:
@@ -75,7 +75,7 @@ def test_server_config_normalises_values(config: forge.ServerConfig) -> None:
 
 
 def test_public_url_keeps_non_default_port() -> None:
-    cfg = forge.ServerConfig.from_env({"MARANSOFT_MODE": "server", "MARANSOFT_PUBLIC_PORT": "8080"})
+    cfg = forge.ServerConfig.from_env({"UTILSPARC_MODE": "server", "UTILSPARC_PUBLIC_PORT": "8080"})
     assert cfg is not None
     assert cfg.app_url("app") == "http://app.localhost:8080/"
 
@@ -84,12 +84,12 @@ def test_public_url_keeps_non_default_port() -> None:
 
 
 def test_missing_or_empty_token_is_a_clear_error(tmp_path: Path) -> None:
-    cfg = forge.ServerConfig.from_env({"MARANSOFT_MODE": "server", "FORGEJO_TOKEN_FILE": str(tmp_path / "absent")})
+    cfg = forge.ServerConfig.from_env({"UTILSPARC_MODE": "server", "FORGEJO_TOKEN_FILE": str(tmp_path / "absent")})
     assert cfg is not None
     with pytest.raises(RuntimeError, match="Unreadable"):
         forge.Forge(cfg).token()
     (tmp_path / "empty").write_text("", encoding="utf-8")
-    cfg = forge.ServerConfig.from_env({"MARANSOFT_MODE": "server", "FORGEJO_TOKEN_FILE": str(tmp_path / "empty")})
+    cfg = forge.ServerConfig.from_env({"UTILSPARC_MODE": "server", "FORGEJO_TOKEN_FILE": str(tmp_path / "empty")})
     assert cfg is not None
     with pytest.raises(RuntimeError, match="Empty"):
         forge.Forge(cfg).token()
@@ -123,7 +123,7 @@ def test_start_app_joins_apps_network(config: forge.ServerConfig, calls: list[di
     assert forge.Forge(config).start_app("hgs-suivi", "img:1", print)
     run = calls[-1]["cmd"]
     assert run[:3] == ["docker", "run", "-d"]
-    assert run[run.index("--network") + 1] == "maransoft-apps"
+    assert run[run.index("--network") + 1] == "utilsparc-apps"
     assert run[run.index("--name") + 1] == "hgs-suivi"
     assert "--network-alias" not in run
 
@@ -261,7 +261,7 @@ def platform_studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
     monkeypatch.setenv("FORGEJO_TOKEN_FILE", str(tmp_path / "token"))
     oauth_file = tmp_path / "oauth.json"
     oauth_file.write_text(json.dumps({"id": 1, "client_id": "client-studio", "client_secret": "secret-studio"}), encoding="utf-8")
-    monkeypatch.setenv("MARANSOFT_OAUTH_FILE", str(oauth_file))
+    monkeypatch.setenv("UTILSPARC_OAUTH_FILE", str(oauth_file))
     parent = tmp_path / "apps"
     parent.mkdir()
     st = server.Studio(parent, home=tmp_path / "home")
@@ -434,7 +434,7 @@ def test_missing_oauth_client_gives_clear_page(platform_studio: tuple[Web, serve
     assert st.auth is not None
     st.auth.oauth_file.write_text("", encoding="utf-8")
     status, page, _ = web.request("GET", "/auth/login")
-    assert status == 503 and "maransoft.py up" in page
+    assert status == 503 and "utilsparc.py up" in page
 
 
 # -- JFrog connection (server mode)
@@ -676,7 +676,7 @@ def fake_kube() -> Iterator[tuple[str, dict[str, dict[str, Any]], list[tuple[str
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
             if not self._guard():
                 return
-            assert parse_qs(url.query) == {"fieldManager": ["maransoft_studio"], "force": ["true"]}
+            assert parse_qs(url.query) == {"fieldManager": ["utilsparc_studio"], "force": ["true"]}
             objects[url.path] = body
             self._send(200, body)
 
@@ -781,7 +781,7 @@ def test_kube_wait_ready_times_out() -> None:
 def fake_forgejo_accounts(platform: Any, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, Any]]:
     calls: list[tuple[str, str, Any]] = []
     users = [
-        {"login": "maransoft-admin", "full_name": "", "email": "f@x", "is_admin": True},
+        {"login": "utilsparc-admin", "full_name": "", "email": "f@x", "is_admin": True},
         {"login": "marie", "full_name": "Marie Test", "email": "m@x", "is_admin": False},
         {"login": "chef", "full_name": "Chef Test", "email": "c@x", "is_admin": False},
         {"login": "paul", "full_name": "Paul Test", "email": "p@x", "is_admin": False, "prohibit_login": True},
@@ -792,7 +792,7 @@ def fake_forgejo_accounts(platform: Any, monkeypatch: pytest.MonkeyPatch) -> lis
         if path.startswith("/orgs/di/teams"):
             return 200, [{"id": 1, "name": "Owners"}, {"id": 2, "name": "studio"}]
         if path.startswith("/teams/1/members?"):
-            return 200, [{"login": "maransoft-admin"}, {"login": "chef"}]
+            return 200, [{"login": "utilsparc-admin"}, {"login": "chef"}]
         if path.startswith("/teams/2/members?"):
             return 200, [{"login": "marie"}]
         if path.startswith("/admin/users?"):
@@ -813,7 +813,7 @@ def test_list_users_with_roles(config: forge.ServerConfig, monkeypatch: pytest.M
     platform = forge.Forge(config)
     fake_forgejo_accounts(platform, monkeypatch)
     users = {u["login"]: u for u in platform.list_users()}
-    assert "maransoft-admin" not in users  # technical account hidden
+    assert "utilsparc-admin" not in users  # technical account hidden
     assert (users["chef"]["role"], users["marie"]["role"], users["paul"]["role"]) == ("admin", "user", "none")
     assert users["paul"]["active"] is False and users["marie"]["active"] is True
 
@@ -827,7 +827,7 @@ def test_create_user_sets_temporary_password_and_role(config: forge.ServerConfig
     assert ("PUT", "/teams/1/members/lea.test", None) in calls and ("DELETE", "/teams/2/members/lea.test", None) in calls
     with pytest.raises(RuntimeError, match="already exists"):
         platform.create_user("marie", "", "m@example.com", "user")
-    for bad in ("", "-x", "a b", "maransoft-admin"):
+    for bad in ("", "-x", "a b", "utilsparc-admin"):
         with pytest.raises(ValueError):
             platform.create_user(bad, "", "x@example.com", "user")
     with pytest.raises(ValueError, match="e-mail"):

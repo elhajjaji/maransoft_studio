@@ -1,6 +1,6 @@
-# Guia do utilizador do MaranSoft Studio
+# Guia do utilizador do UtilsParc Studio
 
-O MaranSoft Studio cria aplicações web a partir de uma descrição escrita. Descreve a necessidade; agentes escrevem, constroem e testam a aplicação; depois o Studio implementa-a. Em seguida, faz a aplicação evoluir através de pedidos sucessivos, e pode exportá-la para a implementar noutro lado. A descrição pode ser escrita em qualquer língua: a aplicação gerada usa a língua da descrição.
+O UtilsParc Studio cria aplicações web a partir de uma descrição escrita. Descreve a necessidade; agentes escrevem, constroem e testam a aplicação; depois o Studio implementa-a. Em seguida, faz a aplicação evoluir através de pedidos sucessivos, e pode exportá-la para a implementar noutro lado. A descrição pode ser escrita em qualquer língua: a aplicação gerada usa a língua da descrição.
 
 Este guia segue a ordem de utilização: abrir o Studio, criar uma aplicação, acompanhar a sua construção, utilizá-la, fazê-la evoluir, exportá-la e eliminá-la. A última parte destina-se aos administradores.
 

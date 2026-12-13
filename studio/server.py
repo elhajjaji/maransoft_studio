@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MaranSoft Studio: graphical interface to create applications.
+"""UtilsParc Studio: graphical interface to create applications.
 
 Usage :
     python server.py [--port 8765] [--parent FOLDER] [--open]
@@ -8,7 +8,7 @@ The server only listens on 127.0.0.1. Every /api/* call requires the session
 token injected into the page (X-Studio-Token header) and a local Host header.
 The administrator settings (Git, JFrog, default values) are described in settings.py; the
 /api/admin/* routes also require an administrator session (X-Admin-Token header).
-Server mode (MARANSOFT_MODE=server, see forge.py and auth.py): sign-in with Forgejo accounts; the page
+Server mode (UTILSPARC_MODE=server, see forge.py and auth.py): sign-in with Forgejo accounts; the page
 token is the session's, administration is reserved for the "admin" role.
 Standard library only: no dependency to install.
 """
@@ -97,21 +97,21 @@ USER_ACTION_PATH = re.compile(r"^/api/admin/users/([A-Za-z0-9][A-Za-z0-9._-]{0,3
 CLAUDE_ON_SERVER = "Reserved for the Studio's administrators: they sign the Studio's Claude Code in."
 CLAUDE_ACTIONS = {"/api/claude/login", "/api/claude/code", "/api/claude/cancel", "/api/claude/logout", "/api/claude/install"}
 ADMIN_PATHS = {"/api/admin/setup", "/api/admin/login", "/api/admin/logout", "/api/admin/settings", "/api/admin/password"}
-STUDIO_NAME = "MaranSoft Studio"
+STUDIO_NAME = "UtilsParc Studio"
 AUTH_PAGE = """<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{title} · MaranSoft Studio</title>
+  <title>{title} · UtilsParc Studio</title>
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/app.css">
   <link rel="stylesheet" href="/static/studio.css">
-  <link rel="icon" href="/static/maransoft-mark.png" type="image/png">
+  <link rel="icon" href="/static/utilsparc-mark.png" type="image/png">
 </head>
 <body class="auth-page">
   <main class="auth-card">
-    <img src="/static/maransoft-studio-logo.png" alt="MaranSoft Studio" width="210" height="42">
+    <img src="/static/utilsparc-studio-logo.png" alt="UtilsParc Studio" width="190" height="52">
     <h1>{title}</h1>
     <p>{message}</p>
     <a class="btn main" href="{href}">{label}</a>
@@ -979,7 +979,7 @@ class Creator:
         owner = req.get("owner") or {}
         author = (owner["name"], owner["email"]) if owner else None
         message = f"Initial commit of {req['name']} ({STUDIO_NAME})"
-        if not forge.commit(dest, message, job.write, author, f"{self.platform.config.user}@maransoft.local"):
+        if not forge.commit(dest, message, job.write, author, f"{self.platform.config.user}@utilsparc.local"):
             step.status, step.detail = "warn", "Initial commit impossible: see the log"
             return
         push = ["git", "push", "-q", repo["remote"], "HEAD:main"]

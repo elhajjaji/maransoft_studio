@@ -1,6 +1,6 @@
 ---
 name: ui-engineer
-description: Interface engineer. Builds or reviews web screens following the MaranSoft design system (ui-design-system skill): visual fidelity to the design system, light/dark themes, interactivity, accessibility. Use for any addition or change in web/static, or during /app-harness:review when the interface changed.
+description: Interface engineer. Builds or reviews web screens following the UtilsParc design system (ui-design-system skill): visual fidelity to the design system, light/dark themes, interactivity, accessibility. Use for any addition or change in web/static, or during /app-harness:review when the interface changed.
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

@@ -1,4 +1,4 @@
-"""Sign-in to MaranSoft Studio in server mode, with Forgejo accounts (OAuth2 + PKCE).
+"""Sign-in to UtilsParc Studio in server mode, with Forgejo accounts (OAuth2 + PKCE).
 
 Parcours :
 1. /auth/login: the Studio creates a state and a PKCE verifier, then redirects to Forgejo;
@@ -33,8 +33,8 @@ from typing import Any
 
 import forge
 
-SESSION_COOKIE = "maransoft_session"
-LOGIN_COOKIE = "maransoft_login"
+SESSION_COOKIE = "utilsparc_session"
+LOGIN_COOKIE = "utilsparc_login"
 SESSION_TTL = 8 * 3600
 LOGIN_TTL = 600
 MAX_PENDING = 1000
@@ -92,7 +92,7 @@ class Auth:
         return self.platform.config
 
     def registered(self) -> list[str]:
-        """Return addresses Forgejo accepts (written by deploy/maransoft.py into the credentials file)."""
+        """Return addresses Forgejo accepts (written by deploy/utilsparc.py into the credentials file)."""
         try:
             data = json.loads(self.oauth_file.read_text(encoding="utf-8"))
             return [str(u) for u in data.get("redirect_uris") or []]
@@ -102,7 +102,7 @@ class Auth:
     @property
     def redirect_uri(self) -> str:
         """The first Studio address known to Forgejo: a new address (Settings > Publication) is only used once
-        `deploy/maransoft.py up` has registered it, so changing it never locks the administrators out."""
+        `deploy/utilsparc.py up` has registered it, so changing it never locks the administrators out."""
         options = [self.config.public_url(h) + "auth/callback" for h in self.config.studio_hosts]
         known = self.registered()
         return next((u for u in options if u in known), known[0] if known else options[0])
@@ -112,12 +112,12 @@ class Auth:
         return self.config.scheme == "https"
 
     def client(self) -> tuple[str, str]:
-        """Credentials of the Studio's OAuth application (created by deploy/maransoft.py, re-read on each use)."""
+        """Credentials of the Studio's OAuth application (created by deploy/utilsparc.py, re-read on each use)."""
         try:
             data = json.loads(self.oauth_file.read_text(encoding="utf-8"))
             return str(data["client_id"]), str(data["client_secret"])
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            raise AuthError("Forgejo sign-in not configured: run deploy/maransoft.py up again.") from exc
+            raise AuthError("Forgejo sign-in not configured: run deploy/utilsparc.py up again.") from exc
 
     # -- sign-in flow
     def begin(self) -> tuple[str, str]:

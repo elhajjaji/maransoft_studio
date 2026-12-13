@@ -6,23 +6,23 @@
   <meta name="studio-token" content="{{token}}">
   <meta name="org-lang" content="{{org_lang}}">
   <meta name="org-color" content="{{org_color}}">
-  <title>MaranSoft Studio</title>
+  <title>UtilsParc Studio</title>
   <script src="/static/early-theme.js"></script>
   <link rel="stylesheet" href="/shared/tokens.css">
   <link rel="stylesheet" href="/shared/app.css">
   <link rel="stylesheet" href="/static/studio.css">
-  <link rel="icon" href="/static/maransoft-mark.png" type="image/png">
+  <link rel="icon" href="/static/utilsparc-mark.png" type="image/png">
   <script type="module" src="/static/studio.js"></script>
 </head>
 <body>
-  <!-- ================= MaranSoft Studio: home, applications, administration, help ================= -->
+  <!-- ================= UtilsParc Studio: home, applications, administration, help ================= -->
   <div class="fs-shell" id="shell">
     <aside class="fs-side" id="side" aria-label="Navigation">
       <div class="fs-side-head">
-        <a class="fs-brand" href="#/home" aria-label="MaranSoft Studio, home">
+        <a class="fs-brand" href="#/home" aria-label="UtilsParc Studio, home">
           <span class="brand-plate">
-            <img class="brand-full" src="/static/maransoft-studio-logo.png" alt="MaranSoft Studio" width="210" height="42">
-            <img class="brand-mark" src="/static/maransoft-mark.png" alt="" width="40" height="40">
+            <img class="brand-full" src="/static/utilsparc-studio-logo.png" alt="UtilsParc Studio" width="190" height="52">
+            <img class="brand-mark" src="/static/utilsparc-mark.png" alt="" width="40" height="40">
           </span>
         </a>
       </div>
@@ -133,7 +133,7 @@
       <section class="fs-page" data-page="apps" aria-labelledby="apps-title" hidden>
         <div class="fs-hello">
           <h1 id="apps-title">Applications</h1>
-          <p class="muted" id="apps-lead">The applications created with MaranSoft Studio.</p>
+          <p class="muted" id="apps-lead">The applications created with UtilsParc Studio.</p>
         </div>
         <div class="fs-sec-head">
           <div class="fs-seg" id="apps-filter" role="group" aria-label="Filter the applications"></div>
@@ -222,7 +222,7 @@
                     <input id="adm-org-color-pick" type="color" value="#1565c0" aria-label="Pick a colour">
                     <input id="adm-org-color" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#1565c0" aria-describedby="adm-org-color-hint">
                   </div>
-                  <p class="hint" id="adm-org-color-hint">Buttons, links and highlights. Empty: MaranSoft blue.</p>
+                  <p class="hint" id="adm-org-color-hint">Buttons, links and highlights. Empty: UtilsParc blue.</p>
                 </div>
                 <div class="field">
                   <label for="adm-org-lang">Default language</label>
@@ -254,20 +254,20 @@
 
             <fieldset class="adm" data-tab="publication">
               <legend>Domain and publication</legend>
-              <p class="callout local-only" id="pub-local">Enter your domain here and save. On this computer the Studio keeps answering on 127.0.0.1: these addresses are for your server. Run the command below on the server (in the MaranSoft Studio folder): it starts the Studio there with these addresses.</p>
-              <p class="hint">Public addresses. Example: Studio on maransoft.example.com, Forgejo on git.maransoft.example.com, each application on &lt;name&gt;.maransoft.example.com. The DNS must point these names (and a wildcard *.domain) to this server.</p>
+              <p class="callout local-only" id="pub-local">Enter your domain here and save. On this computer the Studio keeps answering on 127.0.0.1: these addresses are for your server. Run the command below on the server (in the UtilsParc Studio folder): it starts the Studio there with these addresses.</p>
+              <p class="hint">Public addresses. Example: Studio on utilsparc.example.com, Forgejo on git.utilsparc.example.com, each application on &lt;name&gt;.utilsparc.example.com. The DNS must point these names (and a wildcard *.domain) to this server.</p>
               <div class="grid2">
                 <div class="field">
                   <label for="adm-pub-studio">Studio address</label>
-                  <input id="adm-pub-studio" maxlength="253" spellcheck="false" autocomplete="off" placeholder="maransoft.example.com">
+                  <input id="adm-pub-studio" maxlength="253" spellcheck="false" autocomplete="off" placeholder="utilsparc.example.com">
                 </div>
                 <div class="field">
                   <label for="adm-pub-forgejo">Forgejo address</label>
-                  <input id="adm-pub-forgejo" maxlength="253" spellcheck="false" autocomplete="off" placeholder="git.maransoft.example.com">
+                  <input id="adm-pub-forgejo" maxlength="253" spellcheck="false" autocomplete="off" placeholder="git.utilsparc.example.com">
                 </div>
                 <div class="field">
                   <label for="adm-pub-domain">Application domain</label>
-                  <input id="adm-pub-domain" maxlength="253" spellcheck="false" autocomplete="off" placeholder="maransoft.example.com" aria-describedby="adm-pub-domain-hint">
+                  <input id="adm-pub-domain" maxlength="253" spellcheck="false" autocomplete="off" placeholder="utilsparc.example.com" aria-describedby="adm-pub-domain-hint">
                   <p class="hint" id="adm-pub-domain-hint">Each application answers at &lt;name&gt;.&lt;domain&gt;.</p>
                 </div>
                 <div class="field">
@@ -309,7 +309,7 @@
                 <button class="btn" type="button" id="adm-pub-check">Check the DNS</button>
                 <ul class="pub-rows" id="adm-pub-rows" aria-live="polite"></ul>
               </div>
-              <p class="callout server-only">Saving applies the application addresses at once. A new Studio or Forgejo address also needs <code>python deploy/maransoft.py up</code> on the server (Forgejo address and sign-in); until then the current address keeps working.</p>
+              <p class="callout server-only">Saving applies the application addresses at once. A new Studio or Forgejo address also needs <code>python deploy/utilsparc.py up</code> on the server (Forgejo address and sign-in); until then the current address keeps working.</p>
             </fieldset>
 
             <fieldset class="adm" data-tab="general">
@@ -479,7 +479,7 @@
                 <label class="opt wide" for="adm-azure-pipeline">
                   <input id="adm-azure-pipeline" type="checkbox" role="switch" aria-describedby="adm-azure-pipeline-help">
                   <strong>Create the pipeline</strong>
-                  <small id="adm-azure-pipeline-help">Adds azure-pipelines.yml (quality checks, then Docker image) and creates the pipeline in the “MaranSoft Studio” folder.</small>
+                  <small id="adm-azure-pipeline-help">Adds azure-pipelines.yml (quality checks, then Docker image) and creates the pipeline in the “UtilsParc Studio” folder.</small>
                 </label>
               </div>
               <p class="adm-status" id="adm-azure-status"></p>
@@ -560,7 +560,7 @@
             <a href="/static/guide/architecture.svg" target="_blank" rel="noopener">Open the diagram (SVG)</a></p>
         </div>
         <figure class="fs-card guide-archi">
-          <img src="/static/guide/architecture.svg" alt="MaranSoft Studio architecture: web interface, Studio server, agents, harness, data, embedded Forgejo (Git and Docker image registry), optional external services, generated application and export." width="1280" height="840">
+          <img src="/static/guide/architecture.svg" alt="UtilsParc Studio architecture: web interface, Studio server, agents, harness, data, embedded Forgejo (Git and Docker image registry), optional external services, generated application and export." width="1280" height="840">
         </figure>
         <article class="fs-card fs-md guide-body" id="guide-body"><p class="muted">Loading the guide…</p></article>
       </section>
@@ -577,7 +577,7 @@
               Your browser cannot play MP4 video: use Edge, Chrome or Firefox.
             </video>
             <p class="demo-lang"><label for="demo-lang">Voice and subtitles</label> <select id="demo-lang"></select></p>
-            <figcaption id="demo-cap" class="muted">The goal of MaranSoft Studio, three applications built by the agents (sped up) and its architecture. The voice and the subtitles follow the language of the interface; you can change them under the video. The data is fictitious.</figcaption>
+            <figcaption id="demo-cap" class="muted">The goal of UtilsParc Studio, three applications built by the agents (sped up) and its architecture. The voice and the subtitles follow the language of the interface; you can change them under the video. The data is fictitious.</figcaption>
           </figure>
           <nav class="fs-card chapters" aria-label="Demo chapters">
             <h2 class="h3">Chapters</h2>
@@ -601,14 +601,14 @@
         </div>
         <details class="fs-card transcript">
           <summary>Full transcript</summary>
-            <p><button type="button" class="link" data-t="0.0">0:00</button> MaranSoft Studio has one goal: to turn an idea, written in plain words, into a real business application. Tested, packaged with Docker, and yours to keep, without a development project.</p>
+            <p><button type="button" class="link" data-t="0.0">0:00</button> UtilsParc Studio has one goal: to turn an idea, written in plain words, into a real business application. Tested, packaged with Docker, and yours to keep, without a development project.</p>
             <p><button type="button" class="link" data-t="18.21">0:18</button> You describe the app: who uses it, what it must do, and its rules. Then you pick a colour, tick Build the application, and click Create.</p>
             <p><button type="button" class="link" data-t="36.18">0:36</button> Claude Code agents take over: they write the code and the tests; the Studio checks the quality and deploys the app. Here, three applications are built at the same time, sped up about eighty times.</p>
             <p><button type="button" class="link" data-t="56.91">0:56</button> First use case: tracking the time of contractors. Weekly timesheets, approval by the manager, the budget used per project, and a CSV export ready for invoicing.</p>
             <p><button type="button" class="link" data-t="74.8">1:14</button> Second use case: taking notes. Markdown with a live preview, notebooks and tags, pinned notes, and instant search.</p>
             <p><button type="button" class="link" data-t="89.98">1:29</button> Third use case: homework help. Pupils follow their homework and ask for help; tutors answer with hints, and flashcards turn into a quiz with a score.</p>
             <p><button type="button" class="link" data-t="108.38">1:48</button> Under the hood, the Studio is a lightweight Python server. It drives Claude Code with the app-harness plugin: specialised agents, skills and hooks. Each application is a FastAPI project with its own SQLite or PostgreSQL database, its tests and its Docker Compose file. The Studio runs on a workstation, or on a server from its Docker image.</p>
-            <p><button type="button" class="link" data-t="140.48">2:20</button> The interface speaks nine languages, and MaranSoft Studio is open source, under the Apache license. Describe your next application: the agents will build it.</p>
+            <p><button type="button" class="link" data-t="140.48">2:20</button> The interface speaks nine languages, and UtilsParc Studio is open source, under the Apache license. Describe your next application: the agents will build it.</p>
         </details>
       </section>
     </div>
@@ -617,10 +617,10 @@
   <!-- ================= Workspace: one application on screen (creation or application page) ================= -->
   <div class="fs-ws" id="ws" hidden>
     <header class="fs-wbar">
-      <a class="fs-back" href="#/home" title="Back to MaranSoft Studio (Esc)">
+      <a class="fs-back" href="#/home" title="Back to UtilsParc Studio (Esc)">
         <span aria-hidden="true">‹</span>
-        <img src="/static/maransoft-mark.png" alt="" width="28" height="28">
-        <span class="sr-only">Back to MaranSoft Studio</span>
+        <img src="/static/utilsparc-mark.png" alt="" width="28" height="28">
+        <span class="sr-only">Back to UtilsParc Studio</span>
       </a>
       <div class="fs-crumb" id="ws-crumb"><span class="fs-dot" id="ws-dot" aria-hidden="true"></span><b id="ws-title">New application</b></div>
       <span class="spacer"></span>
@@ -713,7 +713,7 @@
               <p class="hint" id="docker-hint">Prefix of the Compose project, the containers and the image.</p>
             </div>
             <div class="field">
-              <span class="label">What should MaranSoft Studio do?</span>
+              <span class="label">What should UtilsParc Studio do?</span>
               <div class="options" id="options"></div>
             </div>
           </fieldset>

@@ -11,7 +11,7 @@ Documents: $ARGUMENTS
 1. **Import**: if files or a folder are given, import them (copy, Markdown extraction, index):
    `python "${CLAUDE_PLUGIN_ROOT}/scripts/extract_doc.py" <files…> --root .`
    Without an argument, use what is already in `.harness/specs/sources/` (for example uploaded through the Studio).
-   Also read the **application description** written in MaranSoft Studio, if it exists:
+   Also read the **application description** written in UtilsParc Studio, if it exists:
    `.harness/specs/besoin.md` (current version) and `.harness/specs/besoin-historique.md` (previous versions, context).
    No description and no document: ask for them, or suggest `/app-harness:spec <description>`.
 2. **Analyse**: delegate to the `requirements-analyst` agent, giving it the description (if any), the list of

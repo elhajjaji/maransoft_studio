@@ -145,7 +145,7 @@ organisation is likely. Markdown report (secrets masked) downloadable from the r
 application's `.harness/reports/diagnostic-claude.md`. Through the API: `GET /api/jobs/<id>/diagnostic`.
 
 **Sign-in required in generated applications**: the Developer agent adds a sign-in page, protects the business API
-(401 without a session) and creates the administrator account `admin` / `Admin2026!` at first start-up
+(401 without a session) and creates the administrator account `admin` / `secret` at first start-up
 (APP_ADMIN_LOGIN and APP_ADMIN_PASSWORD variables, development values to change in production).
 
 **Parallel generations**: during a generation, "＋ Start another application in parallel" frees the wizard; each
@@ -228,7 +228,7 @@ and three containers started by `deploy/docker-compose.yml`:
 
 | Container | Role | Local address |
 |-----------|------|---------------|
-| `caddy` | single entry point (port 80): Studio and applications | — |
+| `caddy` | single entry point (ports 80 and 443): Studio, Forgejo and applications | — |
 | `studio` | MaranSoft Studio (`MARANSOFT_MODE=server`): creates, builds and runs the applications | `http://studio.localhost/` |
 | `forgejo` | Git repositories and image registry of the `di` organisation | `http://localhost:3000/` |
 
@@ -318,12 +318,57 @@ to your organisation's real services is still to do (addresses, project, technic
 - The Studio only accepts the host names in `MARANSOFT_STUDIO_HOSTS`. Each call requires the session cookie
   (HttpOnly, SameSite=Lax, Secure over HTTPS) **and** the anti-CSRF token of that session.
 - The OAuth application is created by `maransoft.py` (credentials in `deploy/secrets/maransoft-oauth.json`, Docker
-  secret `maransoft_oauth`) with the redirect address `http://studio.localhost/auth/callback`. On a server, run
-  `maransoft.py` with `MARANSOFT_STUDIO_URL=https://studio.example.com/` and `MARANSOFT_FORGEJO_URL` to update it.
+  secret `maransoft_oauth`) with the redirect address `http://studio.localhost/auth/callback`, plus the Studio
+  address of Settings > Publication once `maransoft.py up` has been run again.
 - Outside a trusted network, switch to HTTPS first: otherwise cookies and passwords travel in plain text.
 
-**Moving from the local machine to a real server**: change the variables of the `studio` service in
-`deploy/docker-compose.yml`.
+**Moving from the local machine to a real server: Settings > Publication** (administrators, server mode).
+Example for the domain `maransoft.example.com`:
+
+| Field | Example | Effect |
+|-------|---------|--------|
+| Studio address | `maransoft.example.com` | the Studio's public name (the local `studio.localhost` keeps working) |
+| Forgejo address | `git.maransoft.example.com` | Forgejo served by Caddy; with HTTPS, also the image registry |
+| Application domain | `maransoft.example.com` | each application answers on `<name>.maransoft.example.com` |
+| HTTPS (+ e-mail) | on | Caddy obtains a Let's Encrypt certificate for each address at its first visit ("on-demand TLS"), only for the addresses the Studio recognises (`/internal/tls-ask`): the Studio, Forgejo and existing applications |
+| Direct access by port | off | each application also gets a fixed port of the range (e.g. `20000-20999`) on the chosen listening address, in plain HTTP without Caddy: for an internal network |
+
+1. DNS: point `maransoft.example.com`, `git.maransoft.example.com` and the wildcard `*.maransoft.example.com` to the
+   server; open ports 80 and 443 (and the port range if direct access is on). "Check the DNS" verifies the three names.
+2. Save: the Studio writes Caddy's site file (shared volume `caddy-sites`) and reloads Caddy; the application
+   addresses change at once. The names `www`, `git`, `studio`, `api`, `admin`… and the Studio's and Forgejo's own
+   labels are reserved: no application can take them.
+   From a workstation, the same tab prepares the addresses and shows the command to run on the server, e.g.
+   `python deploy/maransoft.py up --domain maransoft.example.com --https` (options `--studio-host`, `--forgejo-host`,
+   `--apps-domain`, `--acme-email`, `--direct-ports`, `--port-range`, `--bind`: they are saved in the Settings).
+3. Run `python deploy/maransoft.py up` again: it reads the publication settings, gives Forgejo its new public
+   address (`ROOT_URL`) and registers the new sign-in return address. Until then, sign-in keeps using the address
+   already registered, so nobody is locked out.
+
+**Studio administrator account** (server mode): `deploy/.env` (not versioned, model `deploy/.env.example`) gives
+`MARANSOFT_ADMIN_LOGIN` and `MARANSOFT_ADMIN_PASSWORD`; `maransoft.py up` creates the account or resets its password.
+Without them: `studio-admin` / `secret` (Forgejo's minimum password length is lowered to 6 for that): set a real
+password before exposing a server to the Internet. Forgejo reserves the name `admin`.
+
+**Organisation** (Settings > Organisation, both modes): name, team, logo (PNG, JPEG or WebP, 300 KB at most; SVG
+is refused because it can carry scripts), main colour (replaces the MaranSoft blue in the whole Studio), support
+contact, legal notice, default language for people who have not chosen one, and in server mode the Forgejo
+organisation (`di` by default; changing it renames the organisation in Forgejo, repositories and images follow).
+New applications show the logo, the legal notice and the contact in their header and footer.
+
+**Code of an application**: the "Code" tab of each application (and the "</> Code" button of its card) shows
+the generated files, their content and the Git history with the content of each change, read-only, in both modes.
+It also links to the Forgejo repository (server mode) and to the remote repository when one is configured.
+
+**AI usage**: the top bar shows the share of the Claude subscription already used in the current 5-hour session
+(ring and percentage), and the 7-day window in its panel, with the time of the next reset. The values come from
+Claude Code itself (`rate_limit_event` of its stream output): during each run of the Developer agent, and through a
+one-word request to the smallest model at most every 15 minutes while the indicator is displayed, or on "Refresh".
+With an API key instead of a subscription there is no session limit and the indicator says so. On a server, only
+administrators can trigger a refresh.
+
+**Deployment variables** (`studio` service of `deploy/docker-compose.yml`): starting values, replaced by what is
+set in Settings > Publication.
 
 | Variable | Default | To set |
 |----------|---------|--------|
@@ -336,8 +381,8 @@ to your organisation's real services is still to do (addresses, project, technic
 | `MARANSOFT_TEAM`, `MARANSOFT_OAUTH_FILE` | `studio`, `/run/secrets/maransoft_oauth` | Forgejo team of the users; OAuth credentials |
 | `FORGEJO_URL`, `FORGEJO_ORG`, `FORGEJO_USER` | `http://forgejo:3000`, `di`, `maransoft-admin` | rarely |
 
-On the Caddy side, its `MARANSOFT_STUDIO_HOST` and `MARANSOFT_APPS_DOMAIN` variables (same file) must follow the same
-names; for HTTPS, remove `auto_https off` and the `http://` prefixes. `maransoft.py up` restarts Caddy to reload this file.
+`deploy/Caddyfile` only holds Caddy's global options (local administration API, on-demand TLS) and imports the site
+file written by the Studio; there is nothing to edit in it any more.
 
 ## How it works
 

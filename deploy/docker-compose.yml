@@ -5,7 +5,8 @@
 #   http://localhost:3000            -> Forgejo (repositories, image registry localhost:3000/di/...)
 #   http://<application>.localhost   -> each application started by the Studio (container of the same name)
 #
-# On a server: replace the *.localhost and localhost:3000 hosts with the DNS names (see README, "Server mode").
+# On a server: set the public addresses in the Studio (Settings > Publication), then run `python deploy/maransoft.py up`
+# again so that Forgejo and the sign-in follow (see README, "Server mode").
 name: maransoft-studio
 
 services:
@@ -13,11 +14,11 @@ services:
     image: caddy:2.11.9-alpine
     ports:
       - "${MARANSOFT_HTTP_PORT:-80}:80"
-    environment:
-      MARANSOFT_STUDIO_HOST: studio.localhost
-      MARANSOFT_APPS_DOMAIN: localhost
+      - "${MARANSOFT_HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Site file written by the Studio (Settings > Publication).
+      - caddy-sites:/etc/caddy/sites:ro
       - caddy-data:/data
       - caddy-config:/config
     networks: [edge, apps]
@@ -44,6 +45,7 @@ services:
       FORGEJO_TOKEN_FILE: /run/secrets/forgejo_token
       MARANSOFT_TEAM: studio
       MARANSOFT_OAUTH_FILE: /run/secrets/maransoft_oauth
+      MARANSOFT_CADDY_SITES: /srv/caddy-sites
       # Developer agent (Claude Code): API key, budget and duration per creation (see studio/developer.py).
       ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
       MARANSOFT_AGENT_BUDGET_USD: "${MARANSOFT_AGENT_BUDGET_USD:-8}"
@@ -51,6 +53,7 @@ services:
       MARANSOFT_AGENT_MODEL: "${MARANSOFT_AGENT_MODEL:-}"
     volumes:
       - studio-data:/data
+      - caddy-sites:/srv/caddy-sites
       # The Studio builds the images and starts the applications: access to the Docker engine is equivalent to
       # administration rights on the host. Reserve this server for MaranSoft Studio.
       - /var/run/docker.sock:/var/run/docker.sock
@@ -66,11 +69,13 @@ services:
     image: codeberg.org/forgejo/forgejo:17.0.2-rootless
     environment:
       FORGEJO__database__DB_TYPE: sqlite3
-      FORGEJO__server__DOMAIN: localhost
+      # Public address: Settings > Publication, applied by `python deploy/maransoft.py up`.
+      FORGEJO__server__DOMAIN: "${MARANSOFT_FORGEJO_DOMAIN:-localhost}"
       FORGEJO__server__HTTP_PORT: "3000"
-      FORGEJO__server__ROOT_URL: http://localhost:3000/
+      FORGEJO__server__ROOT_URL: "${MARANSOFT_FORGEJO_ROOT_URL:-http://localhost:3000/}"
       FORGEJO__server__DISABLE_SSH: "true"
       FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__security__MIN_PASSWORD_LENGTH: "6"  # allows the default administrator password (see deploy/maransoft.py)
       FORGEJO__service__DISABLE_REGISTRATION: "true"
       FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
       FORGEJO__repository__DEFAULT_BRANCH: main
@@ -81,7 +86,8 @@ services:
     volumes:
       - forgejo-data:/var/lib/gitea
       - forgejo-config:/etc/gitea
-    networks: [forge]
+    # edge: Caddy serves Forgejo on its public address when one is set.
+    networks: [forge, edge]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/healthz"]
       interval: 5s
@@ -110,6 +116,8 @@ volumes:
     name: maransoft-studio_caddy-data
   caddy-config:
     name: maransoft-studio_caddy-config
+  caddy-sites:
+    name: maransoft-studio_caddy-sites
   studio-data:
     name: maransoft-studio_studio-data
   forgejo-data:

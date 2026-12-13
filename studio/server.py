@@ -35,7 +35,8 @@ import urllib.request
 import uuid
 import webbrowser
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field, replace
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -53,6 +54,9 @@ import auth  # noqa: E402  (studio/auth.py: sign-in in server mode)
 import azdo  # noqa: E402  (studio/azdo.py: Azure DevOps connection, server mode)
 import kube  # noqa: E402  (studio/kube.py: Kubernetes connection, server mode)
 import forge  # noqa: E402  (studio/forge.py: server mode)
+import publish  # noqa: E402  (studio/publish.py: public addresses, HTTPS, direct ports)
+import ai_usage  # noqa: E402  (studio/ai_usage.py: share of the Claude limits used)
+import codeview  # noqa: E402  (studio/codeview.py: read-only view of the generated code)
 import claude_account  # noqa: E402  (studio/claude_account.py: Claude Code sign-in on the workstation)
 import settings as conf  # noqa: E402  (studio/settings.py)
 import export as exporter  # noqa: E402  (studio/export.py: image and deployment scripts)
@@ -78,6 +82,7 @@ SHARED_FILES = {
     "logo.svg": SHARED_DIR / "img" / "logo.svg",
 }
 STATIC_NAME = re.compile(r"^(?:[a-z0-9-]+\.(?:css|js|svg|png)|help/[a-z0-9-]+(?:\.[a-z]{2})?\.(?:mp4|jpg|m4a|vtt)|guide/[a-z0-9-]+(?:\.[a-z]{2})?\.(?:md|svg)|i18n/[a-z]{2}\.json)$")
+ORG_LOGO = re.compile(r"^/org/(logo-[0-9a-f]{8}\.(?:png|jpg|webp))$")
 MEDIA_CHUNK = 256 * 1024
 RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
 JOB_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})$")
@@ -85,6 +90,7 @@ JOB_CANCEL_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})/cancel$")
 JOB_DIAG_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})/diagnostic$")
 APP_ACTION_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/(run|stop|open|forget|delete|brief|export)$")
 APP_EXPORT_FILE = re.compile(r"^/api/apps/([0-9a-f]{12})/exports/([A-Za-z0-9._-]{1,120}\.zip)$")
+APP_CODE_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/code/(tree|file|history|commit)$")
 APP_BRIEF_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/brief$")
 UPLOAD_REMOVE_PATH = re.compile(r"^/api/uploads/([0-9a-f]{16})/remove$")
 USER_ACTION_PATH = re.compile(r"^/api/admin/users/([A-Za-z0-9][A-Za-z0-9._-]{0,38})/(role|password|active)$")
@@ -293,6 +299,19 @@ def branding(values: dict[str, Any] | None) -> dict[str, str]:
     }
 
 
+def organization_info(values: dict[str, Any] | None) -> dict[str, str]:
+    """Settings > Organisation shown in the Studio (sidebar, footer) and copied into the generated applications."""
+    org = (values or {}).get("organization") or {}
+    logo = str(org.get("logo") or "")
+    return {
+        "color": str(org.get("color") or ""),
+        "contact": str(org.get("contact") or ""),
+        "legal": str(org.get("legal") or ""),
+        "language": str(org.get("language") or ""),
+        "logo_url": f"/org/{logo}" if logo else "",
+    }
+
+
 def user_trigram(values: dict[str, Any] | None = None, user: Any = None) -> str:
     """Trigram of the person generating: their account (server mode), otherwise Settings > General,
     otherwise derived from the Git author's name (First Last → FLA). Empty if unknown."""
@@ -360,6 +379,7 @@ def environment(
         "docker_prefix": default_docker_prefix(values),
         "trigram": user_trigram(values),
         **branding(values),
+        "org": organization_info(values),
         "export": {"include_image": bool((values.get("export") or {}).get("include_image", True))},
         "admin_configured": bool(settings and settings.admin_configured()),
         "mode": "server" if server else "local",
@@ -369,6 +389,8 @@ def environment(
             "apps_domain": server.apps_domain,
             "registry": server.registry,
             "example_url": server.app_url("<name>"),
+            "studio_url": server.public_url(server.studio_hosts[0]) if server.studio_hosts else "",
+            "direct_ports": bool((values.get("publication") or {}).get("direct_ports")),
         }
         if server
         else None,
@@ -409,21 +431,40 @@ def app_slug(dest: Path) -> str:
     return dest.name.lower().replace("_", "-")
 
 
-def check_target(name: str, parent: str = "", folder: str = "", trigram: str = "") -> dict[str, Any]:
+def check_target(
+    name: str,
+    parent: str = "",
+    folder: str = "",
+    trigram: str = "",
+    reserved: frozenset[str] | set[str] = frozenset(),
+    tech_name: str = "",
+) -> dict[str, Any]:
     """Checks the application folder.
 
     `folder`: full path chosen by the person (its last segment is the technical name);
-    otherwise `parent` + technical name derived from the name (stop words removed, prefixed with the trigram).
+    otherwise `parent` + technical name: `tech_name` when the person typed one, else derived from the name
+    (stop words removed, prefixed with the trigram).
     """
     name = name.strip()
     if not name:
         return {"ok": False, "field": "name", "message": "Give the application a name."}
     if len(name) > 80:
         return {"ok": False, "field": "name", "message": "80 characters at most."}
+    chosen = tech_name.strip().lower().replace("-", "_").replace(" ", "_")
     try:
-        tech = scaffold.technical_name(name, trigram)
+        computed = scaffold.technical_name(name, trigram)
     except ValueError:
-        return {"ok": False, "field": "name", "message": "The name must contain at least one letter or digit."}
+        if not chosen:
+            return {"ok": False, "field": "tech", "message": "No technical name can be derived from this name: enter one."}
+        computed = ""
+    tech = chosen or computed
+    # A name without Latin letters only gives an anonymous identifier (app_3f2a1c): better to choose one.
+    generated = not chosen and bool(re.search(r"(^|_)app_[0-9a-f]{6}$", computed))
+    if chosen and not folder.strip() and not scaffold.TECH_NAME.match(chosen):
+        return {
+            "ok": False, "field": "tech", "tech": chosen,
+            "message": "Technical name: lowercase letters, digits and “_”, starting with a letter, 2 to 60 characters (e.g. ael_expenses).",
+        }  # fmt: skip
     if folder.strip():
         dest = Path(folder.strip().rstrip("\\/")).expanduser()
         tech = dest.name
@@ -432,16 +473,18 @@ def check_target(name: str, parent: str = "", folder: str = "", trigram: str = "
         if base is None or not base.is_absolute():
             return {"ok": False, "field": "parent", "message": "Enter a full folder path (e.g. D:\\dev\\expenses).", "tech": tech}
         dest = base / tech
-    result = {"tech": tech, "slug": tech.replace("_", "-"), "package": tech, "dest": str(dest)}
+    result = {"tech": tech, "slug": tech.replace("_", "-"), "package": tech, "dest": str(dest), "computed": computed, "generated": generated}
     if not dest.is_absolute() or dest.parent == dest:
         return {"ok": False, "field": "parent", "message": "Enter a full folder path (e.g. D:\\dev\\expenses).", **result}
     if not scaffold.TECH_NAME.match(tech):
         return {
             "ok": False,
             "field": "parent",
-            "message": f"Folder name “{tech}”: lowercase letters, digits and “_”, starting with a letter (e.g. {scaffold.technical_name(name, trigram)}).",
+            "message": f"Folder name “{tech}”: lowercase letters, digits and “_”, starting with a letter (e.g. {computed or 'ael_expenses'}).",
             **result,
         }
+    if result["slug"] in reserved:
+        return {"ok": False, "field": "tech" if chosen else "name", "message": f"The address “{result['slug']}” is reserved on this server: choose another name.", **result}
     if inside_studio(dest):
         return {"ok": False, "field": "parent", "message": f"This folder is part of {STUDIO_NAME}: the Developer agent cannot write there. Choose another one (e.g. {PLUGIN_ROOT.parent}).", **result}
     existing = next((p for p in dest.parents if p.exists()), None)
@@ -805,6 +848,12 @@ class Creator:
             )
         job.write(job.error)
 
+    def _brand(self, values: dict[str, Any] | None) -> dict[str, Any]:
+        """Settings > Organisation for the new application: contact, legal notice and the logo file."""
+        org = (values or {}).get("organization") or {}
+        logo = self.settings.logo_path() if self.settings else None
+        return {"contact": org.get("contact", ""), "legal": org.get("legal", ""), "logo": str(logo) if logo else ""}
+
     def _step(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, bool]) -> None:
         job.check()
         if step.key == "scaffold":
@@ -817,6 +866,7 @@ class Creator:
                 docker_prefix=req["docker_prefix"],
                 tech=req_tech(req),
                 organization=branding(req.get("settings"))["organization"],
+                brand=self._brand(req.get("settings")),
             )
             job.write(f"Technical name: {req_tech(req)}")
             job.write(f"Docker name: {docker_name(app_slug(dest), req['docker_prefix'])}")
@@ -1335,6 +1385,8 @@ def purge_app(app: dict[str, Any], studio: Studio) -> list[dict[str, str]]:
         try:
             if item["key"] == "docker" and platform:
                 ok = platform.remove_app(str(app["container"]), app.get("image"))
+                if ok:  # its direct-access port can go to another application
+                    studio.ports.release(str(app.get("slug") or app.get("container") or ""))
             elif item["key"] == "docker":
                 assert folder is not None
                 project = deployer.project_name(folder)
@@ -1623,6 +1675,7 @@ def validate_create(
     uploads: dict[str, dict[str, Any]] | None = None,
     default_prefix: str | None = None,
     trigram: str = "",
+    reserved: frozenset[str] | set[str] = frozenset(),
 ) -> dict[str, Any]:
     if not isinstance(body, dict):
         raise BadRequest("Invalid request.")
@@ -1630,6 +1683,9 @@ def validate_create(
     if not isinstance(documents, list) or any(not isinstance(d, str) or d not in (uploads or {}) for d in documents):
         raise BadRequest("Unknown document: upload it again.")
     name, parent, folder = body.get("name"), body.get("parent") or "", body.get("folder") or ""
+    tech_name = body.get("tech") or ""
+    if not isinstance(tech_name, str) or len(tech_name) > 60:
+        raise BadRequest("Invalid technical name.")
     template = body.get("template", "python-api")
     description = body.get("description") or ""
     accent = body.get("accent", "petrole")
@@ -1652,7 +1708,7 @@ def validate_create(
         prefix = normalize_docker_prefix(prefix if isinstance(prefix, str) else "\0")
     except ValueError as exc:
         raise BadRequest("Invalid Docker prefix: lowercase letters, digits and hyphens, 20 characters at most.") from exc
-    check = check_target(name, parent, folder, trigram)
+    check = check_target(name, parent, folder, trigram, reserved, tech_name)
     if not check["ok"]:
         raise BadRequest(check["message"], HTTPStatus.CONFLICT)
     dest = Path(check["dest"])
@@ -1699,8 +1755,12 @@ class Studio:
         self.parent_fixed = parent_fixed  # explicit --parent: takes priority over the administrator setting
         self.settings = conf.Settings(home or harness_home())
         self.registry = Registry(home or harness_home())
-        self.server_config = forge.ServerConfig.from_env()
-        self.platform = forge.Forge(self.server_config) if self.server_config else None
+        self.base_config = forge.ServerConfig.from_env()  # the deployment's environment
+        self.server_config = self.base_config  # with the addresses of Settings > Publication (apply_publication)
+        self.platform = forge.Forge(self.base_config) if self.base_config else None
+        self.ports = publish.PortBook(home or harness_home())
+        ai_usage.configure(home or harness_home())
+        self._caddy_sites: str | None = None
         self.auth = auth.Auth(self.platform, self.platform.config.oauth_file) if self.platform else None
         self.creator = Creator(self.registry, self.settings, self.platform)
         self.creator.purge = lambda app: purge_app(app, self)
@@ -1713,6 +1773,47 @@ class Studio:
         self.assist_slots = threading.BoundedSemaphore(2)  # Writer agent: at most two proposals in parallel
         self.claude_login = claude_account.Login()  # workstation: the person's Claude Code sign-in
         self.claude_installer = claude_account.Installer()
+        if self.platform:
+            self.apply_publication()
+
+    # -- server mode: addresses, HTTPS, direct access by port (Settings > Publication)
+    def apply_publication(self) -> list[dict[str, Any]]:
+        """Applies the saved addresses to the platform, then rewrites Caddy's sites and reloads it if they changed."""
+        if not (self.platform and self.base_config):
+            return []
+        values = self.settings.load()
+        pub, org = values["publication"], values["organization"]
+        config = publish.effective(self.base_config, pub)
+        if org["forgejo_org"]:
+            config = replace(config, org=org["forgejo_org"])
+        self.server_config = self.platform.config = config
+        if pub["direct_ports"]:
+            low, high = conf.port_range(pub["port_range"])
+            bind = pub["bind"]
+            self.platform.direct = lambda alias: (bind, self.ports.assign(alias, low, high))
+        else:
+            self.platform.direct = lambda _alias: None
+        text = publish.caddy_sites(config, pub)
+        if text == self._caddy_sites:
+            return []
+        self._caddy_sites = text
+        if publish.write_sites(text) is None:
+            return []
+        ok, message = publish.reload_caddy()
+        return [{"ok": ok, "message": message}]
+
+    def reserved(self) -> set[str]:
+        return publish.reserved_labels(self.server_config) if self.server_config else set()
+
+    def direct_url(self, app: dict[str, Any]) -> str | None:
+        """Direct address (server's port) of an application, when this access is enabled."""
+        pub = self.settings.load()["publication"]
+        alias = str(app.get("slug") or app.get("container") or "")
+        port = self.ports.get(alias) if pub["direct_ports"] and alias else None
+        if not (port and self.server_config):
+            return None
+        host = pub["bind"] if pub["bind"] != "0.0.0.0" else self.server_config.studio_hosts[0]
+        return f"http://{host}:{port}/"
 
     @property
     def default_parent(self) -> Path:
@@ -1723,11 +1824,17 @@ class Studio:
 
     def apps(self, user: auth.User | None = None) -> list[dict[str, Any]]:
         if self.platform:
-            apps = [{**self._server_app(app), "can_manage": can_manage(app, user)} for app in self.registry.all()]
+            listed = self.registry.all()
+            with ThreadPoolExecutor(max_workers=max(1, min(16, len(listed)))) as pool:  # one `docker inspect` each
+                apps = [{**summary, "can_manage": can_manage(app, user)} for app, summary in zip(listed, pool.map(self._server_app, listed), strict=True)]
         else:
+            listed = self.registry.all()
+            # each deployment is probed at the same time: one closed port can cost a second on Windows
+            with ThreadPoolExecutor(max_workers=max(1, min(16, len(listed)))) as pool:
+                deployed = list(pool.map(deployed_url, listed))
             apps = [
-                {**app, "exists": Path(app["path"]).is_dir(), "url": self.runner.url(app["id"]), "deployed": deployed_url(app)}
-                for app in self.registry.all()
+                {**app, "exists": Path(app["path"]).is_dir(), "url": self.runner.url(app["id"]), "deployed": url}
+                for app, url in zip(listed, deployed, strict=True)
             ]
         for app in apps:  # the full history is read with GET /api/apps/<id>/brief
             app["brief_versions"] = len(app.pop("brief_history", None) or [])
@@ -1836,7 +1943,8 @@ class Studio:
         name = app.get("container")
         running = bool(name) and self.platform.container_state(str(name)) == "running"
         url = self.platform.config.app_url(str(app.get("slug") or name)) if running else None
-        return {**app, "exists": Path(app["path"]).is_dir(), "url": url, "deployed": url}
+        direct = self.direct_url(app) if running else None
+        return {**app, "exists": Path(app["path"]).is_dir(), "url": url, "deployed": url, "direct": direct}
 
     def add_upload(self, filename: str, data: bytes) -> dict[str, Any]:
         with self.upload_lock:
@@ -2071,6 +2179,14 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- routes
     def do_GET(self) -> None:  # noqa: N802 - name imposed by http.server
+        url = urlsplit(self.path)
+        if url.path == "/internal/tls-ask" and self.studio.platform and self.studio.server_config:
+            # Caddy (on-demand TLS), before a certificate: is this address one of the Studio's? Only answers yes or no.
+            domain = parse_qs(url.query).get("domain", [""])[0]
+            names = {str(a.get("slug") or a.get("container") or "") for a in self.studio.registry.all()}
+            allowed = publish.tls_allowed(domain, self.studio.server_config, names)
+            self.send_bytes(b"yes" if allowed else b"no", "text/plain; charset=utf-8", HTTPStatus.OK if allowed else HTTPStatus.FORBIDDEN)
+            return
         if not self.host_ok():
             self.send_problem(HTTPStatus.BAD_REQUEST, "Host not allowed.")
             return
@@ -2086,10 +2202,16 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect("/auth/login")
                     return
                 token = session.csrf
-            page = (STATIC_DIR / "index.html").read_text(encoding="utf-8").replace("{{token}}", token)
+            org = self.studio.settings.load()["organization"]
+            page = (
+                (STATIC_DIR / "index.html").read_text(encoding="utf-8").replace("{{token}}", token)
+                .replace("{{org_lang}}", org["language"]).replace("{{org_color}}", org["color"])
+            )  # fmt: skip
             self.send_bytes(page.encode("utf-8"), "text/html; charset=utf-8")
         elif path.startswith("/shared/") and path.removeprefix("/shared/") in SHARED_FILES:
             self.send_file(SHARED_FILES[path.removeprefix("/shared/")])
+        elif (m := ORG_LOGO.match(path)) and (logo := self.studio.settings.logo_path()) and logo.name == m.group(1):
+            self.send_file(logo)
         elif path.startswith("/static/") and self._static(path.removeprefix("/static/")):
             self.send_file(STATIC_DIR / path.removeprefix("/static/"))
         elif path.startswith("/api/"):
@@ -2163,13 +2285,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_problem(HTTPStatus.FORBIDDEN, CLAUDE_ON_SERVER)
                 return
             self.send_json(claude_account.overview(self.studio.claude_login, self.studio.claude_installer, query.get("fresh") == "1"))
+        elif path == "/api/ai-usage":
+            if self._ai_usage_allowed():
+                ai_usage.start_probe()  # values older than 15 min: refreshed in the background
+            self.send_json({**ai_usage.view(), "can_refresh": self._ai_usage_allowed()})
         elif path == "/api/templates":
             self.send_json(templates())
         elif path == "/api/check":
             parent, folder = query.get("parent", ""), query.get("folder", "")
             if self.studio.platform:  # server: imposed folder
                 parent, folder = str(self.studio.default_parent), ""
-            self.send_json(check_target(query.get("name", ""), parent, folder, self._trigram()))
+            self.send_json(check_target(query.get("name", ""), parent, folder, self._trigram(), self.studio.reserved(), query.get("tech", "")))
         elif path == "/api/apps":
             self.send_json(self.studio.apps(self.session.user if self.session else None))
         elif path == "/api/storage":
@@ -2204,6 +2330,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_bytes(job.diag.markdown(job.name).encode("utf-8"), "text/markdown; charset=utf-8")
         elif (m := APP_EXPORT_FILE.match(path)) and (app := self.studio.registry.get(m.group(1))):
             self._send_export(app, m.group(2))
+        elif (m := APP_CODE_PATH.match(path)) and (app := self.studio.registry.get(m.group(1))):
+            self._send_code(app, m.group(2), query)
         elif (m := APP_BRIEF_PATH.match(path)) and (app := self.studio.registry.get(m.group(1))):
             history = app.get("brief_history") or []
             base, _ = brief_parts(history)
@@ -2255,6 +2383,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/upload":
                 self.send_json(self._upload(), HTTPStatus.CREATED)
                 return
+            if path in {"/api/admin/logo", "/api/admin/logo/remove", "/api/admin/publication/check"}:
+                self._admin_extra(path)
+                return
             body = self.read_json()
             if path == "/api/admin/users" or USER_ACTION_PATH.match(path):
                 self._accounts(path, body if isinstance(body, dict) else {})
@@ -2264,12 +2395,17 @@ class Handler(BaseHTTPRequestHandler):
                 if self.studio.platform and isinstance(body, dict):
                     body = {**body, "parent": str(self.studio.default_parent), "folder": ""}  # server: imposed folder
                 req = validate_create(
-                    body, self.studio.uploads, default_docker_prefix(self.studio.settings.load()), self._trigram()
+                    body, self.studio.uploads, default_docker_prefix(self.studio.settings.load()), self._trigram(), self.studio.reserved()
                 )
                 if self.session:  # server mode: the application and its first commit carry its author's name
                     user = self.session.user
                     req = {**req, "owner": {"login": user.login, "name": user.name, "email": user.email}}
                 self.send_json(self.studio.creator.start(req).snapshot(), HTTPStatus.ACCEPTED)
+            elif path == "/api/ai-usage/refresh":
+                if not self._ai_usage_allowed():
+                    raise BadRequest("Reserved for the Studio's administrators.", HTTPStatus.FORBIDDEN)
+                started = ai_usage.start_probe(force=True)
+                self.send_json({**ai_usage.view(), "probing": True if started else ai_usage.view()["probing"], "can_refresh": True})
             elif path in CLAUDE_ACTIONS:
                 self._claude_action(path, body if isinstance(body, dict) else {})
             elif path == "/api/brief-assist":
@@ -2373,7 +2509,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise BadRequest("Unavailable on the server: the accounts are Forgejo's.", HTTPStatus.NOT_FOUND)
             if not self.admin_ok():
                 raise BadRequest("Reserved for the Studio's administrators.", HTTPStatus.FORBIDDEN)
+            self._rename_org(body)
             _, notes = settings.update(body, normalize_docker_prefix)
+            notes += self.studio.apply_publication()
             self.send_json({**self._admin_view(), "notes": notes})
             return
         if path == "/api/admin/setup":
@@ -2395,6 +2533,57 @@ class Handler(BaseHTTPRequestHandler):
         else:
             _, notes = settings.update(body, normalize_docker_prefix)
             self.send_json({**self._admin_view(), "notes": notes})
+
+    def _rename_org(self, body: dict[str, Any]) -> None:
+        """Server mode: a new Forgejo organisation name renames the organisation (repositories, teams and images follow)."""
+        platform = self.studio.platform
+        org = body.get("organization") if isinstance(body.get("organization"), dict) else {}
+        wanted = str(org.get("forgejo_org") or "").strip()
+        if not (platform and wanted) or wanted == platform.config.org:
+            return
+        if not conf.FORGEJO_ORG.match(wanted):
+            raise conf.SettingsError("Invalid Forgejo organisation: letters, digits, dots, hyphens.")
+        platform.rename_org(platform.config.org, wanted)
+
+    def _ai_usage_allowed(self) -> bool:
+        """A probe uses the Studio's Claude account: on a server, its administrators decide; locally, the person."""
+        return self.admin_ok() if self.studio.auth else True
+
+    def _admin_allowed(self) -> bool:
+        if self.studio.auth:
+            return self.admin_ok()
+        return self.studio.settings.check(self.headers.get("X-Admin-Token"))
+
+    def _admin_extra(self, path: str) -> None:
+        """Organisation logo (raw image in the body) and DNS check of the public addresses."""
+        if not self._admin_allowed():
+            self._discard_body()
+            raise conf.AdminError("Administrator session required.")
+        if path == "/api/admin/logo":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = -1
+            if not 0 < length <= conf.MAX_LOGO:
+                self._discard_body()
+                raise conf.SettingsError(f"Logo: an image of {conf.MAX_LOGO // 1024} KB at most.")
+            self.studio.settings.save_logo(self.rfile.read(length))
+            self.send_json(self._admin_view(), HTTPStatus.CREATED)
+        elif path == "/api/admin/logo/remove":
+            self._discard_body()
+            self.studio.settings.remove_logo()
+            self.send_json(self._admin_view())
+        else:
+            self._discard_body()
+            pub = self.studio.settings.load()["publication"]
+            config = self.studio.server_config
+            if config:
+                studio_host, domain = config.studio_hosts[0], config.apps_domain
+            else:  # workstation: checks the addresses saved for the server, before deploying it
+                studio_host, domain = pub["studio_host"], pub["apps_domain"] or pub["studio_host"]
+                if not studio_host:
+                    raise BadRequest("Enter and save the Studio address first.")
+            self.send_json({"rows": publish.dns_check(studio_host, domain, pub)})
 
     def _upload(self) -> dict[str, Any]:
         """Upload of a raw document (body = file bytes, name in X-File-Name, URL-encoded)."""
@@ -2420,6 +2609,28 @@ class Handler(BaseHTTPRequestHandler):
             self.send_problem(HTTPStatus.FORBIDDEN, "Only the person who started the generation and the administrators can stop it.")
         else:
             self.send_json(job.summary() if (job := self.studio.creator.cancel(job_id)) else {})
+
+    def _send_code(self, app: dict[str, Any], what: str, query: dict[str, str]) -> None:
+        """Read-only view of the generated code: files, a file, Git history, a commit (all signed-in people)."""
+        path = Path(str(app.get("path") or "")).expanduser()
+        if not path.is_absolute() or not path.is_dir() or not (path / HARNESS_DIR).is_dir():
+            self.send_problem(HTTPStatus.NOT_FOUND, "Application folder not found (moved or deleted).")
+            return
+        try:
+            if what == "tree":
+                self.send_json(codeview.tree(path))
+            elif what == "file":
+                self.send_json(codeview.read(path, query.get("path", "")))
+            elif what == "history":
+                data = codeview.history(path)
+                data["forgejo"] = str(app.get("repo") or "")
+                self.send_json(data)
+            else:
+                self.send_json(codeview.show(path, query.get("hash", "")))
+        except ValueError as exc:
+            self.send_problem(HTTPStatus.BAD_REQUEST, str(exc))
+        except (FileNotFoundError, OSError):
+            self.send_problem(HTTPStatus.NOT_FOUND, "File not found.")
 
     def _app_action(self, app_id: str, action: str, body: dict[str, Any]) -> None:
         app = self.studio.registry.get(app_id)

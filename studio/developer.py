@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import ai_usage
 import claude_account
 
 Log = Callable[[str], None]
@@ -82,10 +83,13 @@ no remote font: system fonts or files served by the application), no inline scri
 Everyone must be signed in to use the application (unless the description explicitly says otherwise):
 - sign-in page (username + password); without a session, the interface only shows that page and all the
   business API routes answer 401; these stay public: `/health`, `/`, `/openapi.json` and the static files;
-- administrator account created at first start-up, username `admin`, password `Admin2026!`: values read from
+- administrator account created at first start-up, username `admin`, password `secret`: values read from
   APP_ADMIN_LOGIN and APP_ADMIN_PASSWORD (these values as development defaults, also in docker-compose.yml);
 - the administrator creates and deactivates accounts and resets passwords; everyone can change their own; the
   roles described in the description apply on top (rights checked on the server side, not only on screen);
+- the session created at sign-in is committed to the database BEFORE the response is sent (explicit commit in the
+  sign-in service): with a dependency that commits after the response, the browser's next request (/api/auth/me)
+  can arrive first and get 401 "Session expired"; a test signs in then immediately calls /api/auth/me, 20 times;
 - hashed passwords (hashlib.scrypt or salted pbkdf2, never in clear text nor in the logs); cookie session
   HttpOnly, SameSite=Strict, limited duration; a "Sign out" button; the signed-in person's name visible;
 - tests: access refused without a session, successful and failed sign-in, administrator rights.
@@ -609,6 +613,7 @@ def run(
                         diag.raw(raw.strip())
                 continue
             _absorb(result, event)
+            ai_usage.record(event)  # share of the subscription's limits (AI usage indicator)
             if diag:
                 diag.feed(event)
             for line in describe(event, root):

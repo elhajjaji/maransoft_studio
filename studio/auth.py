@@ -79,7 +79,6 @@ class Session:
 class Auth:
     def __init__(self, platform: forge.Forge, oauth_file: Path, clock: Callable[[], float] = time.time) -> None:
         self.platform = platform
-        self.config = platform.config
         self.oauth_file = oauth_file
         self.clock = clock
         self.sessions: dict[str, Session] = {}
@@ -88,8 +87,25 @@ class Auth:
 
     # -- configuration
     @property
+    def config(self) -> forge.ServerConfig:
+        """The platform's current configuration (the addresses can change in Settings > Publication)."""
+        return self.platform.config
+
+    def registered(self) -> list[str]:
+        """Return addresses Forgejo accepts (written by deploy/maransoft.py into the credentials file)."""
+        try:
+            data = json.loads(self.oauth_file.read_text(encoding="utf-8"))
+            return [str(u) for u in data.get("redirect_uris") or []]
+        except (OSError, ValueError, AttributeError, TypeError):
+            return []
+
+    @property
     def redirect_uri(self) -> str:
-        return self.config.public_url(self.config.studio_hosts[0]) + "auth/callback"
+        """The first Studio address known to Forgejo: a new address (Settings > Publication) is only used once
+        `deploy/maransoft.py up` has registered it, so changing it never locks the administrators out."""
+        options = [self.config.public_url(h) + "auth/callback" for h in self.config.studio_hosts]
+        known = self.registered()
+        return next((u for u in options if u in known), known[0] if known else options[0])
 
     @property
     def secure_cookies(self) -> bool:

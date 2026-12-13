@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.1.0 (2026-12-12): publication, organisation, friendlier interface, AI usage
+
+### Publication (server mode, Settings > Publication)
+- Public addresses set in the Studio: Studio, Forgejo and application domain (e.g. `<name>.maransoft.example.com`).
+  The Studio writes Caddy's sites and reloads it; `deploy/Caddyfile` now only holds the global options.
+- HTTPS with one Let's Encrypt certificate per address at its first visit, only for addresses the Studio knows.
+- Optional direct access by port: a fixed port per application, in a chosen range and on a chosen address.
+- "Check the DNS" button; names reserved for the platform (`git`, `www`, `studio`…) refused for applications.
+- `deploy/maransoft.py up` applies the new Forgejo address and registers the new sign-in address; until then,
+  sign-in keeps the registered one.
+
+- The "Domain and publication" tab is also visible on a workstation, read-only, with an explanation: the
+  addresses apply to the shared server.
+
+### New application
+- Optional "Technical name" field (folder, Python package, Docker container, address `<technical-name>.domain`):
+  empty, it is computed from the name; for a name without Latin letters (Arabic, Chinese…) the Studio asks for one
+  instead of using an anonymous identifier. Works in both modes.
+
+### Organisation (Settings > Organisation)
+- Logo, main colour, support contact, legal notice, default language, and the Forgejo organisation (server mode;
+  renamed in Forgejo). Shown in the Studio and in new applications (header and footer).
+
+### Interface
+- Settings in tabs (Organisation, General, Publication, Export, Git, Security) with a save bar always visible;
+  the workstation administrator session is kept for the browser tab instead of asking at each visit.
+- Application cards: Start, Open and Stop straight from the card, direct-access address when enabled.
+- Home page: placeholders while the list loads instead of "0 application"; the list loads several times faster
+  (addresses probed in parallel).
+- Top bar: "Appearance" panel (theme and named colours) instead of the row of swatches; organisation card in the
+  sidebar with its logo, contact and legal notice; default names translated.
+- New AI usage indicator: share of the Claude subscription used in the current 5-hour session, and over 7 days.
+- New "Code" tab on each application (and "</> Code" on the cards): the generated files, their content and the Git
+  history with each change, read-only, without Git or Forgejo at hand. Links to the Forgejo repository (server
+  mode) and to the remote repository when one is set (credentials never shown).
+
+### Deployment and fixes
+- `maransoft.py up --domain …` (and `--https`, `--direct-ports`…): public addresses given on the command line;
+  Settings > Domain and publication is editable from a workstation (it prepares the server's addresses, checks the DNS).
+- Administrator account from `deploy/.env` (`studio-admin` / `secret` by default), recreated at each `up`.
+- Optional technical name when creating an application; warning when it cannot be derived from the name.
+- Fix: the Studio image now contains the whole Claude Code plugin (skills, agents, commands, hooks): the Writer agent
+  failed on a server with "No such file … SKILL.md".
+- Generated applications: default administrator `admin` / `secret`; the session is committed before the sign-in
+  response (a sign-in could be followed by "Session expired").
+
 ## 1.0.2 (2026-12-12): the code is named MaranSoft Studio too
 
 - Every remaining "UnFabric" name is now "MaranSoft": `deploy/maransoft.py` (was `deploy/unfabric.py`), the

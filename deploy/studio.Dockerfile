@@ -27,6 +27,12 @@ WORKDIR /opt/maransoft-studio
 COPY scripts ./scripts
 COPY templates ./templates
 COPY studio ./studio
+# The Claude Code plugin (Developer and Writer agents): skills, agents, commands, hooks, manifest.
+COPY skills ./skills
+COPY agents ./agents
+COPY commands ./commands
+COPY hooks ./hooks
+COPY .claude-plugin ./.claude-plugin
 
 # /data: generated applications, application registry, settings, uv cache (persistent volume).
 ENV APP_HARNESS_HOME=/data \
@@ -37,7 +43,7 @@ ENV APP_HARNESS_HOME=/data \
     DISABLE_AUTOUPDATER=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
-RUN mkdir -p /data/apps && git config --system init.defaultBranch main
+RUN mkdir -p /data/apps /srv/caddy-sites && git config --system init.defaultBranch main
 VOLUME /data
 EXPOSE 8765
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \

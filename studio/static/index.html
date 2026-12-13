@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="studio-token" content="{{token}}">
+  <meta name="org-lang" content="{{org_lang}}">
+  <meta name="org-color" content="{{org_color}}">
   <title>MaranSoft Studio</title>
   <script src="/static/early-theme.js"></script>
   <link rel="stylesheet" href="/shared/tokens.css">
@@ -40,7 +42,12 @@
       <div class="fs-me">
         <span class="who" id="who" hidden></span>
         <button class="btn" type="button" id="logout" hidden>Sign out</button>
-        <p class="fs-sig"><b class="org-name">My organisation</b> · MaranSoft Studio, <span class="team-name">My team</span> · <span id="where">runs only on this computer (127.0.0.1)</span></p>
+        <div class="fs-org">
+          <span class="fs-org-logo" id="org-logo" aria-hidden="true"></span>
+          <span class="fs-org-txt"><b class="org-name">My organisation</b><small class="team-name">My team</small></span>
+        </div>
+        <p class="fs-sig"><span id="where">runs only on this computer (127.0.0.1)</span><span id="org-contact"></span></p>
+        <p class="fs-legal" id="org-legal" hidden></p>
       </div>
     </aside>
     <button class="fs-handle" type="button" id="nav-collapse" aria-controls="side" aria-expanded="true" title="Collapse the menu (Ctrl+B)">
@@ -62,7 +69,28 @@
           <span class="sr-only">Language</span>
           <select id="lang"></select>
         </label>
-        <div class="theme" id="theme"></div>
+        <div class="fs-pop">
+          <button class="fs-chip fs-usage" type="button" id="ai-usage" aria-expanded="false" aria-controls="ai-usage-panel" hidden>
+            <span class="fs-ring" id="ai-usage-ring" aria-hidden="true"></span>
+            <span><span class="fs-usage-k">AI</span> <b id="ai-usage-value">…</b></span>
+          </button>
+          <div class="fs-pop-panel fs-usage-panel" id="ai-usage-panel" role="dialog" aria-labelledby="ai-usage-title" hidden>
+            <p class="fs-pop-h" id="ai-usage-title">Claude usage</p>
+            <div id="ai-usage-rows"></div>
+            <p class="hint" id="ai-usage-when"></p>
+            <div class="fs-pop-foot"><span class="spacer"></span><button class="btn" type="button" id="ai-usage-refresh">Refresh</button></div>
+          </div>
+        </div>
+        <div class="fs-pop">
+          <button class="fs-iconbtn" type="button" id="appearance-btn" aria-expanded="false" aria-controls="appearance-panel" title="Appearance">
+            <svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.9 1.4-1.9-.3-.9.3-1.9 1.3-1.9H17a4 4 0 0 0 4-4C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
+            <span class="sr-only">Appearance</span>
+          </button>
+          <div class="fs-pop-panel" id="appearance-panel" role="dialog" aria-labelledby="appearance-title" hidden>
+            <p class="fs-pop-h" id="appearance-title">Appearance</p>
+            <div class="theme" id="theme"></div>
+          </div>
+        </div>
       </header>
 
       <!-- Home -->
@@ -156,7 +184,135 @@
 
         <form id="admin-form" class="fs-card adm-form" novalidate hidden>
           <div class="adm-part" data-admin="settings">
-            <fieldset class="adm">
+            <div class="adm-tabs" role="tablist" aria-label="Settings sections">
+              <button type="button" role="tab" data-tab="org" aria-selected="true">Organisation</button>
+              <button type="button" role="tab" data-tab="general" aria-selected="false">General</button>
+              <button type="button" role="tab" data-tab="publication" aria-selected="false">Domain and publication</button>
+              <button type="button" role="tab" data-tab="export" aria-selected="false">Export</button>
+              <button type="button" role="tab" data-tab="git" aria-selected="false" class="local-only">Git</button>
+              <button type="button" role="tab" data-tab="security" aria-selected="false" class="local-only">Security</button>
+            </div>
+
+            <fieldset class="adm" data-tab="org">
+              <legend>Organisation</legend>
+              <p class="hint">Identity shown in the Studio (sidebar, colours, footer) and in the applications created from now on.</p>
+              <div class="org-logo-row">
+                <div class="org-logo-preview" id="adm-logo-preview" aria-live="polite"><span class="org-logo-empty">No logo</span></div>
+                <div class="org-logo-actions">
+                  <label class="btn" for="adm-logo-file">Choose a logo…</label>
+                  <input id="adm-logo-file" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="adm-logo-hint">
+                  <button class="btn" type="button" id="adm-logo-remove" hidden>Remove the logo</button>
+                  <p class="hint" id="adm-logo-hint">PNG, JPEG or WebP, 300 KB at most. Saved at once.</p>
+                </div>
+              </div>
+              <div class="grid2">
+                <div class="field">
+                  <label for="adm-org">Organisation name</label>
+                  <input id="adm-org" maxlength="60" autocomplete="off" placeholder="My organisation" aria-describedby="adm-org-hint">
+                  <p class="hint" id="adm-org-hint">Signature of the Studio and of new applications (banner and footer).</p>
+                </div>
+                <div class="field">
+                  <label for="adm-team">Team</label>
+                  <input id="adm-team" maxlength="60" autocomplete="off" placeholder="My team">
+                  <p class="hint">Shown under the organisation name.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-org-color">Main colour</label>
+                  <div class="org-colors" id="adm-org-colors">
+                    <input id="adm-org-color-pick" type="color" value="#1565c0" aria-label="Pick a colour">
+                    <input id="adm-org-color" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#1565c0" aria-describedby="adm-org-color-hint">
+                  </div>
+                  <p class="hint" id="adm-org-color-hint">Buttons, links and highlights. Empty: MaranSoft blue.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-org-lang">Default language</label>
+                  <select id="adm-org-lang" aria-describedby="adm-org-lang-hint">
+                    <option value="">Browser language</option>
+                    <option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option>
+                    <option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option>
+                    <option value="ru">Русский</option><option value="hi">हिन्दी</option><option value="zh">中文</option>
+                  </select>
+                  <p class="hint" id="adm-org-lang-hint">For people who have not chosen a language yet.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-org-contact">Support contact</label>
+                  <input id="adm-org-contact" maxlength="200" spellcheck="false" autocomplete="off" placeholder="support@example.com" aria-describedby="adm-org-contact-hint">
+                  <p class="hint" id="adm-org-contact-hint">An e-mail address or an https:// link, shown in the footer.</p>
+                </div>
+                <div class="field server-only">
+                  <label for="adm-org-forgejo">Forgejo organisation</label>
+                  <input id="adm-org-forgejo" maxlength="40" spellcheck="false" autocomplete="off" placeholder="di" aria-describedby="adm-org-forgejo-hint">
+                  <p class="hint" id="adm-org-forgejo-hint">Owner of the repositories and images. Changing it renames the organisation in Forgejo.</p>
+                </div>
+                <div class="field wide">
+                  <label for="adm-org-legal">Legal notice</label>
+                  <input id="adm-org-legal" maxlength="200" autocomplete="off" placeholder="© My organisation. Internal use." aria-describedby="adm-org-legal-hint">
+                  <p class="hint" id="adm-org-legal-hint">One line, shown in the footer of the Studio and of the applications.</p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="adm" data-tab="publication">
+              <legend>Domain and publication</legend>
+              <p class="callout local-only" id="pub-local">Enter your domain here and save. On this computer the Studio keeps answering on 127.0.0.1: these addresses are for your server. Run the command below on the server (in the MaranSoft Studio folder): it starts the Studio there with these addresses.</p>
+              <p class="hint">Public addresses. Example: Studio on maransoft.example.com, Forgejo on git.maransoft.example.com, each application on &lt;name&gt;.maransoft.example.com. The DNS must point these names (and a wildcard *.domain) to this server.</p>
+              <div class="grid2">
+                <div class="field">
+                  <label for="adm-pub-studio">Studio address</label>
+                  <input id="adm-pub-studio" maxlength="253" spellcheck="false" autocomplete="off" placeholder="maransoft.example.com">
+                </div>
+                <div class="field">
+                  <label for="adm-pub-forgejo">Forgejo address</label>
+                  <input id="adm-pub-forgejo" maxlength="253" spellcheck="false" autocomplete="off" placeholder="git.maransoft.example.com">
+                </div>
+                <div class="field">
+                  <label for="adm-pub-domain">Application domain</label>
+                  <input id="adm-pub-domain" maxlength="253" spellcheck="false" autocomplete="off" placeholder="maransoft.example.com" aria-describedby="adm-pub-domain-hint">
+                  <p class="hint" id="adm-pub-domain-hint">Each application answers at &lt;name&gt;.&lt;domain&gt;.</p>
+                </div>
+                <div class="field">
+                  <label for="adm-pub-email">E-mail for the certificates</label>
+                  <input id="adm-pub-email" type="email" maxlength="200" spellcheck="false" autocomplete="off" placeholder="it@example.com" aria-describedby="adm-pub-email-hint">
+                  <p class="hint" id="adm-pub-email-hint">Optional: warnings from Let's Encrypt.</p>
+                </div>
+              </div>
+              <label class="opt" for="adm-pub-https">
+                <input id="adm-pub-https" type="checkbox" role="switch" aria-describedby="adm-pub-https-help">
+                <strong>HTTPS</strong>
+                <small id="adm-pub-https-help">Caddy obtains a certificate for each address at its first visit (ports 80 and 443 open to the Internet).</small>
+              </label>
+              <label class="opt" for="adm-pub-direct">
+                <input id="adm-pub-direct" type="checkbox" role="switch" aria-describedby="adm-pub-direct-help">
+                <strong>Direct access by port</strong>
+                <small id="adm-pub-direct-help">Each application also gets its own port (plain HTTP, without Caddy): keep it for an internal network.</small>
+              </label>
+              <div class="adm-grid" data-section="pub-direct">
+                <div class="field">
+                  <label for="adm-pub-range">Port range</label>
+                  <input id="adm-pub-range" maxlength="11" spellcheck="false" autocomplete="off" placeholder="20000-20999">
+                </div>
+                <div class="field">
+                  <label for="adm-pub-bind">Listening address</label>
+                  <input id="adm-pub-bind" maxlength="15" spellcheck="false" autocomplete="off" placeholder="0.0.0.0" aria-describedby="adm-pub-bind-hint">
+                  <p class="hint" id="adm-pub-bind-hint">0.0.0.0: all the server's networks; or the IP of the internal network.</p>
+                </div>
+              </div>
+              <div class="pub-cmd local-only">
+                <label for="adm-pub-cmd">Command to run on the server</label>
+                <div class="pub-cmd-row">
+                  <input id="adm-pub-cmd" readonly dir="ltr" spellcheck="false" aria-describedby="adm-pub-cmd-hint">
+                  <button class="btn" type="button" id="adm-pub-copy">Copy</button>
+                </div>
+                <p class="hint" id="adm-pub-cmd-hint">Then point the DNS of the three names (Studio, Forgejo and the wildcard *.domain) to the server's IP address.</p>
+              </div>
+              <div class="pub-check">
+                <button class="btn" type="button" id="adm-pub-check">Check the DNS</button>
+                <ul class="pub-rows" id="adm-pub-rows" aria-live="polite"></ul>
+              </div>
+              <p class="callout server-only">Saving applies the application addresses at once. A new Studio or Forgejo address also needs <code>python deploy/maransoft.py up</code> on the server (Forgejo address and sign-in); until then the current address keeps working.</p>
+            </fieldset>
+
+            <fieldset class="adm" data-tab="general">
               <legend>General</legend>
               <div class="grid2">
                 <div class="field">
@@ -169,16 +325,6 @@
                   <input id="adm-parent" spellcheck="false" autocomplete="off" placeholder="D:\dev" aria-describedby="adm-parent-hint">
                   <p class="hint" id="adm-parent-hint">Ignored if the Studio is started with --parent.</p>
                 </div>
-                <div class="field">
-                  <label for="adm-org">Organisation</label>
-                  <input id="adm-org" maxlength="60" autocomplete="off" placeholder="My organisation" aria-describedby="adm-org-hint">
-                  <p class="hint" id="adm-org-hint">Signature of the Studio and of new applications (banner and footer).</p>
-                </div>
-                <div class="field">
-                  <label for="adm-team">Team</label>
-                  <input id="adm-team" maxlength="60" autocomplete="off" placeholder="My team">
-                  <p class="hint">Shown at the bottom of the Studio's sidebar.</p>
-                </div>
                 <div class="field local-only">
                   <label for="adm-trigram">Your trigram</label>
                   <input id="adm-trigram" maxlength="4" spellcheck="false" autocomplete="off" placeholder="AEL" aria-describedby="adm-trigram-hint">
@@ -187,7 +333,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="adm">
+            <fieldset class="adm" data-tab="export">
               <legend>Export and deployment</legend>
               <p class="hint">Values used in the scripts of an application's export (application page, “Export the image and the scripts”). Empty: JFrog registry and Kubernetes settings from Connections, otherwise to be given when running the scripts.</p>
               <label class="opt" for="adm-exp-image">
@@ -249,7 +395,7 @@
               </div>
             </fieldset>
 
-            <fieldset class="adm local-only">
+            <fieldset class="adm local-only" data-tab="git">
               <legend>Git</legend>
               <label class="opt" for="adm-git-enabled">
                 <input id="adm-git-enabled" type="checkbox" role="switch" aria-describedby="adm-git-enabled-help">
@@ -280,14 +426,14 @@
               <p class="adm-status" id="adm-git-status"></p>
             </fieldset>
 
-            <details class="adm local-only">
-              <summary>Change the administrator password</summary>
+            <fieldset class="adm local-only" data-tab="security">
+              <legend>Change the administrator password</legend>
               <div class="grid2">
                 <div class="field"><label for="adm-pw-current">Current password</label><input id="adm-pw-current" type="password" autocomplete="current-password" maxlength="200"></div>
                 <div class="field"><label for="adm-pw-new">New password</label><input id="adm-pw-new" type="password" autocomplete="new-password" minlength="10" maxlength="200"></div>
               </div>
               <div class="dlg-foot"><span class="spacer"></span><button class="btn" type="button" id="adm-pw-save">Change the password</button></div>
-            </details>
+            </fieldset>
           </div>
 
           <div class="adm-part" data-admin="connections">
@@ -373,7 +519,7 @@
 
           <ul class="adm-notes" id="adm-notes" aria-live="polite"></ul>
           <p class="form-error" id="admin-error" role="alert" hidden></p>
-          <div class="dlg-foot">
+          <div class="dlg-foot adm-savebar">
             <button class="btn local-only" type="button" id="admin-logout">Lock the administration</button>
             <span class="spacer"></span>
             <button class="btn main" type="submit" id="admin-save">Save</button>
@@ -501,6 +647,11 @@
               <label for="name">Application name</label>
               <input id="name" name="name" maxlength="80" required placeholder="e.g. Request tracking" aria-describedby="name-check">
               <p class="check" id="name-check" aria-live="polite"><span class="muted">The folder and the Python package are derived from the name.</span></p>
+            </div>
+            <div class="field">
+              <label for="tech">Technical name <span class="muted">(optional)</span></label>
+              <input id="tech" name="tech" maxlength="60" spellcheck="false" autocomplete="off" dir="ltr" aria-describedby="tech-hint">
+              <p class="hint" id="tech-hint">Folder, Python package, Docker container and address (&lt;technical-name&gt;.domain). Empty: computed from the name. Lowercase letters, digits and “_”.</p>
             </div>
             <div class="field">
               <div class="fs-md-head">

@@ -72,6 +72,21 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "token_saved": None,
         "ca_saved": None,
     },
+    # Organisation: what makes the Studio and the generated applications look like the organisation's own.
+    # color: main colour (#rrggbb, empty: MaranSoft blue); language: default interface language (empty: browser);
+    # logo: file name of the uploaded logo (see LOGO_TYPES), empty without logo; forgejo_org: server mode only.
+    "organization": {"color": "", "contact": "", "legal": "", "language": "", "logo": "", "forgejo_org": ""},
+    # Server mode: public addresses, HTTPS and direct access by port (empty: values of the deployment's environment).
+    "publication": {
+        "studio_host": "",
+        "forgejo_host": "",
+        "apps_domain": "",
+        "https": False,
+        "acme_email": "",
+        "direct_ports": False,
+        "port_range": "20000-20999",
+        "bind": "0.0.0.0",
+    },
     # Application export (image + scripts): values reused in the generated scripts.
     # Empty: JFrog registry and Kubernetes settings above, otherwise to be given when running the scripts.
     "export": {
@@ -89,6 +104,16 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "memory_limit": "512Mi",
     },
 }
+
+LANGUAGES = ("en", "fr", "ar", "es", "it", "pt", "ru", "hi", "zh")
+COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+CONTACT = re.compile(r"^(?:[^@\s]+@[^@\s]+\.[^@\s]+|https://\S+)$")
+HOST = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$|^[a-z0-9-]+\.localhost$|^localhost$")
+FORGEJO_ORG = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,38}[A-Za-z0-9])?$")
+IPV4 = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$")
+# Logo: raster images only (an SVG served by the Studio could carry a script); checked by their first bytes.
+LOGO_TYPES = {"png": b"\x89PNG\r\n\x1a\n", "jpg": b"\xff\xd8\xff", "webp": b"RIFF"}
+MAX_LOGO = 300 * 1024
 
 REGISTRY_PATH = re.compile(r"^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{2,5})?(?:/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)*$")
 
@@ -200,14 +225,70 @@ def validate_export(exp: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _host(value: Any, label: str) -> str:
+    text = value.strip().lower().rstrip(".") if isinstance(value, str) else value
+    for scheme in ("https://", "http://"):
+        if isinstance(text, str) and text.startswith(scheme):
+            text = text[len(scheme):].rstrip("/")
+    return _text(text, label, limit=253, pattern=HOST, hint="a DNS name such as maransoft.example.com")
+
+
+def validate_organization(org: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
+    """Organisation section; the logo is not changed here (see Settings.save_logo)."""
+    color = _text(org.get("color"), "Main colour", limit=7, pattern=COLOR, hint="#rrggbb").lower()
+    language = _text(org.get("language"), "Default language", limit=2)
+    if language and language not in LANGUAGES:
+        raise SettingsError(f"Default language: one of {', '.join(LANGUAGES)}, or empty (browser language).")
+    return {
+        "color": color,
+        "contact": _text(org.get("contact"), "Support contact", limit=200, pattern=CONTACT, hint="an e-mail address or an https:// link"),
+        "legal": _text(org.get("legal"), "Legal notice", limit=200),
+        "language": language,
+        "logo": current.get("logo", ""),
+        "forgejo_org": _text(org.get("forgejo_org"), "Forgejo organisation", limit=40, pattern=FORGEJO_ORG, hint="letters, digits, dots, hyphens"),
+    }
+
+
+def port_range(text: str) -> tuple[int, int]:
+    low, _, high = text.partition("-")
+    return int(low), int(high)
+
+
+def validate_publication(pub: dict[str, Any]) -> dict[str, Any]:
+    base = DEFAULTS["publication"]
+    rng = str(pub.get("port_range") or base["port_range"]).replace(" ", "")
+    match = re.fullmatch(r"(\d{4,5})-(\d{4,5})", rng)
+    if not match or not 1024 <= int(match[1]) <= int(match[2]) <= 65535 or int(match[2]) - int(match[1]) > 10000:
+        raise SettingsError("Port range: two numbers between 1024 and 65535, e.g. 20000-20999 (10,000 ports at most).")
+    bind = _text(pub.get("bind") or base["bind"], "Listening address", limit=15, pattern=IPV4, hint="an IPv4 address, 0.0.0.0 for all")
+    out = {
+        "studio_host": _host(pub.get("studio_host"), "Studio address"),
+        "forgejo_host": _host(pub.get("forgejo_host"), "Forgejo address"),
+        "apps_domain": _host(pub.get("apps_domain"), "Application domain"),
+        "https": _flag(pub.get("https", False), "HTTPS"),
+        "acme_email": _text(pub.get("acme_email"), "Certificate e-mail", limit=200, pattern=EMAIL),
+        "direct_ports": _flag(pub.get("direct_ports", False), "Direct access by port"),
+        "port_range": f"{int(match[1])}-{int(match[2])}",
+        "bind": bind,
+    }
+    hosts = [out["studio_host"], out["forgejo_host"]]
+    if hosts[0] and hosts[0] == hosts[1]:
+        raise SettingsError("The Studio and Forgejo need two different addresses.")
+    if out["https"] and not (out["studio_host"] and out["apps_domain"]):
+        raise SettingsError("HTTPS: enter the Studio address and the application domain (public DNS names).")
+    if out["https"] and any(h == "localhost" or h.endswith(".localhost") for h in (*hosts, out["apps_domain"]) if h):
+        raise SettingsError("HTTPS: certificates are only issued for public DNS names, not for *.localhost.")
+    return out
+
+
 def validate(payload: Any, normalize_prefix: Callable[[str | None], str]) -> tuple[dict[str, Any], dict[str, str]]:
     """Returns (settings, tokens). Tokens are not kept: they will be handed to the tools."""
     if not isinstance(payload, dict):
         raise SettingsError("Invalid settings.")
-    general, git, jfrog, azure, cluster, exp = (
-        payload.get(k) or {} for k in ("general", "git", "jfrog", "azure", "kube", "export")
+    general, git, jfrog, azure, cluster, exp, org, pub = (
+        payload.get(k) or {} for k in ("general", "git", "jfrog", "azure", "kube", "export", "organization", "publication")
     )
-    if not all(isinstance(s, dict) for s in (general, git, jfrog, azure, cluster, exp)):
+    if not all(isinstance(s, dict) for s in (general, git, jfrog, azure, cluster, exp, org, pub)):
         raise SettingsError("Invalid settings.")
 
     prefix = general.get("docker_prefix")
@@ -296,6 +377,8 @@ def validate(payload: Any, normalize_prefix: Callable[[str | None], str]) -> tup
         },
     }
     out["export"] = validate_export(exp)
+    out["organization"] = validate_organization(org, {})
+    out["publication"] = validate_publication(pub)
     if out["git"]["push"] and not out["git"]["remote_template"]:
         raise SettingsError("Automatic push: enter the remote repository URL template.")
     if out["jfrog"]["enabled"] and not (out["jfrog"]["registry"] and out["jfrog"]["repository"]):
@@ -513,6 +596,40 @@ class Settings:
             self._write(data)
             self.sessions.clear()
 
+    # -- organisation logo (a file next to the settings, never inside them)
+    def logo_path(self) -> Path | None:
+        name = self.load()["organization"]["logo"]
+        path = self.file.parent / "branding" / name if name else None
+        return path if path and path.is_file() else None
+
+    def save_logo(self, data: bytes) -> str:
+        if not data or len(data) > MAX_LOGO:
+            raise SettingsError(f"Logo: an image of {MAX_LOGO // 1024} KB at most.")
+        kind = next((ext for ext, magic in LOGO_TYPES.items() if data.startswith(magic)), None)
+        if kind == "webp" and data[8:12] != b"WEBP":
+            kind = None
+        if not kind:
+            raise SettingsError("Logo: PNG, JPEG or WebP image expected.")
+        folder = self.file.parent / "branding"
+        folder.mkdir(parents=True, exist_ok=True)
+        name = f"logo-{secrets.token_hex(4)}.{kind}"  # new name: browsers do not keep the old image
+        (folder / name).write_bytes(data)
+        self._set_logo(name)
+        return name
+
+    def remove_logo(self) -> None:
+        self._set_logo("")
+
+    def _set_logo(self, name: str) -> None:
+        with self.lock:
+            data = self._raw()
+            org = data.get("organization") if isinstance(data.get("organization"), dict) else {}
+            old = org.get("logo")
+            data["organization"] = {**org, "logo": name}
+            self._write(data)
+        if old and old != name:
+            (self.file.parent / "branding" / old).unlink(missing_ok=True)
+
     # -- settings update
     def update(
         self, payload: Any, normalize_prefix: Callable[[str | None], str], run: Runner | None = None
@@ -533,6 +650,7 @@ class Settings:
                 values["azure"]["token_saved"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         elif values["azure"]["enabled"] and not azdo.has_pat(home):
             raise SettingsError("Azure DevOps: enter the personal access token (PAT).")
+        values["organization"]["logo"] = current["organization"]["logo"]
         values["kube"]["token_saved"] = current["kube"]["token_saved"]
         values["kube"]["ca_saved"] = current["kube"]["ca_saved"]
         if tokens["kube"] or tokens["kube_ca"]:

@@ -22,6 +22,7 @@ import sys
 import time
 import unicodedata
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from harness_lib import DOCKER_PREFIX_ENV, docker_name, init_harness, normalize_docker_prefix, utf8_stdio  # noqa: E402
@@ -102,6 +103,7 @@ def variables(
     docker_prefix: str | None = None,
     tech: str | None = None,
     organization: str | None = None,
+    brand: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     """`tech`: chosen technical name (folder); it gives the package and, with hyphens, the Docker/URL slug."""
     if tech:
@@ -123,8 +125,24 @@ def variables(
         "description": (description or "").strip() or DEFAULT_DESCRIPTION,
         "accent": accent,
         "organization": (organization or "").strip() or DEFAULT_ORGANIZATION,
+        **brand_values(brand, (organization or "").strip() or DEFAULT_ORGANIZATION),
         "docker_prefix": normalize_docker_prefix(docker_prefix),
         "docker_name": docker_name(slug, docker_prefix),
+    }
+
+
+def brand_values(brand: dict[str, Any] | None, organization: str) -> dict[str, str]:
+    """Organisation identity (Studio Settings > Organisation) for the header and footer of the application."""
+    brand = brand or {}
+    contact = str(brand.get("contact") or "").strip()
+    logo = brand.get("logo")
+    ext = Path(str(logo)).suffix.lower() if logo else ""
+    return {
+        "logo_src": f"/img/org-logo{ext}" if ext in {".png", ".jpg", ".webp"} else "/img/logo.svg",
+        "legal": str(brand.get("legal") or "").strip() or f"© {time.strftime('%Y')} {organization}",
+        "contact_href": (f"mailto:{contact}" if "@" in contact and not contact.startswith("https://") else contact) or "#",
+        "contact_label": contact.removeprefix("mailto:") if contact else "",
+        "contact_hidden": "" if contact else "hidden",
     }
 
 
@@ -148,11 +166,13 @@ def scaffold(
     docker_prefix: str | None = None,
     tech: str | None = None,
     organization: str | None = None,
+    brand: dict[str, Any] | None = None,
 ) -> list[Path]:
+    """`brand`: optional organisation identity: logo (path of a PNG/JPEG/WebP file), contact, legal notice."""
     src = TEMPLATES_DIR / template
     if not src.is_dir() or template.startswith("_"):
         raise ValueError(f"unknown template '{template}'. Available: {', '.join(available_templates())}")
-    values = variables(name, description, accent, docker_prefix, tech, organization)
+    values = variables(name, description, accent, docker_prefix, tech, organization, brand)
     if dest.exists() and any(p.name not in {".git", ".harness"} for p in dest.iterdir()):
         raise FileExistsError(f"{dest} exists and is not empty: choose another --dest")
     created: list[Path] = []
@@ -170,6 +190,12 @@ def scaffold(
                 file_values = {k: html.escape(v) for k, v in values.items()}
             target.write_text(render(path.read_text(encoding="utf-8"), file_values), encoding="utf-8", newline="\n")
         created.append(target)
+    logo = Path(str((brand or {}).get("logo") or ""))
+    if values["logo_src"] != "/img/logo.svg" and logo.is_file():
+        target = dest / "src" / values["package_name"] / "web" / "static" / values["logo_src"].lstrip("/")
+        if target.parent.is_dir():
+            target.write_bytes(logo.read_bytes())
+            created.append(target)
     init_harness(dest)
     return created
 

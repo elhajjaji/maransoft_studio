@@ -273,3 +273,4 @@ dialog::backdrop { background: rgb(12 10 8 / .55); backdrop-filter: blur(2px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+footer .sig .contact { color: inherit; font-weight: 600; text-underline-offset: 3px; }

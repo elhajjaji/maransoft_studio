@@ -172,6 +172,30 @@ function toast(message, error = false) {
   }, error ? 6000 : 3600);
 }
 
+/* Administrator session (workstation): kept for the browser tab, so Settings does not ask again at each visit. */
+const ADMIN_KEY = "admin-token";
+const session = {
+  get: (key) => {
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set: (key, value) => {
+    try {
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* storage unavailable */
+    }
+  },
+};
+function forgetAdmin() {
+  state.adminToken = null;
+  session.set(ADMIN_KEY, null);
+}
+
 const store = {
   get: (key) => {
     try {
@@ -680,7 +704,8 @@ async function checkName() {
     renderPreview();
     return null;
   }
-  const query = manual ? { name, folder: $("parent").value } : { name, parent: folderBase() };
+  const tech = $("tech").value.trim();
+  const query = manual ? { name, folder: $("parent").value } : { name, parent: folderBase(), ...(tech ? { tech } : {}) };
   let result;
   try {
     result = await api(`/api/check?${new URLSearchParams(query)}`);
@@ -689,6 +714,9 @@ async function checkName() {
   }
   if (seq !== state.checkSeq) return state.check;
   if (!manual && result.dest) $("parent").value = result.dest;
+  // the computed technical name is offered as the field's example; the folder chosen by hand gives its own
+  $("tech").placeholder = result.computed || "";
+  if (manual && result.tech && !$("tech").matches(":focus")) $("tech").value = result.tech;
   state.check = result;
   renderCheck();
   renderPreview();
@@ -700,6 +728,7 @@ function renderCheck() {
   const check = state.check;
   $("name").removeAttribute("aria-invalid");
   $("parent").removeAttribute("aria-invalid");
+  $("tech").removeAttribute("aria-invalid");
   if (!check) {
     box.className = "check";
     box.replaceChildren(h("span", { class: "muted" }, t("The folder and the Python package are derived from the name.")));
@@ -707,11 +736,13 @@ function renderCheck() {
   }
   if (check.ok) {
     box.className = "check ok";
-    box.replaceChildren(t("✓ Technical name "), code(check.tech), t(" · folder "), code(check.dest),
-      ...(check.message.includes("will be created") ? [h("span", { class: "muted" }, ` · ${tMsg(check.message.replace("Name available. ", ""))}`)] : []));
+    box.replaceChildren(t("✓ Technical name "), code(check.tech), ...(serverMode() ? [] : [t(" · folder "), code(check.dest)]),
+      ...(check.message.includes("will be created") ? [h("span", { class: "muted" }, ` · ${tMsg(check.message.replace("Name available. ", ""))}`)] : []),
+      check.generated ? h("span", { class: "warn" }, " · ", t("Name without Latin letters: enter a readable technical name below.")) : "");
+    if (check.generated) $("tech").setAttribute("aria-invalid", "true");
   } else {
     box.className = "check err";
-    $(check.field === "parent" ? "parent" : "name").setAttribute("aria-invalid", "true");
+    $(check.field === "parent" ? "parent" : check.field === "tech" ? "tech" : "name").setAttribute("aria-invalid", "true");
     box.replaceChildren(`✕ ${tMsg(check.message)}`);
   }
 }
@@ -1068,6 +1099,7 @@ async function create() {
       method: "POST",
       body: {
         name: $("name").value,
+        tech: state.check?.tech ?? $("tech").value.trim(),
         folder: state.check?.dest ?? $("parent").value,
         description: typedTagline(),
         brief: $("brief").value,
@@ -1212,7 +1244,7 @@ function reset() {
   state.runView = null;
   state.check = null;
   state.maxStep = 0;
-  for (const id of ["name", "desc", "brief", "parent"]) $(id).value = "";
+  for (const id of ["name", "tech", "desc", "brief", "parent"]) $(id).value = "";
   state.folderManual = false;
   $("desc-count").textContent = "0";
   $("brief-count").textContent = "0";
@@ -1280,6 +1312,15 @@ $("name").addEventListener("input", () => {
   renderSteps();
   renderPreview();
   renderWsTitle();
+  runCheck();
+});
+$("tech").addEventListener("input", () => {
+  state.maxStep = 0;
+  // chosen technical name: the folder becomes <base folder>\<technical name>
+  if (state.folderManual) state.folderBase = splitFolder($("parent").value) || state.folderBase;
+  state.folderManual = false;
+  renderSteps();
+  renderPreview();
   runCheck();
 });
 $("parent").addEventListener("input", () => {
@@ -1564,17 +1605,42 @@ function appCard(app) {
       ),
       app.exists === false ? h("p", { class: "form-error" }, t("Folder not found (moved or deleted).")) : null,
     ),
+    app.direct ? h("p", { class: "fs-app-direct" }, t("Direct access: "), h("a", { href: app.direct, target: "_blank", rel: "noopener" }, app.direct.replace(/^https?:\/\//, "").replace(/\/$/, ""))) : null,
     h(
       "div",
       { class: "fs-app-foot" },
-      task
-        ? h("button", { class: "btn", type: "button", onclick: () => openTasks(task.id) }, t("See the agent log"))
-        : app.url
-          ? h("a", { class: "btn main", href: app.url, target: "_blank", rel: "noopener" }, t("Open ↗"))
-          : null,
-      h("a", { class: "btn", href: `#/app/${app.id}` }, t("Details →")),
+      task ? h("button", { class: "btn", type: "button", onclick: () => openTasks(task.id) }, t("See the agent log")) : cardActions(app),
+      h("span", { class: "spacer" }),
+      app.exists === false ? null : h("a", { class: "btn ghost", href: `#/app/${app.id}/code`, title: t("See the generated code and its history") }, t("</> Code")),
+      app.repo ? h("a", { class: "btn ghost", href: app.repo, target: "_blank", rel: "noopener", title: t("Repository in Forgejo") }, t("Forgejo ↗")) : null,
+      h("a", { class: "btn ghost", href: `#/app/${app.id}` }, t("Details →")),
     ),
   );
+}
+
+/** Start / Open / Stop straight from the card (the application page keeps the other actions). */
+function cardActions(app) {
+  const canManage = !(serverMode() && app.can_manage === false);
+  const post = (action) => api(`/api/apps/${app.id}/${action}`, { method: "POST", body: {} });
+  if (app.url) {
+    return [
+      h("a", { class: "btn main", href: app.url, target: "_blank", rel: "noopener" }, t("Open ↗")),
+      canManage
+        ? actionButton(t("■ Stop"), t("Stopping…"), async () => {
+            await post("stop");
+            toast(t("“{0}” is stopped.", app.name));
+            await refreshApps();
+          }, { class: "btn ghost", title: t("Stop the application") })
+        : null,
+    ];
+  }
+  if (!canManage || app.exists === false) return null;
+  return actionButton(t("▶ Start"), t("Starting…"), async () => {
+    const { url } = await post("run");
+    toast(t("“{0}” is running at {1}", app.name, url));
+    window.open(url, "_blank", "noopener");
+    await refreshApps();
+  }, { class: "btn main" });
 }
 
 const FILTERS = [
@@ -1586,7 +1652,7 @@ const FILTERS = [
 ];
 
 function renderApps() {
-  $("apps-count").textContent = String(state.apps.length);
+  $("apps-count").textContent = state.appsLoaded ? String(state.apps.length) : "…";
   const filters = FILTERS.filter(([key]) => key !== "mine" || serverMode());
   $("apps-filter").replaceChildren(
     ...filters.map(([key, label, test]) =>
@@ -1609,6 +1675,14 @@ function renderApps() {
   const q = state.search.trim().toLowerCase();
   const list = state.apps.filter((a) => test(a) && (!q || `${a.name} ${a.description}`.toLowerCase().includes(q)));
   const empty = (text) => h("div", { class: "fs-empty" }, text, " ", h("a", { href: "#/new" }, t("Create an application")));
+  if (!state.appsLoaded) {
+    const ghost = () => h("div", { class: "fs-app ghost", "aria-hidden": "true" }, h("div", { class: "fs-app-band" }), h("div", { class: "fs-app-body" }, h("i"), h("i"), h("i")));
+    $("apps").replaceChildren(ghost(), ghost(), ghost());
+    $("recent").replaceChildren(ghost(), ghost(), ghost());
+    $("apps").setAttribute("aria-busy", "true");
+    return;
+  }
+  $("apps").removeAttribute("aria-busy");
   $("apps").replaceChildren(...(list.length ? list.map(appCard) : [empty(state.apps.length ? t("No application matches.") : t("No applications yet."))]));
   $("recent").replaceChildren(...(state.apps.length ? state.apps.slice(0, 3).map(appCard) : [empty(t("No applications yet: the first one takes a few minutes to create."))]));
   state.appsKey = runningKey();
@@ -1643,6 +1717,7 @@ const APP_TABS = [
   ["apercu", t("Overview"), "◎"],
   ["description", t("Description"), "✎"],
   ["journal", t("Agent log"), "≡"],
+  ["code", t("Code"), "</>"],
 ];
 
 function renderAppView() {
@@ -1692,6 +1767,7 @@ function renderAppView() {
   renderAppPreview(app);
   if (state.appTab === "description") renderAppBrief(app, body);
   else if (state.appTab === "journal") renderAppJournal(app, body);
+  else if (state.appTab === "code") renderAppCode(app, body);
   else renderAppOverview(app, body, task);
 }
 
@@ -1707,6 +1783,127 @@ function renderAppPreview(app) {
     [t("Online"), app.url ? h("a", { href: app.url, target: "_blank", rel: "noopener" }, app.url.replace(/^https?:\/\//, "")) : h("span", { class: "muted" }, t("no"))],
   ];
   $("pv-facts").replaceChildren(...facts.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+}
+
+/* ---------- Code tab: files, content and Git history of the application (read only) ---------- */
+const codeApi = (app, what, query = "") => api(`/api/apps/${app.id}/code/${what}${query}`);
+const bytes = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${sizeFormat.format(n / 1024)} KB` : `${sizeFormat.format(n / 1048576)} MB`);
+
+async function renderAppCode(app, body) {
+  if (state.code?.appId !== app.id) state.code = { appId: app.id, view: "files", filter: "", file: null, commit: null };
+  const view = state.code;
+  const bar = h("div", { class: "code-bar" });
+  const main = h("div", { class: "code-main", "aria-live": "polite" }, h("p", { class: "muted" }, t("Loading…")));
+  body.replaceChildren(bar, main);
+  let tree;
+  let hist;
+  try {
+    [tree, hist] = await Promise.all([view.tree ?? codeApi(app, "tree"), view.history ?? codeApi(app, "history")]);
+  } catch (err) {
+    main.replaceChildren(h("p", { class: "form-error" }, err.message));
+    return;
+  }
+  view.tree = tree;
+  view.history = hist;
+  if (state.route.arg !== app.id || state.appTab !== "code") return;
+  const seg = (key, label, n) =>
+    h("button", { type: "button", "aria-pressed": String(view.view === key), onclick: () => { view.view = key; renderAppCode(app, body); } }, label, h("span", { class: "n" }, n));
+  setChildren(
+    bar,
+    h("div", { class: "fs-seg", role: "group", "aria-label": t("Code view") }, seg("files", t("Files"), tree.files.length), seg("history", t("History"), hist.commits.length)),
+    hist.branch ? h("span", { class: "code-branch", title: t("Current branch") }, "⎇ ", hist.branch) : null,
+    h("span", { class: "spacer" }),
+    hist.forgejo ? h("a", { class: "btn", href: hist.forgejo, target: "_blank", rel: "noopener" }, t("Open in Forgejo ↗")) : null,
+    hist.remote && hist.remote !== hist.forgejo ? h("a", { class: "btn", href: hist.remote, target: "_blank", rel: "noopener" }, t("Remote repository ↗")) : null,
+    !serverMode() && app.path ? actionButton(t("Open the folder"), t("Opening…"), () => api(`/api/apps/${app.id}/open`, { method: "POST", body: { target: "folder" } })) : null,
+  );
+  if (view.view === "history") return renderCodeHistory(app, main, hist);
+  renderCodeFiles(app, main, tree);
+}
+
+function renderCodeFiles(app, main, tree) {
+  const view = state.code;
+  const search = h("input", { class: "fs-search", type: "search", placeholder: t("Filter the files…"), "aria-label": t("Filter the files"), value: view.filter });
+  const list = h("ul", { class: "code-files", role: "list" });
+  const pane = h("div", { class: "code-pane" });
+  const fill = () => {
+    const q = view.filter.trim().toLowerCase();
+    const files = tree.files.filter((f) => !q || f.path.toLowerCase().includes(q));
+    list.replaceChildren(
+      ...files.map((f) => {
+        const cut = f.path.lastIndexOf("/");
+        return h("li", {},
+          h("button", { type: "button", "aria-current": view.file === f.path ? "true" : null, title: f.path, onclick: () => { view.file = f.path; fill(); openFile(); } },
+            h("span", { class: "dir" }, cut >= 0 ? f.path.slice(0, cut + 1) : ""), h("b", {}, f.path.slice(cut + 1))));
+      }),
+    );
+    if (!files.length) list.append(h("li", { class: "muted" }, t("No file matches.")));
+  };
+  const openFile = async () => {
+    if (!view.file) {
+      pane.replaceChildren(h("p", { class: "muted" }, t("Choose a file on the left to read it.")));
+      return;
+    }
+    pane.replaceChildren(h("p", { class: "muted" }, t("Loading…")));
+    try {
+      const file = await codeApi(app, "file", `?path=${encodeURIComponent(view.file)}`);
+      const head = h("div", { class: "code-head" }, h("code", {}, file.path), h("span", { class: "muted" }, bytes(file.size)),
+        file.text != null ? copyButton(t("Copy"), file.text, t("File copied.")) : null);
+      if (file.text == null) {
+        pane.replaceChildren(head, h("p", { class: "muted" }, file.reason === "binary" ? t("Binary file: not shown.") : t("File too large to be shown.")));
+        return;
+      }
+      const lines = file.text.split("\n");
+      pane.replaceChildren(head, h("pre", { class: "code-text", dir: "ltr", tabindex: "0" },
+        h("code", {}, ...lines.map((line, i) => h("span", { class: "ln", "data-n": String(i + 1) }, line || " ")))));
+    } catch (err) {
+      pane.replaceChildren(h("p", { class: "form-error" }, err.message));
+    }
+  };
+  search.addEventListener("input", () => {
+    view.filter = search.value;
+    fill();
+  });
+  if (!view.file) view.file = tree.files.find((f) => /(^|\/)README\.md$/i.test(f.path))?.path ?? tree.files[0]?.path ?? null;
+  fill();
+  openFile();
+  main.replaceChildren(
+    h("div", { class: "code-grid" }, h("div", { class: "code-side" }, search, list,
+      tree.truncated ? h("p", { class: "hint" }, t("Only the first {0} files are listed.", tree.files.length)) : null,
+      tree.source === "folder" ? h("p", { class: "hint" }, t("No Git repository: files of the folder.")) : null), pane),
+  );
+}
+
+function renderCodeHistory(app, main, hist) {
+  const view = state.code;
+  if (!hist.git) {
+    main.replaceChildren(h("p", { class: "muted" }, t("This application has no Git repository (the “Git repository” option was not chosen).")));
+    return;
+  }
+  if (!hist.commits.length) {
+    main.replaceChildren(h("p", { class: "muted" }, t("No change recorded yet: the Git repository has no commit (the “Git repository” option commits at the end of the creation).")));
+    return;
+  }
+  const pane = h("div", { class: "code-pane" });
+  const list = h("ol", { class: "code-commits" },
+    ...hist.commits.map((c) =>
+      h("li", {}, h("button", { type: "button", "aria-current": view.commit === c.hash ? "true" : null, onclick: () => { view.commit = c.hash; renderCodeHistory(app, main, hist); } },
+        h("b", {}, c.subject), h("small", {}, `${c.hash.slice(0, 8)} · ${c.author} · ${dateTimeFormat.format(new Date(c.date))}`)))));
+  main.replaceChildren(h("div", { class: "code-grid" }, h("div", { class: "code-side" }, list), pane));
+  if (!view.commit) {
+    pane.replaceChildren(h("p", { class: "muted" }, t("Choose a change on the left to see what it modified.")));
+    return;
+  }
+  pane.replaceChildren(h("p", { class: "muted" }, t("Loading…")));
+  codeApi(app, "commit", `?hash=${view.commit}`)
+    .then((c) => {
+      const lines = c.text.split("\n");
+      const kind = (l) => (l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : l.startsWith("@@") ? "hunk" : l.startsWith("diff ") ? "file" : null);
+      pane.replaceChildren(h("pre", { class: "code-text diff", dir: "ltr", tabindex: "0" },
+        h("code", {}, ...lines.map((l) => h("span", { class: kind(l) }, l || " ")))),
+        c.truncated ? h("p", { class: "hint" }, t("Change cut: too long to be shown entirely.")) : null);
+    })
+    .catch((err) => pane.replaceChildren(h("p", { class: "form-error" }, err.message)));
 }
 
 /* Export: Docker image(s) + Windows/Linux scripts (push to a registry, Docker Compose + .env, Kubernetes). */
@@ -2364,17 +2561,19 @@ function renderFigs() {
   const tools = state.env?.tools;
   const ready = tools ? [true, tools.uv.ok, tools.git.ok, tools.docker.ok && tools.docker.running].filter(Boolean).length : "…";
   renderGreeting();
+  const wait = !state.appsLoaded; // the list arrives after a few seconds: no misleading "0"
+  const n = (value) => (wait ? "…" : value);
   const online = state.apps.filter((a) => a.url).length;
   const tasks = runningTasks().length;
   const figs = [
-    [state.apps.length, state.apps.length > 1 ? t("applications") : t("application"), "c-blue", ICONS.apps, "#/apps"],
-    [online, t("online"), online ? "c-green ok" : "c-green", ICONS.online, "#/apps"],
-    serverMode() ? [state.apps.filter(isMine).length, t("created by you"), "c-violet", ICONS.user, "#/apps"] : [`${ready}/4`, t("tools ready"), "c-violet", ICONS.tools, "#/space"],
+    [n(state.apps.length), state.apps.length > 1 ? t("applications") : t("application"), "c-blue", ICONS.apps, "#/apps"],
+    [n(online), t("online"), online ? "c-green ok" : "c-green", ICONS.online, "#/apps"],
+    serverMode() ? [n(state.apps.filter(isMine).length), t("created by you"), "c-violet", ICONS.user, "#/apps"] : [`${ready}/4`, t("tools ready"), "c-violet", ICONS.tools, "#/space"],
     [tasks, t("running tasks"), tasks ? "c-amber run" : "c-amber", ICONS.tasks, null],
   ];
   $("figs").replaceChildren(
     ...figs.map(([value, label, kind, paths, href]) =>
-      h(href ? "a" : "div", { class: `fs-kpi ${kind}`, href }, h("span", { class: "k-ico" }, icon(paths)), h("b", {}, value), h("span", {}, label)),
+      h(href ? "a" : "div", { class: `fs-kpi ${kind}${wait && value === "…" ? " wait" : ""}`, href }, h("span", { class: "k-ico" }, icon(paths)), h("b", {}, value), h("span", {}, label)),
     ),
   );
 }
@@ -2395,6 +2594,132 @@ function icon(paths) {
   svg.setAttribute("aria-hidden", "true");
   svg.innerHTML = paths;
   return svg;
+}
+
+/* Organisation (Settings > Organisation): name, team, logo, colour, contact and legal notice. */
+const DEFAULT_ORG = "My organisation";
+const DEFAULT_TEAM = "My team";
+
+function renderOrganization() {
+  const env = state.env;
+  const org = env.org ?? {};
+  // the server sends the English defaults when nothing is set: they are translated here
+  const name = !env.organization || env.organization === DEFAULT_ORG ? t(DEFAULT_ORG) : env.organization;
+  const team = !env.team || env.team === DEFAULT_TEAM ? t(DEFAULT_TEAM) : env.team;
+  for (const el of document.querySelectorAll(".org-name")) el.textContent = name;
+  for (const el of document.querySelectorAll(".team-name")) el.textContent = team;
+  $("org-logo").replaceChildren(org.logo_url ? h("img", { src: org.logo_url, alt: "" }) : initials(name));
+  $("org-logo").classList.toggle("has-img", Boolean(org.logo_url));
+  const contact = org.contact || "";
+  $("org-contact").replaceChildren(
+    contact
+      ? h("a", { href: contact.includes("@") && !contact.startsWith("https://") ? `mailto:${contact}` : contact, target: "_blank", rel: "noopener" }, t("Support"))
+      : "",
+  );
+  $("org-legal").textContent = org.legal || "";
+  $("org-legal").hidden = !org.legal;
+  if (state.route?.name !== "settings") applyOrgColor(org.color);
+}
+
+/* ---------- popovers of the top bar (appearance, AI usage) ---------- */
+function initPopover(button, panel, onOpen) {
+  const close = () => {
+    panel.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+  };
+  button.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = panel.hidden;
+    for (const other of document.querySelectorAll(".fs-pop-panel")) if (other !== panel) other.hidden = true;
+    panel.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    if (open) onOpen?.();
+  });
+  panel.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", close);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) {
+      close();
+      button.focus();
+    }
+  });
+}
+
+/* ---------- AI usage: share of the Claude subscription's limits used (5-hour session, 7 days) ---------- */
+const USAGE_WINDOWS = [
+  ["five_hour", t("Current session (5 h)")],
+  ["seven_day", t("Week (7 days)")],
+  ["seven_day_opus", t("Week, Opus")],
+  ["seven_day_sonnet", t("Week, Sonnet")],
+];
+
+const usageLevel = (p) => (p >= 90 ? "high" : p >= 70 ? "mid" : "low");
+
+function untilText(epoch) {
+  if (!epoch) return "";
+  const min = Math.max(0, Math.round((epoch * 1000 - Date.now()) / 60000));
+  if (min < 60) return t("resets in {0} min", min);
+  if (min < 48 * 60) return t("resets in {0} h {1} min", Math.floor(min / 60), min % 60);
+  return t("resets on {0}", new Date(epoch * 1000).toLocaleString(LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+}
+
+function renderUsage(data) {
+  state.usage = data;
+  const chip = $("ai-usage");
+  const session = data.windows?.five_hour ?? Object.values(data.windows ?? {})[0];
+  chip.hidden = !data.available && !data.can_refresh;
+  const pct = session ? session.percent : null;
+  $("ai-usage-value").textContent = pct == null ? "—" : `${pct} %`;
+  chip.dataset.level = pct == null ? "" : usageLevel(pct);
+  chip.style.setProperty("--p", String(pct ?? 0));
+  chip.title = pct == null ? t("Claude usage unknown") : t("Claude: {0} % of the current session (5 h) used", pct);
+  const rows = USAGE_WINDOWS.filter(([key]) => data.windows?.[key]).map(([key, label]) => {
+    const w = data.windows[key];
+    return h("div", { class: "fs-meter", "data-level": usageLevel(w.percent) },
+      h("div", { class: "fs-meter-head" }, h("span", {}, label), h("b", {}, `${w.percent} %`)),
+      h("div", { class: "fs-meter-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(w.percent), "aria-label": label },
+        h("span", { style: { width: `${w.percent}%` } })),
+      h("small", {}, untilText(w.resets_at)));
+  });
+  $("ai-usage-rows").replaceChildren(...(rows.length ? rows : [h("p", { class: "muted" }, data.error ? tMsg(data.error) : t("No value yet: refresh, or create an application."))]));
+  const when = data.available ? t("Measured {0}.", data.age < 90 ? t("just now") : t("{0} min ago", Math.round(data.age / 60))) : "";
+  $("ai-usage-when").textContent = data.probing ? t("Measuring…") : when;
+  $("ai-usage-refresh").hidden = !data.can_refresh;
+  $("ai-usage-refresh").disabled = Boolean(data.probing);
+}
+
+async function loadUsage() {
+  try {
+    renderUsage(await api("/api/ai-usage"));
+  } catch {
+    /* the indicator stays as it is */
+  }
+  clearTimeout(state.usageTimer);
+  state.usageTimer = setTimeout(loadUsage, state.usage?.probing ? 4000 : 120000);
+}
+
+async function refreshUsage() {
+  try {
+    renderUsage(await api("/api/ai-usage/refresh", { method: "POST", body: {} }));
+  } catch (err) {
+    toast(err.message, true);
+  }
+  clearTimeout(state.usageTimer);
+  state.usageTimer = setTimeout(loadUsage, 4000);
+}
+
+function initTopbar() {
+  initPopover($("appearance-btn"), $("appearance-panel"));
+  initPopover($("ai-usage"), $("ai-usage-panel"), loadUsage);
+  $("ai-usage-refresh").addEventListener("click", refreshUsage);
+  // visible names under the colour swatches (the picker only gives them as tooltips)
+  for (const sw of $("theme").querySelectorAll(".swatch")) {
+    sw.classList.add("named");
+    sw.append(h("span", { class: "sw-name" }, sw.getAttribute("aria-label") || ""));
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loadUsage();
+  });
 }
 
 /* Server: signed-in person (Forgejo account), sign-out, administration reserved for the “admin” role. */
@@ -2431,8 +2756,7 @@ async function loadEnv() {
   }
   document.body.dataset.mode = state.env.mode;
   // adjustable signature (Settings > General): organisation and team
-  for (const el of document.querySelectorAll(".org-name")) el.textContent = state.env.organization || t("My organisation");
-  for (const el of document.querySelectorAll(".team-name")) el.textContent = state.env.team || t("My team");
+  renderOrganization();
   renderUser();
   $("where").textContent = serverMode() ? t("the team's shared service") : t("runs only on this computer (127.0.0.1)");
   $("apps-lead").textContent = serverMode()
@@ -2576,6 +2900,17 @@ function initHelp() {
 
 const ADMIN_FIELDS = {
   general: { docker_prefix: "adm-prefix", default_parent: "adm-parent", trigram: "adm-trigram", organization: "adm-org", team: "adm-team" },
+  organization: { color: "adm-org-color", contact: "adm-org-contact", legal: "adm-org-legal", language: "adm-org-lang", forgejo_org: "adm-org-forgejo" },
+  publication: {
+    studio_host: "adm-pub-studio",
+    forgejo_host: "adm-pub-forgejo",
+    apps_domain: "adm-pub-domain",
+    https: "adm-pub-https",
+    acme_email: "adm-pub-email",
+    direct_ports: "adm-pub-direct",
+    port_range: "adm-pub-range",
+    bind: "adm-pub-bind",
+  },
   export: {
     registry: "adm-exp-registry",
     include_image: "adm-exp-image",
@@ -2656,12 +2991,17 @@ function showAdminAuth(message = "") {
 }
 
 function syncAdminSections() {
+  const direct = document.querySelector('.adm-grid[data-section="pub-direct"]');
+  const directOn = $("adm-pub-direct").checked;
+  direct.setAttribute("aria-disabled", String(!directOn));
+  for (const el of direct.querySelectorAll("input")) el.disabled = !directOn;
   for (const section of ["git", "jfrog", "azure", "kube"]) {
     const on = $(`adm-${section}-enabled`).checked;
     const grid = document.querySelector(`.adm-grid[data-section="${section}"]`);
     grid.setAttribute("aria-disabled", String(!on));
     for (const el of grid.querySelectorAll("input, textarea")) el.disabled = !on;
   }
+  $("adm-pub-cmd").value = serverCommand();
   const prefix = $("adm-prefix").value.trim().toLowerCase();
   const target = [$("adm-jfrog-registry").value.trim() || t("registry"), $("adm-jfrog-repo").value.trim() || t("repository")].join("/");
   $("adm-jfrog-example").textContent = t("{0}/{1}my-application:0.1.0", target, prefix ? `${prefix}-` : "");
@@ -2676,6 +3016,9 @@ function fillAdmin(data) {
     }
   }
   if (data.general.docker_prefix === null) $("adm-prefix").value = data.effective_prefix;
+  if (!data.organization.forgejo_org && state.env?.server) $("adm-org-forgejo").value = state.env.server.org;
+  showLogo(data.organization.logo);
+  syncColor("text");
   const { git, jfrog, status } = data;
   $("adm-git-status").replaceChildren(
     git.token_saved ? h("span", { class: "ok" }, t("Token entrusted on {0}. ", savedOn(git.token_saved))) : t("No token entrusted by the Studio. "),
@@ -2714,6 +3057,128 @@ function adminPayload() {
   return out;
 }
 
+/* ---------- Settings tabs, organisation logo and colour, DNS check ---------- */
+const ADMIN_TAB_KEY = "settings-tab";
+
+function showAdminTab(name) {
+  const tabs = [...document.querySelectorAll(".adm-tabs [role=tab]")].filter((b) => getComputedStyle(b).display !== "none");
+  const wanted = tabs.find((b) => b.dataset.tab === name) ?? tabs[0];
+  for (const b of tabs) {
+    const on = b === wanted;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  for (const part of document.querySelectorAll('[data-admin="settings"] > [data-tab]')) part.hidden = part.dataset.tab !== wanted?.dataset.tab;
+  if (wanted) store.set(ADMIN_TAB_KEY, wanted.dataset.tab);
+}
+
+function showLogo(name) {
+  const box = $("adm-logo-preview");
+  box.replaceChildren(name ? h("img", { src: `/org/${name}`, alt: t("Organisation logo") }) : h("span", { class: "org-logo-empty" }, t("No logo")));
+  $("adm-logo-remove").hidden = !name;
+}
+
+async function sendLogo(file) {
+  if (!file) return;
+  if (file.size > 300 * 1024) return toast(t("Logo: an image of {0} KB at most.", 300), true);
+  const headers = { "X-Studio-Token": TOKEN, "Content-Type": file.type || "application/octet-stream" };
+  if (state.adminToken) headers["X-Admin-Token"] = state.adminToken;
+  try {
+    const res = await fetch("/api/admin/logo", { method: "POST", headers, body: file });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.detail ? tMsg(data.detail) : t("Error {0}", res.status));
+    showLogo(data.organization.logo);
+    toast(t("Logo saved."));
+    await loadEnv();
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    $("adm-logo-file").value = "";
+  }
+}
+
+async function removeLogo() {
+  try {
+    const data = await api("/api/admin/logo/remove", { method: "POST", admin: true });
+    showLogo(data.organization.logo);
+    toast(t("Logo removed."));
+    await loadEnv();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+/** Keeps the colour picker and the text field in step, and previews the colour in the whole Studio. */
+function syncColor(from) {
+  const text = $("adm-org-color");
+  const pick = $("adm-org-color-pick");
+  if (from === "pick") text.value = pick.value;
+  const value = text.value.trim();
+  const ok = /^#[0-9a-fA-F]{6}$/.test(value);
+  if (ok) pick.value = value.toLowerCase();
+  applyOrgColor(ok ? value : state.env?.org?.color || "");
+}
+
+function applyOrgColor(color) {
+  const root = document.documentElement;
+  if (/^#[0-9a-fA-F]{6}$/.test(color || "")) root.style.setProperty("--org", color);
+  else root.style.removeProperty("--org");
+}
+
+/** Workstation: the deployment command that starts the shared Studio with the addresses entered here. */
+function serverCommand() {
+  const v = (id) => $(id).value.trim().toLowerCase().replace(/\.+$/, "");
+  const studio = v("adm-pub-studio"), forgejo = v("adm-pub-forgejo"), domain = v("adm-pub-domain");
+  const args = ["python deploy/maransoft.py up"];
+  if (studio && domain === studio && (!forgejo || forgejo === `git.${studio}`)) args.push(`--domain ${studio}`);
+  else {
+    if (studio) args.push(`--studio-host ${studio}`);
+    if (forgejo) args.push(`--forgejo-host ${forgejo}`);
+    if (domain) args.push(`--apps-domain ${domain}`);
+  }
+  if ($("adm-pub-https").checked) args.push("--https");
+  if ($("adm-pub-email").value.trim()) args.push(`--acme-email ${$("adm-pub-email").value.trim()}`);
+  if ($("adm-pub-direct").checked) {
+    args.push("--direct-ports");
+    if ($("adm-pub-range").value.trim()) args.push(`--port-range ${$("adm-pub-range").value.trim()}`);
+    if ($("adm-pub-bind").value.trim()) args.push(`--bind ${$("adm-pub-bind").value.trim()}`);
+  }
+  return args.join(" ");
+}
+
+async function copyServerCommand() {
+  const btn = $("adm-pub-copy");
+  try {
+    await navigator.clipboard.writeText($("adm-pub-cmd").value);
+    btn.textContent = t("Copied");
+  } catch {
+    $("adm-pub-cmd").select();
+    btn.textContent = t("Select and copy");
+  }
+  setTimeout(() => { btn.textContent = t("Copy"); }, 2000);
+}
+
+async function checkDns() {
+  const btn = $("adm-pub-check");
+  btn.disabled = true;
+  $("adm-pub-rows").replaceChildren(h("li", {}, t("Checking…")));
+  try {
+    const { rows } = await api("/api/admin/publication/check", { method: "POST", admin: true });
+    $("adm-pub-rows").replaceChildren(
+      ...rows.map((r) =>
+        h("li", { class: r.ok ? "ok" : "ko" },
+          h("strong", {}, tMsg(r.role)), " ", code(r.host), " → ",
+          r.addresses.length ? r.addresses.join(", ") : "—",
+          r.note ? h("small", {}, tMsg(r.note)) : null),
+      ),
+    );
+  } catch (err) {
+    $("adm-pub-rows").replaceChildren(h("li", { class: "ko" }, err.message));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function loadAdmin() {
   try {
     const data = await api("/api/admin/settings", { admin: true });
@@ -2723,7 +3188,7 @@ async function loadAdmin() {
     adminError("admin-error", "");
     fillAdmin(data);
   } catch (err) {
-    state.adminToken = null;
+    forgetAdmin();
     if (serverMode()) {
       toast(err.message, true);
       location.hash = "#/home";
@@ -2745,6 +3210,8 @@ function openAdmin(page) {
     loadAccounts();
     return;
   }
+  if (page === "settings") showAdminTab(store.get(ADMIN_TAB_KEY));
+  state.adminToken ||= session.get(ADMIN_KEY);
   if (serverMode() || state.adminToken) loadAdmin(); // server: the Forgejo role replaces the password
   else showAdminAuth();
 }
@@ -2760,6 +3227,7 @@ async function submitAdminAuth(event) {
     const path = setup ? "/api/admin/setup" : "/api/admin/login";
     const { admin_token: token } = await api(path, { method: "POST", body: { password } });
     state.adminToken = token;
+    session.set(ADMIN_KEY, token);
     if (state.env) state.env.admin_configured = true;
     await loadAdmin();
   } catch (err) {
@@ -2783,7 +3251,7 @@ async function saveAdmin(event) {
     renderRecap();
   } catch (err) {
     if (err.status === 401) {
-      state.adminToken = null;
+      forgetAdmin();
       showAdminAuth(t("Session expired: sign in again."));
     } else adminError("admin-error", err.message);
   } finally {
@@ -2797,7 +3265,7 @@ async function changeAdminPassword() {
   if (next.length < 10) return adminError("admin-error", t("New password: 10 characters minimum."));
   try {
     await api("/api/admin/password", { method: "POST", body: { current, new: next }, admin: true });
-    state.adminToken = null;
+    forgetAdmin();
     $("adm-pw-current").value = "";
     $("adm-pw-new").value = "";
     toast(t("Password changed: sign in again."));
@@ -2809,7 +3277,7 @@ async function changeAdminPassword() {
 
 async function logoutAdmin() {
   await api("/api/admin/logout", { method: "POST", body: {}, admin: true }).catch(() => {});
-  state.adminToken = null;
+  forgetAdmin();
   showAdminAuth();
 }
 
@@ -2925,6 +3393,24 @@ function initAccounts() {
 
 function initAdmin() {
   $("logout").addEventListener("click", logout);
+  for (const tab of document.querySelectorAll(".adm-tabs [role=tab]")) tab.addEventListener("click", () => showAdminTab(tab.dataset.tab));
+  document.querySelector(".adm-tabs").addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const tabs = [...document.querySelectorAll(".adm-tabs [role=tab]")].filter((b) => getComputedStyle(b).display !== "none");
+    const i = tabs.indexOf(document.activeElement);
+    const rtl = document.documentElement.dir === "rtl";
+    const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+    const next = e.key === "Home" ? tabs[0] : e.key === "End" ? tabs.at(-1) : tabs[(i + step + tabs.length) % tabs.length];
+    e.preventDefault();
+    next.focus();
+    showAdminTab(next.dataset.tab);
+  });
+  $("adm-logo-file").addEventListener("change", (e) => sendLogo(e.target.files[0]));
+  $("adm-logo-remove").addEventListener("click", removeLogo);
+  $("adm-org-color-pick").addEventListener("input", () => syncColor("pick"));
+  $("adm-org-color").addEventListener("input", () => syncColor("text"));
+  $("adm-pub-check").addEventListener("click", checkDns);
+  $("adm-pub-copy").addEventListener("click", copyServerCommand);
   initAccounts();
   $("admin-auth").addEventListener("submit", submitAdminAuth);
   $("admin-form").addEventListener("submit", saveAdmin);
@@ -3124,7 +3610,7 @@ const SHELL_PAGES = { home: "home", apps: "apps", space: "space", settings: "adm
 const ADMIN_ROUTES = new Set(["settings", "connections", "accounts"]);
 
 function route() {
-  const [rawName = "", arg = ""] = location.hash.replace(/^#\/?/, "").split("/");
+  const [rawName = "", arg = "", sub = ""] = location.hash.replace(/^#\/?/, "").split("/");
   let name = rawName === "new" || rawName === "app" || SHELL_PAGES[rawName] ? rawName : "home";
   const allowed = !serverMode() || state.env?.user?.role === "admin";
   if (ADMIN_ROUTES.has(name) && state.env && (!allowed || (name === "accounts" && !serverMode()))) {
@@ -3138,6 +3624,7 @@ function route() {
     state.appTab = "apercu";
   }
   state.route = { name, arg };
+  if (name === "app" && APP_TABS.some(([key]) => key === sub)) state.appTab = sub; // e.g. #/app/<id>/code
 
   const workspace = name === "new" || name === "app";
   $("shell").hidden = workspace;
@@ -3249,6 +3736,7 @@ document.addEventListener("keydown", (event) => {
 async function init() {
   initThemePicker($("theme"));
   translatePage($("theme"));
+  initTopbar();
   initLangPicker($("lang"));
   initNav();
   renderSteps();
@@ -3273,6 +3761,7 @@ async function init() {
   renderTemplates();
   route(); // known rights: the requested page can now be checked
   pollTasks();
+  loadUsage();
   if ($("name").value) checkName();
 }
 

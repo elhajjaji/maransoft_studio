@@ -156,6 +156,8 @@ class Forge:
 
     def __init__(self, config: ServerConfig) -> None:
         self.config = config
+        # Direct access by port (Settings > Publication): (listening address, port) for an application, or None.
+        self.direct: Callable[[str], tuple[str, int] | None] = lambda _alias: None
 
     # -- secrets
     def token(self) -> str:
@@ -355,6 +357,20 @@ class Forge:
         elif status != 200:
             raise RuntimeError(f"Organisation {self.config.org} inaccessible ({status}).")
 
+    def rename_org(self, old: str, new: str) -> None:
+        """Renames the Forgejo organisation: its repositories, teams and packages follow (Forgejo keeps redirects)."""
+        if old == new:
+            return
+        status, _ = self.api("GET", f"/orgs/{urllib.parse.quote(new, safe='')}")
+        if status == 200:
+            raise RuntimeError(f"The Forgejo organisation {new} already exists: choose another name.")
+        quoted = urllib.parse.quote(old, safe="")
+        status, data = self.api("POST", f"/orgs/{quoted}/rename", {"new_name": new})
+        if status in (404, 405):  # older Forgejo: the administrator rename handles organisations too
+            status, data = self.api("POST", f"/admin/users/{quoted}/rename", {"new_username": new})
+        if status not in (200, 204):
+            raise RuntimeError(f"Renaming of the organisation {old} refused by Forgejo ({status}): {data}")
+
     def create_repo(self, slug: str, description: str) -> str:
         self.ensure_org()
         body = {"name": slug, "description": description[:255], "private": True, "default_branch": "main", "auto_init": False}
@@ -415,8 +431,10 @@ class Forge:
                 raise RuntimeError(f"Invalid container name: {value}")
         run(["docker", "rm", "-f", name], _quiet, timeout=60)
         network = [self.config.network] if not alias or alias == name else [self.config.network, "--network-alias", alias]
+        direct = self.direct(alias or name)
+        publish = ["-p", f"{direct[0]}:{direct[1]}:8000"] if direct else []
         cmd = [
-            "docker", "run", "-d", "--name", name, "--network", *network,
+            "docker", "run", "-d", "--name", name, "--network", *network, *publish,
             "--restart", "unless-stopped", "--label", "maransoft.studio=app", image,
         ]  # fmt: skip
         return run(cmd, log, timeout=300) == 0
@@ -474,14 +492,17 @@ class Forge:
     def compose_override(self, name: str, alias: str, image: str) -> str:
         """Server Compose override: published image, no port on the host, `api` service (alone) on Caddy's network
         under the names <name> and <prefix>-<name>. The other services (database…) stay on the project's private
-        network."""
+        network.
+        With direct access by port, the `api` service is also published on the server's chosen address and port."""
+        direct = self.direct(alias)
+        ports = f"!override [{json.dumps(f'{direct[0]}:{direct[1]}:8000')}]" if direct else "!reset []"
         return (
             "services:\n"
             "  api:\n"
             f"    image: {json.dumps(image)}\n"
             f"    container_name: {json.dumps(name)}\n"
             "    restart: unless-stopped\n"
-            "    ports: !reset []\n"
+            f"    ports: {ports}\n"
             "    networks:\n"
             "      default: {}\n"
             "      maransoft_apps:\n"

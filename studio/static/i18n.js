@@ -16,7 +16,7 @@ export const LANGS = [
 const LOCALES = { en: "en-GB", fr: "fr-CH", ar: "ar-u-nu-latn", es: "es-ES", it: "it-IT", pt: "pt-PT", ru: "ru-RU", hi: "hi-IN", zh: "zh-CN" };
 const RTL = new Set(["ar"]);
 
-/** Stored choice, otherwise the browser's first supported language, otherwise English. */
+/** Stored choice, otherwise the organisation's default language (Settings), otherwise the browser's, otherwise English. */
 function pick() {
   const known = (code) => LANGS.some(([c]) => c === code);
   try {
@@ -25,6 +25,8 @@ function pick() {
   } catch {
     /* storage unavailable */
   }
+  const org = document.querySelector('meta[name="org-lang"]')?.content ?? "";
+  if (known(org)) return org;
   for (const tag of navigator.languages ?? [navigator.language]) {
     const code = String(tag).toLowerCase().split("-")[0];
     if (known(code)) return code;

@@ -57,6 +57,9 @@ DEPLOY = Path(__file__).resolve().parent
 SECRETS = DEPLOY / "secrets"
 TOKEN_FILE = SECRETS / "forgejo-token"
 PASSWORD_FILE = SECRETS / "forgejo-admin-password"
+DEFAULT_ADMIN_LOGIN = "studio-admin"  # when deploy/.env does not give one
+DEFAULT_ADMIN_PASSWORD = "secret"
+ENV_FILE = DEPLOY / ".env"  # optional, not versioned: MARANSOFT_ADMIN_LOGIN and MARANSOFT_ADMIN_PASSWORD
 OAUTH_FILE = SECRETS / "maransoft-oauth.json"
 ANTHROPIC_FILE = SECRETS / "anthropic-api-key"  # the Developer agent's API key, provided by the administrator
 FORGEJO = os.environ.get("MARANSOFT_FORGEJO_URL", "http://localhost:3000").rstrip("/")
@@ -68,11 +71,87 @@ ADMIN = "maransoft-admin"
 FORGEJO_HEALTH = "http://localhost:3000/api/healthz"
 # write:admin: managing Forgejo accounts from the Studio's "Administration > Accounts" screen.
 SCOPES = "write:repository,write:package,write:organization,write:admin,read:user"
-URLS = (
-    ("MaranSoft Studio", "http://studio.localhost/"),
-    ("Forgejo", "http://localhost:3000/"),
-    ("Applications", "http://<name>.localhost/"),
-)
+CADDY_IMAGE = "caddy:2.11.9-alpine"  # same image as deploy/docker-compose.yml (only used to read a volume)
+SETTINGS_IN_VOLUME = "/data/studio-settings.json"
+
+
+def publication() -> dict[str, Any]:
+    """Settings > Publication of the Studio, read from its volume (empty before the first start)."""
+    result = docker_run(
+        "run", "--rm", "-v", "maransoft-studio_studio-data:/data:ro", "--entrypoint", "cat", CADDY_IMAGE, SETTINGS_IN_VOLUME
+    )
+    try:
+        data = json.loads(result.stdout) if result.returncode == 0 else {}
+    except ValueError:
+        data = {}
+    pub = data.get("publication") if isinstance(data, dict) else None
+    return pub if isinstance(pub, dict) else {}
+
+
+PUBLICATION_KEYS = ("studio_host", "forgejo_host", "apps_domain", "https", "acme_email", "direct_ports", "port_range", "bind")
+
+
+def publication_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    """Options of `up` (--domain and the others): the public addresses to save in the Studio's settings."""
+    pub: dict[str, Any] = {}
+    domain = (args.domain or "").strip().strip(".").lower()
+    if domain:  # Studio on the domain itself, Forgejo on git.<domain>, each application on <name>.<domain>
+        pub.update(studio_host=domain, forgejo_host=f"git.{domain}", apps_domain=domain)
+    for key in ("studio_host", "forgejo_host", "apps_domain", "acme_email", "port_range", "bind"):
+        value = getattr(args, key, None)
+        if value:
+            pub[key] = value.strip().strip(".").lower() if key.endswith(("host", "domain")) else value.strip()
+    for key in ("https", "direct_ports"):
+        if getattr(args, key, None) is not None:
+            pub[key] = getattr(args, key)
+    return pub
+
+
+def save_publication(changes: dict[str, Any]) -> None:
+    """Merges the addresses into the Studio's settings, in its volume (the Studio checks them again when it starts)."""
+    docker = shutil.which("docker") or "docker"
+    current = docker_run(
+        "run", "--rm", "-v", "maransoft-studio_studio-data:/data:ro", "--entrypoint", "cat", CADDY_IMAGE, SETTINGS_IN_VOLUME
+    )
+    try:
+        data = json.loads(current.stdout) if current.returncode == 0 else {}
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    pub = data.get("publication") if isinstance(data.get("publication"), dict) else {}
+    sys.path.insert(0, str(DEPLOY.parent / "studio"))  # same checks as Settings > Domain and publication
+    import settings as studio_settings  # noqa: PLC0415
+
+    try:
+        data["publication"] = studio_settings.validate_publication({**pub, **changes})
+    except studio_settings.SettingsError as exc:
+        sys.exit(f"Public addresses refused: {exc}")
+    result = subprocess.run(  # noqa: S603 - resolved executable, fixed arguments
+        [docker, "run", "--rm", "-i", "-v", "maransoft-studio_studio-data:/data", "--entrypoint", "sh", CADDY_IMAGE,
+         "-c", f"cat > {SETTINGS_IN_VOLUME}.new && mv {SETTINGS_IN_VOLUME}.new {SETTINGS_IN_VOLUME}"],
+        input=json.dumps(data, ensure_ascii=False, indent=2), capture_output=True, text=True, encoding="utf-8", check=False,
+    )  # fmt: skip
+    if result.returncode != 0:
+        sys.exit(f"Cannot save the public addresses in the Studio's settings:\n{result.stderr}")
+    print("Public addresses saved in the Studio's settings (Settings > Domain and publication).")
+
+
+def addresses(pub: dict[str, Any]) -> dict[str, Any]:
+    """Public addresses from Settings > Publication; the local addresses otherwise (and always for the Studio)."""
+    scheme = "https" if pub.get("https") else "http"
+    studio_hosts = [h for h in (pub.get("studio_host"), "studio.localhost") if h]
+    studio_urls = list(dict.fromkeys(
+        [f"{scheme}://{studio_hosts[0]}/"] * bool(pub.get("studio_host")) + [STUDIO_URL]
+    ))  # fmt: skip
+    forgejo_host = str(pub.get("forgejo_host") or "")
+    domain = str(pub.get("apps_domain") or "localhost")
+    return {
+        "studio_urls": studio_urls,
+        "forgejo_root": f"{scheme}://{forgejo_host}/" if forgejo_host else "http://localhost:3000/",
+        "forgejo_domain": forgejo_host or "localhost",
+        "apps": f"{scheme if pub.get('apps_domain') else 'http'}://<name>.{domain}/",
+    }
 
 
 def compose(*args: str, capture: bool = False, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -222,10 +301,15 @@ def ensure_org_and_team() -> None:
         print(f"Forgejo team “{TEAM}” created")
 
 
-def ensure_oauth() -> None:
-    """"MaranSoft Studio" OAuth application: sign-in to the Studio with Forgejo accounts."""
-    redirect = f"{STUDIO_URL}auth/callback"
-    body = {"name": "MaranSoft Studio", "redirect_uris": [redirect], "confidential_client": True}
+def ensure_oauth(studio_urls: list[str] | None = None) -> None:
+    """"MaranSoft Studio" OAuth application: sign-in to the Studio with Forgejo accounts (one return address per
+    Studio address; the list is kept in the credentials file, the Studio picks one that Forgejo accepts)."""
+    redirects = [f"{url}auth/callback" for url in (studio_urls or [STUDIO_URL])]
+    redirect = ", ".join(redirects)
+    body = {"name": "MaranSoft Studio", "redirect_uris": redirects, "confidential_client": True}
+
+    def save(data: dict[str, Any]) -> None:
+        write_secret(OAUTH_FILE, json.dumps({**{k: data[k] for k in ("id", "client_id", "client_secret")}, "redirect_uris": redirects}))
     current: dict[str, Any] = {}
     if OAUTH_FILE.exists():
         try:
@@ -234,18 +318,20 @@ def ensure_oauth() -> None:
             current = {}
     if current.get("id") and current.get("client_secret"):
         status, app = admin_api("GET", f"/user/applications/oauth2/{current['id']}")
-        if status == 200 and app.get("redirect_uris") == [redirect]:
+        if status == 200 and app.get("redirect_uris") == redirects:
+            if current.get("redirect_uris") != redirects:
+                save(current)
             return  # nothing to change (an update would regenerate the secret)
         if status == 200:
             # New Studio address: Forgejo regenerates the secret on update, keep the new one.
             data = expect(admin_api("PATCH", f"/user/applications/oauth2/{current['id']}", body), {200}, "Update of the OAuth application")
             if data.get("client_secret"):
-                write_secret(OAUTH_FILE, json.dumps({k: data[k] for k in ("id", "client_id", "client_secret")}))
+                save(data)
                 print(f"Studio OAuth application updated ({redirect})")
                 return
             admin_api("DELETE", f"/user/applications/oauth2/{current['id']}")
     data = expect(admin_api("POST", "/user/applications/oauth2", body), {201}, "Creation of the OAuth application")
-    write_secret(OAUTH_FILE, json.dumps({k: data[k] for k in ("id", "client_id", "client_secret")}))
+    save(data)
     print(f"Studio OAuth application created ({redirect}); credentials in {OAUTH_FILE}")
 
 
@@ -424,24 +510,71 @@ def ensure_claude() -> None:
     claude_login()
 
 
-def up() -> int:
+def read_env_file(path: Path) -> dict[str, str]:
+    """KEY=value lines of a .env file (comments and blank lines ignored, optional quotes removed)."""
+    out: dict[str, str] = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.strip().partition("=")
+            if sep and not key.startswith("#"):
+                out[key.strip()] = value.strip().strip("\"'")
+    return out
+
+
+def ensure_studio_admin() -> None:
+    """Administrator account of the person (deploy/.env, not versioned; studio-admin / secret by default): created or its password reset at each `up`."""
+    env = {**read_env_file(ENV_FILE), **{k: v for k, v in os.environ.items() if k.startswith("MARANSOFT_ADMIN_")}}
+    login = env.get("MARANSOFT_ADMIN_LOGIN") or DEFAULT_ADMIN_LOGIN
+    password = env.get("MARANSOFT_ADMIN_PASSWORD") or DEFAULT_ADMIN_PASSWORD
+    if password == DEFAULT_ADMIN_PASSWORD:
+        print(f"Warning: the administrator “{login}” has the default password “{DEFAULT_ADMIN_PASSWORD}”: set MARANSOFT_ADMIN_PASSWORD in deploy/.env.")
+    listing = forgejo("admin", "user", "list")
+    exists = bool(re.search(rf"^\s*\d+\s+{re.escape(login)}\s", listing.stdout, re.M))  # username column only
+    if exists:
+        done = forgejo("admin", "user", "change-password", "--username", login, "--password", password, "--must-change-password=false")
+    else:
+        done = forgejo(
+            "admin", "user", "create", "--admin", "--username", login, "--email", f"{login}@maransoft.local",
+            "--password", password, "--must-change-password=false",
+        )  # fmt: skip
+    if done.returncode != 0:
+        print(f"Account “{login}”: not set up ({(done.stderr or done.stdout).strip()[-200:]})")
+        return
+    ids = teams()
+    if "owners" in ids:
+        admin_api("PUT", f"/teams/{ids['owners']}/members/{urllib.parse.quote(login)}")
+    print(f"Studio administrator: “{login}” {'password reset' if exists else 'created'} (deploy/.env, default values if empty).")
+
+
+def up(changes: dict[str, Any] | None = None) -> int:
     stop_old_project()
     migrate_old_install()
     for secret in (TOKEN_FILE, OAUTH_FILE, ANTHROPIC_FILE):
         if not secret.exists():
             write_secret(secret, "")  # Compose requires the secret file to exist from the start.
+    if changes:
+        save_publication(changes)
+    urls = addresses(publication())
+    # read by docker-compose.yml: Forgejo's public address
+    os.environ["MARANSOFT_FORGEJO_ROOT_URL"] = urls["forgejo_root"]
+    os.environ["MARANSOFT_FORGEJO_DOMAIN"] = urls["forgejo_domain"]
     compose("up", "-d", "forgejo")
     print("Waiting for Forgejo…")
     wait_forgejo()
     ensure_admin()
     ensure_token()
     ensure_org_and_team()
-    ensure_oauth()
+    ensure_studio_admin()
+    ensure_oauth(urls["studio_urls"])
     compose("up", "-d", "--build")
     reconnect_old_apps()
-    compose("restart", "caddy")  # the Caddyfile is mounted: a restart re-reads it
+    compose("restart", "caddy")  # re-reads the Caddyfile and the site file written by the Studio
     print("\nMaranSoft Studio is started:")
-    for label, url in URLS:
+    for label, url in (
+        ("MaranSoft Studio", urls["studio_urls"][0]),
+        ("Forgejo", urls["forgejo_root"]),
+        ("Applications", urls["apps"]),
+    ):
         print(f"  {label:<14} {url}")
     print(f"\nForgejo sign-in: {ADMIN} (password in {PASSWORD_FILE})")
     ensure_claude()
@@ -460,6 +593,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--name", default="", help="with “user add”: first and last name")
     parser.add_argument("--admin", action="store_true", help="with “user add”: Studio administrator")
     parser.add_argument("--console", action="store_true", help="with “claude login”: Anthropic Console account (API billing)")
+    pub = parser.add_argument_group("public addresses, with “up” (saved in Settings > Domain and publication)")
+    pub.add_argument("--domain", help="example: maransoft.example.com → Studio on it, Forgejo on git.<domain>, applications on <name>.<domain>")
+    pub.add_argument("--studio-host", dest="studio_host", help="Studio address, if not the domain itself")
+    pub.add_argument("--forgejo-host", dest="forgejo_host", help="Forgejo address, if not git.<domain>")
+    pub.add_argument("--apps-domain", dest="apps_domain", help="domain of the applications, if not the domain itself")
+    pub.add_argument("--https", action=argparse.BooleanOptionalAction, default=None, help="Let's Encrypt certificates (ports 80 and 443 open)")
+    pub.add_argument("--acme-email", dest="acme_email", help="e-mail for the certificates (optional)")
+    pub.add_argument("--direct-ports", dest="direct_ports", action=argparse.BooleanOptionalAction, default=None, help="each application also on its own port")
+    pub.add_argument("--port-range", dest="port_range", help="range of the direct ports, e.g. 20000-20999")
+    pub.add_argument("--bind", help="listening address of the direct ports, e.g. 0.0.0.0")
     args = parser.parse_args(argv)
     if args.action == "claude":
         if args.verb == "login":
@@ -473,8 +616,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.verb != "add" or not args.login or not args.email:
             parser.error("usage: maransoft.py user add LOGIN --email ADDRESS [--name \"First Last\"] [--admin]")
         return add_user(args.login, args.email, args.name, args.admin)
+    changes = publication_from_args(args)
+    if changes and args.action != "up":
+        parser.error("the public addresses (--domain…) go with “up”")
     try:
-        return run(args.action)
+        return up(changes) if args.action == "up" else run(args.action)
     except subprocess.CalledProcessError as exc:
         print(f"\n“docker compose {' '.join(exc.cmd[4:])}” failed (code {exc.returncode}): see the output above.")
         return 1
@@ -487,7 +633,8 @@ def run(action: str) -> int:
         compose("down")
         return 0
     compose("ps")
-    for label, url in URLS:
+    urls = addresses(publication())
+    for label, url in (("MaranSoft Studio", urls["studio_urls"][0]), ("Forgejo", urls["forgejo_root"]), ("Applications", urls["apps"])):
         print(f"  {label:<14} {url}")
     return 0
 

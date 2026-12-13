@@ -27,7 +27,7 @@
   <header class="band hero">
     <div class="top">
       <div class="sig">
-        <span class="logo"><img src="/img/logo.svg" alt="" width="30" height="31"></span>
+        <span class="logo"><img src="{{logo_src}}" alt="" width="30" height="31"></span>
         <span><b>{{organization}}</b> · {{project_name}}</span>
       </div>
       <div class="theme" id="theme"></div>
@@ -97,8 +97,9 @@
   <footer class="band">
     <div class="wrap">
       <div class="sig">
-        <span class="logo"><img src="/img/logo.svg" alt="" width="30" height="31"></span>
-        <span><b>{{organization}}</b> · {{project_name}} · © {{year}}</span>
+        <span class="logo"><img src="{{logo_src}}" alt="" width="30" height="31"></span>
+        <span><b>{{organization}}</b> · {{project_name}} · {{legal}}</span>
+        <a class="contact" href="{{contact_href}}" {{contact_hidden}}>{{contact_label}}</a>
       </div>
     </div>
   </footer>

@@ -18,6 +18,14 @@
   } catch (e) {
     /* storage unavailable */
   }
+  var meta = function (name) {
+    var el = document.querySelector('meta[name="' + name + '"]');
+    return el ? el.getAttribute("content") || "" : "";
+  };
+  /* Organisation colour (Settings > Organisation): replaces the brand blue, unless an accent was chosen by hand. */
+  var color = meta("org-color");
+  if (/^#[0-9a-fA-F]{6}$/.test(color)) root.style.setProperty("--org", color);
+  if (langs.indexOf(lang) < 0) lang = meta("org-lang");
   if (langs.indexOf(lang) < 0) {
     lang = "en";
     var tags = navigator.languages || [navigator.language];

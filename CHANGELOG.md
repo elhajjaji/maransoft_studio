@@ -13,6 +13,11 @@
 - `POST /api/apps/<id>/integrate`; `brief_pending` in `GET /api/apps`.
 - `deploy/docker-compose.yml`: `UTILSPARC_FORGEJO_BIND` (e.g. `127.0.0.1`) keeps Forgejo's port 3000 off the Internet.
 
+### Each application gets a logo of its own
+- The Developer agent now designs an SVG mark for the application (`img/app-logo.svg`, evoking its business, in its
+  palette), shown with its name in the banner and on the sign-in page and used as the favicon. Until now every
+  application showed the same generic placeholder; `img/logo.svg` stays the organisation's logo.
+
 ### A full revision no longer silently drops change requests
 - Saving a full revision when requests were made since the base text now asks for confirmation, listing them and
   those not integrated yet (they would never be built). The server refuses such a revision without `"confirm": true`

@@ -79,6 +79,14 @@ otherwise choose a consistent direction and record it in the analysis. You may r
 WCAG AA contrast, keyboard and visible focus, responsive layout, light and dark themes, no external resources (no CDN,
 no remote font: system fonts or files served by the application), no inline script or style.
 
+## Logo: one of its own
+Design a logo for this application: a simple SVG mark that evokes its business (e.g. a clock and a calendar
+page for a timesheet, never generic squares or circles), in the application's palette, readable at 32 px and on
+light and dark backgrounds, with no text inside the mark (the name is written next to it). Save it as
+`img/app-logo.svg` in the static files; show it with the application's name in the banner and on the sign-in page,
+and use it as the favicon. `img/logo.svg` is the organisation's logo, set in the Studio: keep it as the
+organisation's signature, never draw over it nor use it as the application's logo.
+
 ## Access: sign-in required
 Everyone must be signed in to use the application (unless the description explicitly says otherwise):
 - sign-in page (username + password); without a session, the interface only shows that page and all the

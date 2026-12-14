@@ -34,6 +34,7 @@
         <p class="fs-group fs-admin-nav">Administration</p>
         <a href="#/settings" data-route="settings" class="fs-admin-nav"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M19 6h1M4 12h4M13 12h7M4 18h11M20 18h0"/><circle cx="16.5" cy="6" r="2"/><circle cx="10.5" cy="12" r="2"/><circle cx="17.5" cy="18" r="2"/></svg><span class="fs-txt">Settings</span><span class="fs-short" aria-hidden="true">Settings</span></a>
         <a href="#/accounts" data-route="accounts" class="fs-admin-nav fs-server-only"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span class="fs-txt">Accounts</span><span class="fs-short" aria-hidden="true">Accounts</span></a>
+        <a href="#/repos" data-route="repos" class="fs-admin-nav fs-server-only"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-11.2 7.6"/></svg><span class="fs-txt">Repositories and images</span><span class="fs-short" aria-hidden="true">Repos</span></a>
         <a href="#/connections" data-route="connections" class="fs-admin-nav"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg><span class="fs-txt">Connections</span><span class="fs-short" aria-hidden="true">Links</span></a>
         <p class="fs-group">Resources</p>
         <a href="#/help" data-route="help"><svg class="fs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg><span class="fs-txt">Help and demo</span><span class="fs-short" aria-hidden="true">Help</span></a>
@@ -158,6 +159,24 @@
           <button class="btn" type="button" id="space-refresh">Measure again</button>
         </div>
         <div class="fs-space" id="space-list" aria-live="polite"></div>
+      </section>
+
+      <!-- Git repositories and registry images (server, administrators) -->
+      <section class="fs-page" data-page="repos" aria-labelledby="repos-title" hidden>
+        <div class="fs-hello">
+          <h1 id="repos-title">Repositories and images</h1>
+          <p class="muted">Every Git repository of Forgejo and every image of its registry, with their versions: branches, tags and recent commits; image tags, the version each application runs and those present on the server.</p>
+        </div>
+        <div class="fs-kpis" id="repos-figs" aria-live="polite"></div>
+        <div class="fs-sec-head">
+          <div class="fs-seg" id="repos-tabs" role="group" aria-label="Show"></div>
+          <input class="fs-search" id="repos-search" type="search" placeholder="Search…" aria-label="Search for a repository or an image">
+          <span class="spacer"></span>
+          <span class="muted" id="repos-when"></span>
+          <a class="btn" id="repos-forgejo" href="#" target="_blank" rel="noopener">Open Forgejo</a>
+          <button class="btn" type="button" id="repos-refresh">Refresh</button>
+        </div>
+        <div class="fs-space" id="repos-list" aria-live="polite"></div>
       </section>
 
       <!-- Administration: settings, connections, accounts -->

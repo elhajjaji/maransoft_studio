@@ -698,6 +698,15 @@ dialog.fs-drawer[open] { display: grid; animation: drawer-in .22s ease-out; }
 .fs-space-parts dt, .fs-space-parts dd { margin: 0; display: inline; }
 .fs-space-parts dt { display: flex; align-items: center; gap: 6px; }
 .fs-space-parts dd { font-variant-numeric: tabular-nums; justify-self: start; }
+
+/* Repositories and images */
+.fs-repo-desc { margin: 0; overflow-wrap: anywhere; }
+.fs-repo p { margin: 0; overflow-wrap: anywhere; }
+.fs-repo-part summary { cursor: pointer; font-weight: 600; }
+.fs-repo-part ul { margin: 6px 0 0; padding-inline-start: 20px; display: grid; gap: 3px; font-size: 14px; }
+.fs-repo-part li { overflow-wrap: anywhere; }
+.fs-repo .mono { font-family: var(--mono, ui-monospace, monospace); }
+.fs-repo .acc-state { margin-inline-start: 8px; }
 .fs-space-parts { grid-template-columns: max-content max-content max-content max-content; }
 @media (max-width: 760px) { .fs-space-parts { grid-template-columns: max-content max-content; } }
 .fs-space-docker { margin: 0; padding-inline-start: 18px; display: grid; gap: 2px; }

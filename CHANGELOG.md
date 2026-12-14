@@ -13,6 +13,14 @@
 - `POST /api/apps/<id>/integrate`; `brief_pending` in `GET /api/apps`.
 - `deploy/docker-compose.yml`: `UTILSPARC_FORGEJO_BIND` (e.g. `127.0.0.1`) keeps Forgejo's port 3000 off the Internet.
 
+### Repositories and images (server mode, administrators)
+- New page "Repositories and images" (Administration menu): every Git repository of Forgejo (private ones included)
+  with its branches, tags and recent commits, clone command and links to Forgejo; every image of the registry with its
+  tags (newest first), the version each application runs, the versions present on the server and the containers
+  using them, a `docker pull` command per version.
+- Deleting an image version from the registry: refused for `latest` and for a version in service.
+- `GET /api/admin/forge`, `POST /api/admin/forge/delete-image`.
+
 ## 1.1.0 (2026-12-12): publication, organisation, friendlier interface, AI usage
 
 ### Publication (server mode, Settings > Publication)

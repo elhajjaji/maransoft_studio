@@ -50,8 +50,26 @@ ROLES = ("admin", "user", "none")
 COMPOSE_FILE = "docker-compose.yml"
 
 
+RECENT_COMMITS = 15
+MAX_REPO_PAGES = 10  # 500 repositories at most
+PACKAGE_PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}$")
+
+
 def _quiet(_line: str) -> None:
     return None
+
+
+def version_key(version: str) -> tuple[int, ...]:
+    """Sort key of a version like 1.2.10 (non-numeric parts count as 0)."""
+    return tuple(int(p) if p.isdigit() else 0 for p in re.split(r"[.+-]", version))
+
+
+def _docker_lines(cmd: list[str]) -> list[str]:
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)  # noqa: S603 - fixed arguments
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [line for line in proc.stdout.splitlines() if line.strip()] if proc.returncode == 0 else []
 
 
 @dataclass(frozen=True)
@@ -435,7 +453,148 @@ class Forge:
         url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
         return run(["git", "push", "-q", url, "HEAD:main"], log, cwd=dest, env=self._git_env(), timeout=300) == 0
 
+    # -- inventory: every Git repository and every image of the registry, with their versions
+    def _pages(self, path: str, limit: int = 50, pages: int = 20) -> list[dict[str, Any]]:
+        """Every item of a paginated Forgejo list (stops at `pages` pages)."""
+        out: list[dict[str, Any]] = []
+        sep = "&" if "?" in path else "?"
+        for page in range(1, pages + 1):
+            status, data = self.api("GET", f"{path}{sep}limit={limit}&page={page}")
+            if isinstance(data, dict) and isinstance(data.get("data"), list):  # /repos/search
+                data = data["data"]
+            if status != 200 or not isinstance(data, list):
+                if page == 1:
+                    raise RuntimeError(f"Forgejo refused the list {path.split('?')[0]} ({status}).")
+                break
+            out += [d for d in data if isinstance(d, dict)]
+            if len(data) < limit:
+                break
+        return out
+
+    def _repo_detail(self, repo: dict[str, Any]) -> dict[str, Any]:
+        full = str(repo.get("full_name", ""))
+        quoted = "/".join(urllib.parse.quote(part, safe="") for part in full.split("/", 1))
+        empty = bool(repo.get("empty"))
+        branches = [] if empty else self._pages(f"/repos/{quoted}/branches", pages=4)
+        tags = [] if empty else self._pages(f"/repos/{quoted}/tags", pages=4)
+        status, commits = (0, []) if empty else self.api("GET", f"/repos/{quoted}/commits?limit={RECENT_COMMITS}&stat=false&verification=false&files=false")
+
+        def commit_of(c: dict[str, Any]) -> dict[str, Any]:
+            inner: dict[str, Any] = c["commit"] if isinstance(c.get("commit"), dict) else {}
+            author: dict[str, Any] = inner["author"] if isinstance(inner.get("author"), dict) else {}
+            return {
+                "sha": str(c.get("sha", "")),
+                "message": str(inner.get("message", "")).strip().split("\n", 1)[0][:200],
+                "author": str(author.get("name", "")),
+                "date": str(author.get("date", "")),
+                "url": str(c.get("html_url", "")),
+            }
+
+        html = str(repo.get("html_url", ""))
+        return {
+            "owner": str((repo.get("owner") or {}).get("login", "")) if isinstance(repo.get("owner"), dict) else "",
+            "name": str(repo.get("name", "")),
+            "full_name": full,
+            "description": str(repo.get("description", "")),
+            "url": html,
+            "clone": str(repo.get("clone_url", "")),
+            "default_branch": str(repo.get("default_branch", "")),
+            "private": bool(repo.get("private")),
+            "archived": bool(repo.get("archived")),
+            "empty": empty,
+            "size_kb": int(repo.get("size") or 0),
+            "created": str(repo.get("created_at", "")),
+            "updated": str(repo.get("updated_at", "")),
+            "branches": [
+                {
+                    "name": str(b.get("name", "")),
+                    "sha": str((b.get("commit") or {}).get("id", "")),
+                    "message": str((b.get("commit") or {}).get("message", "")).strip().split("\n", 1)[0][:200],
+                    "date": str((b.get("commit") or {}).get("timestamp", "")),
+                    "url": f"{html}/src/branch/{urllib.parse.quote(str(b.get('name', '')))}",
+                }
+                for b in branches
+            ],
+            "tags": [
+                {
+                    "name": str(t.get("name", "")),
+                    "sha": str((t.get("commit") or {}).get("sha", "")),
+                    "date": str((t.get("commit") or {}).get("created", "")),
+                    "url": f"{html}/src/tag/{urllib.parse.quote(str(t.get('name', '')))}",
+                }
+                for t in tags
+            ],
+            "commits": [commit_of(c) for c in commits if isinstance(c, dict)] if status == 200 and isinstance(commits, list) else [],
+        }
+
+    def _images(self, owners: list[str]) -> list[dict[str, Any]]:
+        """Container images of the registry, one entry per image with its tags (newest first). The sha256:…
+        entries are the per-platform manifests of a tag: counted, not listed."""
+        images: dict[tuple[str, str], dict[str, Any]] = {}
+        for owner in owners:
+            for p in self._pages(f"/packages/{urllib.parse.quote(owner, safe='')}?type=container", pages=40):
+                name, version = str(p.get("name", "")), str(p.get("version", ""))
+                if not name or not version:
+                    continue
+                image = images.setdefault(
+                    (owner, name),
+                    {
+                        "owner": owner,
+                        "name": name,
+                        "ref": f"{self.config.registry}/{owner}/{name}",
+                        "url": f"{self.config.forgejo_public_url}/{owner}/-/packages/container/{urllib.parse.quote(name, safe='')}",
+                        "versions": [],
+                        "manifests": 0,
+                    },
+                )
+                if version.startswith("sha256:"):
+                    image["manifests"] += 1
+                    continue
+                image["versions"].append(
+                    {
+                        "version": version,
+                        "created": str(p.get("created_at", "")),
+                        "url": str(p.get("html_url", "")),
+                        "pull": f"{self.config.registry}/{owner}/{name}:{version}",
+                    }
+                )
+        for image in images.values():
+            image["versions"].sort(key=lambda v: (v["created"], version_key(v["version"])), reverse=True)
+        return sorted(images.values(), key=lambda i: (i["owner"].lower(), i["name"].lower()))
+
+    def inventory(self) -> dict[str, Any]:
+        """Every Git repository of Forgejo (the service account is an administrator: private ones included) and every
+        image of the registry, with their versions: branches, tags, recent commits; image tags."""
+        repos = [self._repo_detail(r) for r in self._pages("/repos/search?sort=updated&order=desc", pages=MAX_REPO_PAGES)]
+        owners = sorted({self.config.org, *(r["owner"] for r in repos if r["owner"])}, key=str.lower)
+        return {"forgejo": self.config.forgejo_public_url, "org": self.config.org, "registry": self.config.registry, "repos": repos, "images": self._images(owners)}
+
+    def delete_image_version(self, owner: str, name: str, version: str) -> None:
+        """Deletes one tag of an image from the registry."""
+        for value in (owner, name, version):
+            if not isinstance(value, str) or not PACKAGE_PART.match(value) or value.startswith("sha256:"):
+                raise ValueError("Invalid image or version.")
+        quoted = "/".join(urllib.parse.quote(v, safe="") for v in (owner, "container", name, version))
+        status, data = self.api("DELETE", f"/packages/{quoted}")
+        if status not in (204, 404):
+            detail = data.get("message", data) if isinstance(data, dict) else data
+            raise RuntimeError(f"Deletion refused by Forgejo ({status}): {detail}")
+
     # -- images and containers
+    def local_images(self) -> dict[str, dict[str, Any]]:
+        """Images present on the server's Docker engine ("repository:tag" → size) and the containers using them."""
+        out: dict[str, dict[str, Any]] = {}
+        lines = _docker_lines(["docker", "image", "ls", "--format", "{{.Repository}}:{{.Tag}}\t{{.Size}}"])
+        for line in lines:
+            ref, _, size = line.partition("\t")
+            out.setdefault(ref, {"size": size, "containers": []})
+        for line in _docker_lines(["docker", "ps", "-a", "--format", "{{.Names}}\t{{.Image}}\t{{.State}}"]):
+            parts = line.split("\t")
+            if len(parts) == 3:
+                ref = parts[1] if ":" in parts[1].rsplit("/", 1)[-1] else f"{parts[1]}:latest"
+                out.setdefault(ref, {"size": "", "containers": []})["containers"].append({"name": parts[0], "state": parts[2]})
+        return out
+
     def login(self, log: Log) -> bool:
         cmd = ["docker", "login", self.config.registry, "--username", self.config.user, "--password-stdin"]
         return run(cmd, log, stdin=self.token(), timeout=60) == 0

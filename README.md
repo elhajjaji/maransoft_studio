@@ -108,6 +108,11 @@ red, or the task is stopped, the code goes back to its last commit, the agent's 
 Studio's `evolutions/` folder, and the application in service does not change. The requests are then marked
 **integrated**. Through the API: `POST /api/apps/<id>/integrate`.
 
+**Repositories and images** (server mode, administrators, Administration menu): every Git repository of Forgejo with
+its branches, tags and recent commits (links to Forgejo, clone command), and every image of the registry with its
+versions: the one each application runs, those present on the server, a `docker pull` command for each. An image
+version that is neither `latest` nor in service can be deleted from the registry.
+
 **Deleting an application**: on its page, "Remove from the list" keeps everything; "Delete the application…"
 erases its traces once its name has been typed again: Docker containers, volumes, network and image
 (`docker compose down -v`), the code folder with its local git repository, the Studio's Forgejo repository (server),

@@ -1638,6 +1638,29 @@ def storage_report(studio: Studio, user: auth.User | None = None) -> dict[str, A
     }
 
 
+def forge_inventory(studio: Studio) -> dict[str, Any]:
+    """Every Git repository and every registry image (server mode), linked to the Studio's applications: the
+    application of each repository and image, the version it runs, the versions present on the server."""
+    assert studio.platform is not None
+    data = studio.platform.inventory()
+    local = studio.platform.local_images()
+    apps = studio.registry.all()
+    by_repo = {str(a.get("repo") or "").rstrip("/").lower(): a for a in apps if a.get("repo")}
+    for repo in data["repos"]:
+        app = by_repo.get(repo["url"].rstrip("/").lower())
+        repo["app"] = {"id": app["id"], "name": app["name"]} if app else None
+    for image in data["images"]:
+        app = next((a for a in apps if str(a.get("image") or "").startswith(image["ref"] + ":")), None)
+        image["app"] = {"id": app["id"], "name": app["name"]} if app else None
+        for version in image["versions"]:
+            present = local.get(version["pull"])
+            version["local_size"] = present["size"] if present else ""
+            version["containers"] = present["containers"] if present else []
+            version["current"] = bool(app and app.get("image") == version["pull"])
+    data["measured"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    return data
+
+
 def open_path(path: Path, target: str) -> None:
     if not path.is_dir():
         raise RuntimeError("The application folder cannot be found.")
@@ -2458,6 +2481,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_problem(HTTPStatus.UNAUTHORIZED, "Administrator session required.")
                 return
             self.send_json(self._admin_view())
+        elif path == "/api/admin/forge":
+            if not (self.studio.platform and self.admin_ok()):
+                self.send_problem(HTTPStatus.FORBIDDEN, "Reserved for the Studio's administrators (server mode).")
+                return
+            try:
+                self.send_json(forge_inventory(self.studio))
+            except RuntimeError as exc:
+                self.send_problem(HTTPStatus.BAD_GATEWAY, str(exc))
         elif path == "/api/jobs":
             user = self.session.user if self.session else None
             self.send_json([j.summary() for j in self.studio.creator.visible(user, bool(self.studio.platform))])
@@ -2534,6 +2565,8 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_json()
             if path == "/api/admin/users" or USER_ACTION_PATH.match(path):
                 self._accounts(path, body if isinstance(body, dict) else {})
+            elif path == "/api/admin/forge/delete-image":
+                self._delete_image(body if isinstance(body, dict) else {})
             elif path in ADMIN_PATHS:
                 self._admin(path, body if isinstance(body, dict) else {})
             elif path == "/api/create":
@@ -2635,6 +2668,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(result)
         except ValueError as exc:
             raise BadRequest(str(exc)) from exc
+
+    def _delete_image(self, body: dict[str, Any]) -> None:
+        """Deletes one tag of an image from the registry (administrators). Refused while a container uses it."""
+        platform = self.studio.platform
+        if not (platform and self.session and self.admin_ok()):
+            raise BadRequest("Reserved for the Studio's administrators (server mode).", HTTPStatus.FORBIDDEN)
+        owner, name, version = (str(body.get(k, "")) for k in ("owner", "name", "version"))
+        ref = f"{platform.config.registry}/{owner}/{name}:{version}"
+        used = [c["name"] for c in platform.local_images().get(ref, {}).get("containers", [])]
+        used += [str(a.get("name")) for a in self.studio.registry.all() if a.get("image") == ref]
+        if used:
+            raise BadRequest(f"Version in use ({', '.join(sorted(set(used)))}): it cannot be deleted.", HTTPStatus.CONFLICT)
+        try:
+            platform.delete_image_version(owner, name, version)
+        except ValueError as exc:
+            raise BadRequest(str(exc)) from exc
+        except RuntimeError as exc:
+            raise BadRequest(str(exc), HTTPStatus.BAD_GATEWAY) from exc
+        self.send_json({"ok": True})
 
     def _admin_view(self) -> dict[str, Any]:
         values = self.studio.settings.load()

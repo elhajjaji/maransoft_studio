@@ -3648,16 +3648,210 @@ function spaceCard(app, biggest) {
 
 $("space-refresh").addEventListener("click", loadSpace);
 
+/* ---------- Git repositories and registry images (server, administrators) ---------- */
+
+const REPOS_TABS = [["repos", t("Git repositories")], ["images", t("Docker images")]];
+const shortSha = (sha) => (sha || "").slice(0, 7);
+const extLink = (href, text, cls = "") => h("a", { href, target: "_blank", rel: "noopener", class: cls }, text);
+
+async function loadRepos() {
+  $("repos-list").replaceChildren(h("p", { class: "muted" }, t("Reading Forgejo…")));
+  $("repos-refresh").disabled = true;
+  try {
+    state.forge = await api("/api/admin/forge");
+  } catch (err) {
+    $("repos-list").replaceChildren(h("p", { class: "fs-purge-fail" }, t("Cannot read Forgejo: {0}", err.message)));
+    return;
+  } finally {
+    $("repos-refresh").disabled = false;
+  }
+  renderRepos();
+}
+
+function renderRepos() {
+  const data = state.forge;
+  if (!data) return;
+  state.reposTab ??= "repos";
+  const query = $("repos-search").value.trim().toLowerCase();
+  const versions = data.images.reduce((s, i) => s + i.versions.length, 0);
+  $("repos-figs").replaceChildren(
+    ...[
+      [data.repos.length, data.repos.length > 1 ? t("Git repositories") : t("Git repository")],
+      [data.repos.reduce((s, r) => s + r.tags.length, 0), t("Git tags")],
+      [data.images.length, data.images.length > 1 ? t("Docker images") : t("Docker image")],
+      [versions, t("image versions in the registry")],
+    ].map(([value, label]) => h("div", { class: "fs-kpi" }, h("b", {}, value), h("span", {}, label))),
+  );
+  $("repos-tabs").replaceChildren(
+    ...REPOS_TABS.map(([key, label]) =>
+      h("button", { type: "button", "aria-pressed": String(state.reposTab === key), onclick: () => { state.reposTab = key; renderRepos(); } }, label),
+    ),
+  );
+  $("repos-forgejo").href = data.forgejo;
+  $("repos-when").textContent = t("Read on {0}", dateTimeFormat.format(new Date(data.measured)));
+  const match = (...texts) => !query || texts.some((x) => (x || "").toLowerCase().includes(query));
+  const cards =
+    state.reposTab === "images"
+      ? data.images.filter((i) => match(i.name, i.owner, i.app?.name, ...i.versions.map((v) => v.version))).map(imageCard)
+      : data.repos.filter((r) => match(r.full_name, r.description, r.app?.name)).map(repoCard);
+  const empty = state.reposTab === "images" ? t("No images in the registry.") : t("No Git repositories.");
+  $("repos-list").replaceChildren(...(cards.length ? cards : [h("p", { class: "muted" }, query ? t("Nothing matches this search.") : empty)]));
+}
+
+function appLink(app) {
+  return app ? h("a", { class: "btn", href: `#/app/${app.id}` }, t("Application: {0}", app.name)) : null;
+}
+
+function repoCard(repo) {
+  const updated = formatDate(repo.updated, true);
+  return h(
+    "article",
+    { class: "fs-card fs-space-card fs-repo" },
+    h(
+      "header",
+      {},
+      h("h2", { class: "h3" }, repo.full_name),
+      repo.private ? pill("off", t("Private")) : pill("on", t("Public")),
+      repo.archived ? pill("off", t("Archived")) : null,
+      repo.empty ? pill("off", t("Empty")) : null,
+      h("span", { class: "spacer" }),
+      h("span", { class: "muted" }, updated ? t("Updated on {0}", updated) : ""),
+    ),
+    repo.description ? h("p", { class: "muted fs-repo-desc" }, repo.description) : null,
+    h("p", { class: "muted" }, t("Clone: "), code(repo.clone)),
+    repo.branches.length
+      ? h(
+          "details",
+          { class: "fs-repo-part", open: true },
+          h("summary", {}, tn(repo.branches.length, "{0} branch", "{0} branches", repo.branches.length)),
+          h(
+            "ul",
+            {},
+            ...repo.branches.map((b) =>
+              h(
+                "li",
+                {},
+                extLink(b.url, b.name),
+                b.name === repo.default_branch ? h("span", { class: "muted" }, t(" (default)")) : null,
+                " · ",
+                code(shortSha(b.sha)),
+                ` ${b.message}`,
+                b.date ? h("span", { class: "muted" }, ` · ${formatDate(b.date, true)}`) : null,
+              ),
+            ),
+          ),
+        )
+      : null,
+    h(
+      "details",
+      { class: "fs-repo-part" },
+      h("summary", {}, repo.tags.length ? tn(repo.tags.length, "{0} tag (version)", "{0} tags (versions)", repo.tags.length) : t("No tags (versions)")),
+      repo.tags.length
+        ? h("ul", {}, ...repo.tags.map((tag) => h("li", {}, extLink(tag.url, tag.name), " · ", code(shortSha(tag.sha)), tag.date ? h("span", { class: "muted" }, ` · ${formatDate(tag.date, true)}`) : null)))
+        : h("p", { class: "muted" }, t("The versions of the applications are those of their images (Docker images tab).")),
+    ),
+    repo.commits.length
+      ? h(
+          "details",
+          { class: "fs-repo-part" },
+          h("summary", {}, t("Recent commits ({0})", repo.commits.length)),
+          h(
+            "ul",
+            {},
+            ...repo.commits.map((c) =>
+              h("li", {}, extLink(c.url, shortSha(c.sha), "mono"), ` ${c.message}`, h("span", { class: "muted" }, ` · ${c.author} · ${formatDate(c.date, true)}`)),
+            ),
+          ),
+        )
+      : null,
+    h(
+      "div",
+      { class: "btns" },
+      extLink(repo.url, t("Open in Forgejo"), "btn"),
+      repo.empty ? null : extLink(`${repo.url}/commits/branch/${encodeURIComponent(repo.default_branch)}`, t("Full history"), "btn"),
+      copyButton(t("Copy the clone command"), `git clone ${repo.clone}`, t("Clone command copied.")),
+      appLink(repo.app),
+    ),
+  );
+}
+
+function imageCard(image) {
+  const reload = () => loadRepos();
+  const rows = image.versions.map((v) => {
+    const running = v.containers.filter((c) => c.state === "running");
+    const inUse = v.current || v.containers.length > 0;
+    return h(
+      "tr",
+      {},
+      h("td", {}, extLink(v.url, v.version, "mono"), v.current ? h("span", { class: "acc-state on" }, t("In service")) : null),
+      h("td", {}, formatDate(v.created, true)),
+      h(
+        "td",
+        {},
+        v.local_size ? t("On the server ({0})", v.local_size) : h("span", { class: "muted" }, t("Registry only")),
+        running.length ? h("small", {}, t("Containers: {0}", running.map((c) => c.name).join(", "))) : null,
+      ),
+      h(
+        "td",
+        {},
+        h(
+          "div",
+          { class: "acc-actions" },
+          copyButton(t("docker pull"), `docker pull ${v.pull}`, t("Pull command copied.")),
+          v.version === "latest" || inUse
+            ? null
+            : actionButton(t("Delete"), t("Deleting…"), async () => {
+                if (!window.confirm(t("Delete version {0} of the image {1} from the registry? This cannot be undone.", v.version, image.name))) return;
+                try {
+                  await api("/api/admin/forge/delete-image", { method: "POST", body: { owner: image.owner, name: image.name, version: v.version } });
+                  toast(t("Version {0} deleted.", v.version));
+                } catch (err) {
+                  toast(err.message, true);
+                }
+                await reload();
+              }, { class: "btn danger" }),
+        ),
+      ),
+    );
+  });
+  return h(
+    "article",
+    { class: "fs-card fs-space-card fs-repo" },
+    h(
+      "header",
+      {},
+      h("h2", { class: "h3" }, `${image.owner}/${image.name}`),
+      h("span", { class: "spacer" }),
+      h("span", { class: "muted" }, tn(image.versions.length, "{0} version", "{0} versions", image.versions.length)),
+    ),
+    h("p", { class: "muted" }, t("Reference: "), code(image.ref)),
+    h(
+      "div",
+      { class: "acc-table-wrap" },
+      h(
+        "table",
+        { class: "acc-table" },
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("Version")), h("th", { scope: "col" }, t("Published")), h("th", { scope: "col" }, t("Where")), h("th", { scope: "col" }, h("span", { class: "sr-only" }, t("Actions"))))),
+        h("tbody", {}, ...(rows.length ? rows : [h("tr", {}, h("td", { colspan: "4" }, t("No tagged versions.")))])),
+      ),
+    ),
+    h("div", { class: "btns" }, extLink(image.url, t("Open in Forgejo"), "btn"), appLink(image.app)),
+  );
+}
+
+$("repos-refresh").addEventListener("click", loadRepos);
+$("repos-search").addEventListener("input", debounce(renderRepos, 150));
+
 /* ---------- navigation: UtilsParc Studio pages and an application's workspace ---------- */
 
-const SHELL_PAGES = { home: "home", apps: "apps", space: "space", settings: "admin", connections: "admin", accounts: "admin", help: "help", guide: "guide" };
+const SHELL_PAGES = { home: "home", apps: "apps", space: "space", repos: "repos", settings: "admin", connections: "admin", accounts: "admin", help: "help", guide: "guide" };
 const ADMIN_ROUTES = new Set(["settings", "connections", "accounts"]);
 
 function route() {
   const [rawName = "", arg = "", sub = ""] = location.hash.replace(/^#\/?/, "").split("/");
   let name = rawName === "new" || rawName === "app" || SHELL_PAGES[rawName] ? rawName : "home";
   const allowed = !serverMode() || state.env?.user?.role === "admin";
-  if (ADMIN_ROUTES.has(name) && state.env && (!allowed || (name === "accounts" && !serverMode()))) {
+  if ((ADMIN_ROUTES.has(name) || name === "repos") && state.env && (!allowed || ((name === "accounts" || name === "repos") && !serverMode()))) {
     name = "home";
     history.replaceState(null, "", "#/home");
   }
@@ -3699,8 +3893,9 @@ function route() {
     for (const page of document.querySelectorAll(".fs-page")) page.hidden = page.dataset.page !== SHELL_PAGES[name];
     if (ADMIN_ROUTES.has(name)) openAdmin(name);
     if (name === "space") loadSpace();
+    if (name === "repos") loadRepos();
     if (name === "guide") loadGuide();
-    const titles = { home: "", apps: t("Applications · "), space: t("Space and usage · "), help: t("Help · "), guide: t("User guide · "), settings: t("Settings · "), connections: t("Connections · "), accounts: t("Accounts · ") };
+    const titles = { home: "", apps: t("Applications · "), space: t("Space and usage · "), repos: t("Repositories and images · "), help: t("Help · "), guide: t("User guide · "), settings: t("Settings · "), connections: t("Connections · "), accounts: t("Accounts · ") };
     document.title = `${titles[name] ?? ""}UtilsParc Studio`;
   }
   window.scrollTo(0, 0);

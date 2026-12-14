@@ -82,7 +82,9 @@ services:
       FORGEJO__packages__ENABLED: "true"
     ports:
       # Locally, the Docker engine publishes the images to localhost:3000 (registry accepted without HTTPS).
-      - "3000:3000"
+      # On a public server, UTILSPARC_FORGEJO_BIND=127.0.0.1 (deploy/.env) keeps this port off the Internet:
+      # Forgejo stays reachable through Caddy on its public address.
+      - "${UTILSPARC_FORGEJO_BIND:-0.0.0.0}:3000:3000"
     volumes:
       - forgejo-data:/var/lib/gitea
       - forgejo-config:/etc/gitea

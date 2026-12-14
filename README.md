@@ -98,6 +98,16 @@ After a successful build by the Developer agent, the history shows the requests 
 **to integrate**. On the server, each entry is also committed and pushed to the Forgejo repository (50 kept in the
 Studio, the current base text always kept). Through the API: `POST /api/apps/<id>/brief` `{"kind", "text"}`.
 
+**Integrating the requests**: as soon as an application built by the Developer agent has requests **to integrate**,
+its page (Overview and Description) offers "Integrate the requests" (its author and the administrators). The
+Developer agent changes the existing code (an evolution, not a rewrite; existing data migrated, never dropped), the
+patch version of `pyproject.toml` goes up, then `uv sync` and the quality checks run, with the same correction rounds
+as at creation. Only green code is kept: committed (signed by the person who asked), pushed to Forgejo, new image
+`<name>:<version>` and redeployment on the server (same Compose project: the data volumes stay). If the checks stay
+red, or the task is stopped, the code goes back to its last commit, the agent's work is saved as a patch in the
+Studio's `evolutions/` folder, and the application in service does not change. The requests are then marked
+**integrated**. Through the API: `POST /api/apps/<id>/integrate`.
+
 **Deleting an application**: on its page, "Remove from the list" keeps everything; "Delete the application…"
 erases its traces once its name has been typed again: Docker containers, volumes, network and image
 (`docker compose down -v`), the code folder with its local git repository, the Studio's Forgejo repository (server),

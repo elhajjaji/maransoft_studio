@@ -1963,6 +1963,40 @@ function exportCard(app) {
   );
 }
 
+/* Change requests saved but not yet built: the Developer agent integrates them into the existing code, the checks
+   run, then the new version is committed and redeployed (the code is put back if anything fails). */
+function integrateCard(app) {
+  const count = app.brief_pending || 0;
+  if (!count || app.exists === false) return null;
+  const button = h("button", { class: "btn main", type: "button" }, t("Integrate the requests"));
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await api(`/api/apps/${app.id}/integrate`, { method: "POST", body: {} });
+      toast(t("Integration started: follow the Developer agent in the agent log."));
+      state.appTab = "journal";
+      await pollTasks();
+      await refreshApps();
+    } catch (err) {
+      toast(err.message, true);
+      button.disabled = false;
+    }
+  });
+  return h(
+    "div",
+    { class: "fs-card fs-stack" },
+    h("h2", { class: "h3" }, tn(count, "{0} request to integrate", "{0} requests to integrate", count)),
+    h(
+      "p",
+      { class: "hint" },
+      serverMode()
+        ? t("The Developer agent changes the existing code, then the checks run. If they pass, the new version is pushed to the repository and redeployed; the application's data is kept. Otherwise nothing changes in the application in service.")
+        : t("The Developer agent changes the existing code, then the checks run. If they pass, the new version is committed; otherwise the code is put back as it was."),
+    ),
+    h("div", { class: "btns" }, button),
+  );
+}
+
 function renderAppOverview(app, body, task) {
   const manage = !(serverMode() && app.can_manage === false);
   setChildren(
@@ -1972,7 +2006,7 @@ function renderAppOverview(app, body, task) {
           "div",
           { class: "fs-banner" },
           hourglass(),
-          h("div", {}, h("b", {}, t("Creating")), h("span", { class: "muted" }, ` · ${task.percent} %`)),
+          h("div", {}, h("b", {}, task.kind === "evolve" ? t("Integrating the requests") : t("Creating")), h("span", { class: "muted" }, ` · ${task.percent} %`)),
           h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "journal"; renderAppView(); } }, t("See the agent log")),
         )
       : null,
@@ -1994,6 +2028,7 @@ function renderAppOverview(app, body, task) {
         : h("p", { class: "muted" }, t("No description yet: describe what the application must do.")),
       h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "description"; renderAppView(); } }, app.brief ? t("Read, complete and see the history") : t("Write the description"))),
     ),
+    manage && !task ? integrateCard(app) : null,
     serverMode() ? null : h("div", { class: "fs-card" }, nextStepHint(Boolean(app.brief), Boolean(app.agent?.ok))),
     manage && app.exists !== false && !task ? exportCard(app) : null,
     manage
@@ -2137,6 +2172,7 @@ async function renderAppBrief(app, body) {
           h("div", { class: "btns" }, save, assist.button),
         )
       : null,
+    manage && !taskFor(app) ? integrateCard(app) : null,
     h("h2", { class: "fs-h2" }, t("History")),
     historyBox,
   );
@@ -2251,7 +2287,15 @@ async function pollTasks() {
   for (const task of state.tasks) {
     if (before.get(task.id) === "running" && task.status !== "running") {
       finished = true;
-      if (task.id !== state.job?.id) {
+      if (task.kind === "evolve") {
+        const text = {
+          ok: t("requests integrated: new version ready."),
+          warn: t("integration incomplete: see the agent log."),
+          fail: t("integration failed: the application has not changed."),
+          cancelled: t("integration stopped: the application has not changed."),
+        }[task.status];
+        toast(t("“{0}”: {1}", task.name, text), task.status !== "ok");
+      } else if (task.id !== state.job?.id) {
         const text = { fail: t("creation failed."), cancelled: t("generation stopped, everything is deleted.") }[task.status];
         toast(text ? t("“{0}”: {1}", task.name, text) : t("“{0}” is ready.", task.name), task.status === "fail");
       }

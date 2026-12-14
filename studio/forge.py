@@ -151,6 +151,27 @@ def commit(dest: Path, message: str, log: Log, author: tuple[str, str] | None, f
     return all(run(cmd, log, cwd=dest, timeout=120) == 0 for cmd in steps)
 
 
+def commit_all(dest: Path, message: str, log: Log, author: tuple[str, str] | None, fallback_email: str) -> bool:
+    """Commit of every change of an existing repository (files ignored by .gitignore excluded). Nothing to commit: success."""
+    if not (dest / ".git").exists():
+        return False
+    name, email = author if author and author[0] else ("UtilsParc Studio", "")
+    identity = ["-c", f"user.name={name}", "-c", f"user.email={email or fallback_email}"]
+    if run(["git", "add", "-A"], log, cwd=dest, timeout=120) != 0:
+        return False
+    if run(["git", "diff", "--cached", "--quiet"], _quiet, cwd=dest, timeout=30) == 0:
+        return True
+    return run(["git", *identity, "commit", "-q", "-m", message], log, cwd=dest, timeout=120) == 0
+
+
+def restore(dest: Path, log: Log) -> bool:
+    """Puts the working tree back to the last commit: changes and new files deleted (ignored files kept: .venv…)."""
+    if not (dest / ".git").exists():
+        return False
+    steps = [["git", "reset", "-q", "--hard", "HEAD"], ["git", "clean", "-q", "-fd"]]
+    return all(run(cmd, log, cwd=dest, timeout=120) == 0 for cmd in steps)
+
+
 class Forge:
     """Forgejo (Git repositories + image registry) and the server's Docker engine."""
 
@@ -406,6 +427,13 @@ class Forge:
             return False
         url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
         return run(["git", "push", "-q", url, "HEAD:main"], _quiet, cwd=dest, env=self._git_env(), timeout=300) == 0
+
+    def push_all(self, dest: Path, slug: str, message: str, log: Log, author: tuple[str, str] | None = None) -> bool:
+        """Commit of every change of the working tree (e.g. an evolution by the Developer agent) and push to main."""
+        if not commit_all(dest, message, log, author, f"{self.config.user}@utilsparc.local"):
+            return False
+        url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
+        return run(["git", "push", "-q", url, "HEAD:main"], log, cwd=dest, env=self._git_env(), timeout=300) == 0
 
     # -- images and containers
     def login(self, log: Log) -> bool:

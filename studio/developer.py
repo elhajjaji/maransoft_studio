@@ -125,6 +125,39 @@ commands are refused by Claude Code.
 Finish with a 5 to 10 line summary: what is built, the storage chosen and why, the known limits.
 """
 
+EVOLVE_PROMPT = """You are UtilsParc Studio's Developer agent. The application "{name}" in the current folder is already
+built, deployed and used. Its team has written change requests: integrate them into the existing code.
+Write everything the users will read (interface, error messages, final summary) in the language the description is
+written in; write code, identifiers and code comments in English.
+
+## The requests to integrate
+In order; in case of contradiction, the most recent one prevails. A "full revision" replaces the whole description:
+align the application with the new text.
+
+{requests}
+
+## Context
+- `.harness/specs/besoin.md`: the adapted description (base text then every request, already updated);
+  `.harness/specs/analyse.md`: the analysis written at the first build; `CLAUDE.md`: project conventions.
+- Read the existing code before changing it (Read, Grep, Glob): keep its structure, its look and what already works.
+  This is an evolution, not a rewrite: change only what the requests need, and remove what a removal request asks for.
+- Record the requests and your choices (assumptions included) at the end of `.harness/specs/analyse.md`, in a
+  section "Evolution, version {version}". Unclear points become reasonable assumptions: do not ask questions.
+
+## Existing data must survive
+The application runs in production with real data (SQLite file or PostgreSQL in a named volume). The new version
+starts on that data:
+- never drop, recreate or empty a table or the database file;
+- a new column or table is added by a migration run at start-up, idempotent (e.g. SQLite: read
+  `PRAGMA table_info`, then `ALTER TABLE … ADD COLUMN` with a default value); `create_all` alone does not change
+  an existing table;
+- a renamed or removed field keeps the old data readable or migrates it;
+- demo data is only inserted into an empty database;
+- a test starts from a database with the previous schema and some rows, runs the start-up, and checks that the
+  rows are still there and the new features work.
+
+{rules}"""
+
 FIX_PROMPT = """The quality checks run by UtilsParc Studio fail. Fix the code (or the tests if they are wrong)
 without weakening the tests, disabling ruff or mypy rules, or lowering the coverage threshold.
 
@@ -779,6 +812,15 @@ def assist(
 
 def build_prompt(name: str) -> str:
     return BUILD_PROMPT.format(name=name)
+
+
+def evolve_prompt(name: str, requests: list[tuple[int, str, str]], version: int) -> str:
+    """Integration of change requests (version, type label, text) into an application already built. The deployment
+    contract, the quality rules and the end of the build prompt still apply."""
+    blocks = "\n\n".join(f"### Request {number} · {label}\n\n{text.strip()}" for number, label, text in requests)
+    rules = BUILD_PROMPT[BUILD_PROMPT.index("## Deployment contract") :].replace("{{", "{").replace("}}", "}")
+    rules = rules.replace("what is built, the storage chosen and why", "what changed, the migrations of the existing data")
+    return EVOLVE_PROMPT.format(name=name, requests=blocks, version=version, rules=rules)
 
 
 def fix_prompt(failures: str, limit: int = 8000) -> str:

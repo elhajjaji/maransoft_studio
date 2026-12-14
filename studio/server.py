@@ -88,7 +88,7 @@ RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
 JOB_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})$")
 JOB_CANCEL_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})/cancel$")
 JOB_DIAG_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})/diagnostic$")
-APP_ACTION_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/(run|stop|open|forget|delete|brief|export)$")
+APP_ACTION_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/(run|stop|open|forget|delete|brief|export|integrate)$")
 APP_EXPORT_FILE = re.compile(r"^/api/apps/([0-9a-f]{12})/exports/([A-Za-z0-9._-]{1,120}\.zip)$")
 APP_CODE_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/code/(tree|file|history|commit)$")
 APP_BRIEF_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/brief$")
@@ -528,6 +528,7 @@ class Job:
     procs: set[subprocess.Popen[str]] = field(default_factory=set, repr=False)  # processes to kill if stopped
     diag: developer.Diagnostic | None = field(default=None, repr=False)  # "Claude diagnostic" option
     diag_file: str = ""  # saved report (the Studio's diagnostics folder)
+    kind: str = "create"  # create | evolve (change requests integrated into an existing application)
 
     def check(self) -> None:
         """Raises Cancelled if a stop was requested (before a long command)."""
@@ -569,6 +570,7 @@ class Job:
                 "app": {"id": self.app["id"], "name": self.app["name"]} if self.app else None,
                 "started": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(self.started)),
                 "has_diagnostic": self.diag is not None,
+                "kind": self.kind,
             }
 
     def snapshot(self) -> dict[str, Any]:
@@ -707,17 +709,66 @@ class Creator:
         req = {**req, "settings": values}
         target = str(req_dest(req).resolve()).lower()
         job = Job(uuid.uuid4().hex, steps, name=req["name"], owner=(req.get("owner") or {}).get("login", ""), target=target)
+        if req.get("evolve"):
+            job.kind, job.app = "evolve", dict(req["app"])
         if any(s.key == "diagnostic" for s in steps):
             job.diag = developer.Diagnostic()
         with self.lock:
             if any(j.status == "running" and j.target == target for j in self.jobs.values()):
+                if req.get("evolve"):
+                    raise RuntimeError(f"A task is already running on “{req['name']}”: wait until it ends.")
                 raise RuntimeError(f"“{req['name']}” is already being generated: choose another name.")
             now = time.time()
             for old in [k for k, j in self.jobs.items() if j.ended and now - j.ended > JOB_KEEP]:
                 del self.jobs[old]
             self.jobs[job.id] = job
+        if job.kind == "evolve" and job.app:  # the application's page and its agent log follow this task
+            job.app = {**(self.registry.get(job.app["id"]) or job.app), "job": job.id}
+            self.registry.add(job.app)
         threading.Thread(target=self._run, args=(job, req), daemon=True).start()
         return job
+
+    def evolve(self, app: dict[str, Any], user: auth.User | None) -> Job:
+        """Integrates the change requests not yet built into an existing application: Developer agent on its code,
+        checks, then (only if everything is green) commit and push, new image and redeployment. Otherwise, and when
+        stopped, the code goes back to its last commit: the application in service does not change."""
+        if not app.get("agent"):
+            raise RuntimeError("This application was not built by the Developer agent: there is nothing to evolve.")
+        requests = pending_requests(app)
+        if not requests:
+            raise RuntimeError("No request to integrate: add one in the Description tab first.")
+        dest = Path(app["path"])
+        if not (dest / HARNESS_DIR).is_dir():
+            raise RuntimeError("Application folder not found (moved or deleted).")
+        if not (dest / ".git").is_dir():
+            raise RuntimeError("This application has no Git repository: its changes could not be undone, integration refused.")
+        state = developer.status(self.platform is not None)
+        if not state["ready"]:
+            raise RuntimeError(state["why"])
+        if not run_quiet(["git", "rev-parse", "-q", "--verify", "HEAD"], dest).strip():  # workstation: repository never committed
+            if not forge.commit_all(dest, f"{app['name']} as built ({STUDIO_NAME})", lambda _line: None, None, "studio@utilsparc.local"):
+                raise RuntimeError("Cannot record the current state of the code in Git: integration refused.")
+        history = list(app.get("brief_history") or [])
+        steps = [Step("develop", "Integrating the requests (Developer agent)")]
+        steps.append(Step("commit", "Forgejo commit and push" if self.platform and app.get("repo") else "Git commit"))
+        if self.platform and app.get("container") or not self.platform and deployed_url(app):
+            steps.append(Step("deploy", "New image and redeployment" if self.platform else "Docker redeployment and smoke test"))
+        owner = {"login": user.login, "name": user.name, "email": user.email} if user else None
+        req = {
+            "evolve": True,
+            "app": app,
+            "name": app["name"],
+            "dest": str(dest),
+            "documents": [],
+            "brief": app.get("brief", ""),
+            "brief_history": history,
+            "container": app.get("container") or "",
+            "owner": owner,
+            "prompt": developer.evolve_prompt(
+                app["name"], [(e["version"], BRIEF_KINDS[brief_kind(e)], e["text"]) for e in requests], history[-1]["version"]
+            ),
+        }
+        return self._launch(req, steps)
 
     def get(self, job_id: str) -> Job | None:
         with self.lock:
@@ -781,7 +832,17 @@ class Creator:
                     rest.status, rest.detail = "skip", "Generation impossible"
                 job.error = step.detail
                 break
+        if req.get("evolve") and not ctx.get("committed"):
+            self._restore(job, dest, ctx)
         if job.cancel.is_set():
+            if req.get("evolve"):
+                for step in job.steps:
+                    if step.status in {"pending", "running"}:
+                        step.status, step.detail = "skip", "Interrompu"
+                with job.lock:
+                    job.status, job.error = "cancelled", "Integration stopped: the code is back to its previous version, the application has not changed"
+                job.write(job.error)
+                return
             self._abort(job, dest)
             return
         statuses = {s.status for s in job.steps}
@@ -903,6 +964,10 @@ class Creator:
             self._azure(job, step, req, dest)
         elif step.key == "kube":
             self._kube(job, step, req, dest)
+        elif step.key == "commit":
+            self._commit_evolution(job, step, req, dest, ctx)
+        elif step.key == "deploy" and req.get("evolve") and not ctx.get("committed"):
+            step.status, step.detail = "skip", "Nothing new to deploy: the application in service has not changed"
         elif step.key == "deploy" and ctx.get("unbuilt"):
             step.status, step.detail = "skip", "The Developer agent built nothing: the empty template is not deployed"
         elif step.key == "deploy" and self.platform:
@@ -1027,7 +1092,7 @@ class Creator:
         if not ctx["installed"]:
             step.status, step.detail = "skip", "Requires installing the dependencies (uv.lock)"
             return
-        name = docker_name(app_slug(dest), req["docker_prefix"])
+        name = req.get("container") or docker_name(app_slug(dest), req["docker_prefix"])
         image = self.platform.build_and_push(dest, name, conf.app_version(dest), job.write)
         if not image:
             step.status, step.detail = "warn", "Image build or publication refused: see the log"
@@ -1091,7 +1156,9 @@ class Creator:
                 job.diag.add(developer.classify(state["why"]) or "autre", "Studio", f"agent unavailable: {state['why']}")
             return
         settings = developer.Settings.from_env()
-        spent, session, prompt, rounds = 0.0, None, developer.build_prompt(req["name"]), 0
+        if req.get("evolve"):
+            bump_version(dest, job.write)  # new image tag: the previous version stays in the registry
+        spent, session, prompt, rounds = 0.0, None, req.get("prompt") or developer.build_prompt(req["name"]), 0
         verdict, error = "not checked", ""
         while rounds < settings.rounds:
             remaining = settings.budget - spent
@@ -1125,6 +1192,7 @@ class Creator:
             if not result.ok:
                 break
             prompt = developer.fix_prompt(failures)
+        ctx["green"] = verdict == "checks green"
         built = {"brief_built": req["brief_history"][-1]["version"]} if verdict == "checks green" and req.get("brief_history") else {}
         self._update_app(job, agent={"rounds": rounds, "cost": round(spent, 2), "ok": verdict == "checks green"}, **built)
         step.status = "ok" if verdict == "checks green" and not error else "warn"
@@ -1150,11 +1218,47 @@ class Creator:
             return None
         return "\n\n".join(f"## {r.name}: {r.cmd}\n{r.output.strip()[-3000:]}" for r in report.results if not r.ok and not r.skipped)
 
+    def _commit_evolution(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, Any]) -> None:
+        """Only green code is kept: committed (and pushed on the server), signed by the person who asked."""
+        if not ctx.get("green"):
+            step.status, step.detail = "skip", "Checks not green: changes set aside, the application in service has not changed"
+            return
+        version = req["brief_history"][-1]["version"] if req.get("brief_history") else 0
+        message = f"Change requests integrated, description version {version} ({STUDIO_NAME})"
+        owner = req.get("owner") or {}
+        author = (owner["name"], owner["email"]) if owner else None
+        if self.platform and (req["app"].get("repo")):
+            if not self.platform.push_all(dest, app_slug(dest), message, job.write, author):
+                step.status, step.detail = "warn", "Commit or push to Forgejo refused: see the log"
+                return
+            step.status, step.detail = "ok", f"Code pushed to {req['app']['repo']}"
+        elif forge.commit_all(dest, message, job.write, author, "studio@utilsparc.local"):
+            step.status, step.detail = "ok", "Changes committed"
+        else:
+            step.status, step.detail = "warn", "Commit impossible: see the log"
+            return
+        ctx["committed"] = True
+
+    def _restore(self, job: Job, dest: Path, ctx: dict[str, Any]) -> None:
+        """Unfinished evolution: its changes are saved as a patch (Studio folder), then the code is put back."""
+        if run_quiet(["git", "status", "--porcelain"], dest).strip() == "":
+            return
+        folder = self.registry.file.parent / "evolutions"
+        folder.mkdir(parents=True, exist_ok=True)
+        patch = folder / f"{time.strftime('%Y%m%d-%H%M%S')}-{app_slug(dest)}.patch"
+        run_quiet(["git", "add", "-A"], dest)
+        patch.write_text(run_quiet(["git", "diff", "--cached", "--binary"], dest), encoding="utf-8")
+        if forge.restore(dest, job.write):
+            job.write(f"Changes not kept: code back to its last commit; the agent's work is saved in {patch}")
+        else:
+            job.write(f"Cannot put the code back to its last commit: see the log (agent's work saved in {patch})")
+        ctx["installed"] = False
+
     def _update_app(self, job: Job, **fields: Any) -> None:
         with job.lock:
             if job.app is None:
                 return
-            job.app = {**job.app, **fields}
+            job.app = {**(self.registry.get(job.app["id"]) or job.app), **fields}
             app = job.app
         self.registry.add(app)
 
@@ -1603,6 +1707,46 @@ def brief_kind(entry: dict[str, Any]) -> str:
     return kind if kind in BRIEF_KINDS else ("origine" if entry.get("version") == 1 else "revision")
 
 
+def pending_requests(app: dict[str, Any]) -> list[dict[str, Any]]:
+    """Description entries not yet built by the Developer agent (all of them for an application never built)."""
+    built = app.get("brief_built") or 0
+    return [e for e in app.get("brief_history") or [] if e.get("version", 0) > built]
+
+
+VERSION_LINE = re.compile(r'^(version\s*=\s*")(\d+)\.(\d+)\.(\d+)(")', re.MULTILINE)
+
+
+def bump_version(dest: Path, log: Callable[[str], None]) -> str | None:
+    """Patch version + 1 in pyproject.toml ([project] section): each evolution gets its own image tag."""
+    path = dest / "pyproject.toml"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    project = text.find("[project]")
+    match = VERSION_LINE.search(text, project) if project >= 0 else None
+    if not match:
+        return None
+    major, minor, patch = (int(match.group(i)) for i in (2, 3, 4))
+    version = f"{major}.{minor}.{patch + 1}"
+    path.write_text(text[: match.start()] + f"{match.group(1)}{version}{match.group(5)}" + text[match.end() :], encoding="utf-8", newline="\n")
+    log(f"Version {major}.{minor}.{patch} → {version} (pyproject.toml)")
+    return version
+
+
+def run_quiet(cmd: list[str], cwd: Path) -> str:
+    """Short git command, output returned (empty on error)."""
+    exe = shutil.which(cmd[0]) or cmd[0]
+    try:
+        result = subprocess.run(  # noqa: S603 - resolved executable, fixed arguments
+            [exe, *cmd[1:]], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=120, check=False, env=clean_env(), creationflags=NO_WINDOW,
+        )  # fmt: skip
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return result.stdout if result.returncode == 0 else ""
+
+
 def brief_entry(text: str, author: str, version: int, kind: str = "origine") -> dict[str, Any]:
     return {"version": version, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "author": author, "kind": kind, "text": text}
 
@@ -1837,6 +1981,7 @@ class Studio:
                 for app, url in zip(listed, deployed, strict=True)
             ]
         for app in apps:  # the full history is read with GET /api/apps/<id>/brief
+            app["brief_pending"] = len(pending_requests(app)) if app.get("agent") else 0  # built by the agent: requests to integrate
             app["brief_versions"] = len(app.pop("brief_history", None) or [])
         return apps
 
@@ -2668,6 +2813,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"items": items, "ok": all(i["status"] in ("ok", "manual") or i["key"] == "docker" and i["status"] == "skip" for i in items)})
         elif action == "export":
             self._export(app, body)
+        elif action == "integrate":
+            if self.studio.creator.running_for(app_id):
+                raise RuntimeError("A task is already running on this application: wait until it ends.")
+            user = self.session.user if self.session else None
+            self.send_json(self.studio.creator.evolve(app, user).snapshot(), HTTPStatus.ACCEPTED)
         elif action == "brief":
             text = clean_brief(body.get("text", ""))
             kind = body.get("kind", "revision")

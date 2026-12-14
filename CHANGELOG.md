@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Change requests integrated into existing applications
+- "Integrate the requests" on the application page (Overview and Description), for its author and the
+  administrators: the Developer agent integrates the requests still "to integrate" into the existing code, the checks
+  run, then the new version is committed, pushed to Forgejo and redeployed (patch version + 1, data volumes kept).
+  Until now the requests were only saved: nothing applied them.
+- Only green code is kept: if the checks stay red or the task is stopped, the code goes back to its last commit
+  (agent's work saved as a patch in the Studio's `evolutions/` folder) and the application in service does not change.
+  Stopping an integration never deletes the application.
+- `POST /api/apps/<id>/integrate`; `brief_pending` in `GET /api/apps`.
+- `deploy/docker-compose.yml`: `UTILSPARC_FORGEJO_BIND` (e.g. `127.0.0.1`) keeps Forgejo's port 3000 off the Internet.
+
 ## 1.1.0 (2026-12-12): publication, organisation, friendlier interface, AI usage
 
 ### Publication (server mode, Settings > Publication)

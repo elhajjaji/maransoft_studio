@@ -1081,5 +1081,10 @@
 "few": "{0} وسوم (إصدارات)",
 "many": "{0} وسمًا (إصدارًا)",
 "other": "{0} وسم (إصدار)"
-}
+},
+"version {0} ({1})": "الإصدار {0} ({1})",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped, including requests not integrated yet (versions {1}): they will never be built. Save the revision anyway?": "هذه المراجعة الكاملة تستبدل النص الأساسي والطلبات المقدمة بعده: {0}. كل ما لا يكرره هذا النص سيُترك، بما في ذلك طلبات لم تُدمج بعد (الإصدارات {1}): لن تُنفذ أبدًا. هل تريد حفظ المراجعة رغم ذلك؟",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped. Save the revision anyway?": "هذه المراجعة الكاملة تستبدل النص الأساسي والطلبات المقدمة بعده: {0}. كل ما لا يكرره هذا النص سيُترك. هل تريد حفظ المراجعة رغم ذلك؟",
+"Text of version {0} taken as a full revision: it does not contain the requests made since. Add them to the text before saving, or they will be dropped.": "أُخذ نص الإصدار {0} كمراجعة كاملة: لا يتضمن الطلبات المقدمة بعده. أضفها إلى النص قبل الحفظ وإلا ستُترك.",
+"This full revision replaces the requests made since the base text (versions {0}): confirm to save it.": "هذه المراجعة الكاملة تستبدل الطلبات المقدمة بعد النص الأساسي (الإصدارات {0}): أكّد لحفظها."
 }

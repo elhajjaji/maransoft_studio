@@ -1041,5 +1041,10 @@
 },
 "{0} tags (versions)": {
 "other": "{0} 个标签（版本）"
-}
+},
+"version {0} ({1})": "版本 {0}（{1}）",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped, including requests not integrated yet (versions {1}): they will never be built. Save the revision anyway?": "此完整修订将替换基础文本以及之后提出的请求：{0}。此文本未重复的所有内容都将被放弃，包括尚未集成的请求（版本 {1}）：它们将永远不会被实现。仍要保存修订吗？",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped. Save the revision anyway?": "此完整修订将替换基础文本以及之后提出的请求：{0}。此文本未重复的所有内容都将被放弃。仍要保存修订吗？",
+"Text of version {0} taken as a full revision: it does not contain the requests made since. Add them to the text before saving, or they will be dropped.": "已将版本 {0} 的文本作为完整修订：它不包含之后提出的请求。请在保存前将它们加入文本，否则它们将被放弃。",
+"This full revision replaces the requests made since the base text (versions {0}): confirm to save it.": "此完整修订将替换基础文本之后提出的请求（版本 {0}）：请确认以保存。"
 }

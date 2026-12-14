@@ -2064,14 +2064,17 @@ class Studio:
                 documents.append((path.name.removesuffix(".md"), path.read_text(encoding="utf-8", errors="replace")))
         return documents, skipped
 
-    def update_brief(self, app: dict[str, Any], text: str, user: auth.User | None, kind: str = "revision") -> dict[str, Any]:
+    def update_brief(
+        self, app: dict[str, Any], text: str, user: auth.User | None, kind: str = "revision", confirmed: bool = False
+    ) -> dict[str, Any]:
         """New description entry (typed change request, or full revision): added to the
         history, the adapted description is rewritten in the application folder and, on the server,
-        pushed to its Forgejo repository (the Git history also keeps each version)."""
+        pushed to its Forgejo repository (the Git history also keeps each version).
+        A full revision replaces the requests made since the base text: saved only once confirmed."""
         with self.brief_lock:
-            return self._update_brief(self.registry.get(app["id"]) or app, text, user, kind)
+            return self._update_brief(self.registry.get(app["id"]) or app, text, user, kind, confirmed)
 
-    def _update_brief(self, app: dict[str, Any], text: str, user: auth.User | None, kind: str) -> dict[str, Any]:
+    def _update_brief(self, app: dict[str, Any], text: str, user: auth.User | None, kind: str, confirmed: bool = False) -> dict[str, Any]:
         if kind not in BRIEF_KINDS or kind == "origine":
             raise BadRequest("Unknown request type.")
         history = list(app.get("brief_history") or [])
@@ -2083,6 +2086,13 @@ class Studio:
             return {"changed": False, "version": last["version"], "pushed": False}
         if not text:
             raise BadRequest("The description is empty.")
+        replaced = [e for e in brief_parts(history)[1] if brief_kind(e) not in BRIEF_BASES] if kind == "revision" else []
+        if replaced and not confirmed:
+            versions = ", ".join(str(e["version"]) for e in replaced)
+            raise BadRequest(
+                f"This full revision replaces the requests made since the base text (versions {versions}): confirm to save it.",
+                HTTPStatus.CONFLICT,
+            )
         author = user.name if user else ""
         entry = brief_entry(text, author, (last["version"] if last else 0) + 1, kind)
         history = [*history, entry]
@@ -2873,7 +2883,9 @@ class Handler(BaseHTTPRequestHandler):
         elif action == "brief":
             text = clean_brief(body.get("text", ""))
             kind = body.get("kind", "revision")
-            self.send_json(self.studio.update_brief(app, text, self.session.user if self.session else None, kind if isinstance(kind, str) else ""))
+            user = self.session.user if self.session else None
+            confirmed = body.get("confirm") is True
+            self.send_json(self.studio.update_brief(app, text, user, kind if isinstance(kind, str) else "", confirmed))
         else:
             target = body.get("target", "folder")
             if target == "export":  # folder of an export of this application

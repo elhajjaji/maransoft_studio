@@ -13,6 +13,12 @@
 - `POST /api/apps/<id>/integrate`; `brief_pending` in `GET /api/apps`.
 - `deploy/docker-compose.yml`: `UTILSPARC_FORGEJO_BIND` (e.g. `127.0.0.1`) keeps Forgejo's port 3000 off the Internet.
 
+### A full revision no longer silently drops change requests
+- Saving a full revision when requests were made since the base text now asks for confirmation, listing them and
+  those not integrated yet (they would never be built). The server refuses such a revision without `"confirm": true`
+  (409). "Start again from this text" warns that the text does not contain the later requests.
+  Before, restoring the original text 73 seconds after a request cancelled that request without any warning.
+
 ### Repositories and images (server mode, administrators)
 - New page "Repositories and images" (Administration menu): every Git repository of Forgejo (private ones included)
   with its branches, tags and recent commits, clone command and links to Forgejo; every image of the registry with its

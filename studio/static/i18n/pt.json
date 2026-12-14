@@ -1049,5 +1049,10 @@
 "{0} tags (versions)": {
 "one": "{0} tag (versão)",
 "other": "{0} tags (versões)"
-}
+},
+"version {0} ({1})": "versão {0} ({1})",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped, including requests not integrated yet (versions {1}): they will never be built. Save the revision anyway?": "Esta revisão completa substitui o texto base E os pedidos feitos desde então: {0}. Tudo o que este texto não repetir será abandonado, incluindo pedidos ainda não integrados (versões {1}): nunca serão realizados. Guardar a revisão mesmo assim?",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped. Save the revision anyway?": "Esta revisão completa substitui o texto base E os pedidos feitos desde então: {0}. Tudo o que este texto não repetir será abandonado. Guardar a revisão mesmo assim?",
+"Text of version {0} taken as a full revision: it does not contain the requests made since. Add them to the text before saving, or they will be dropped.": "Texto da versão {0} retomado como revisão completa: não contém os pedidos feitos desde então. Adicione-os ao texto antes de guardar, caso contrário serão abandonados.",
+"This full revision replaces the requests made since the base text (versions {0}): confirm to save it.": "Esta revisão completa substitui os pedidos feitos desde o texto base (versões {0}): confirme para a guardar."
 }

@@ -1049,5 +1049,10 @@
 "{0} tags (versions)": {
 "one": "{0} टैग (संस्करण)",
 "other": "{0} टैग (संस्करण)"
-}
+},
+"version {0} ({1})": "संस्करण {0} ({1})",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped, including requests not integrated yet (versions {1}): they will never be built. Save the revision anyway?": "यह पूर्ण संशोधन मूल पाठ और उसके बाद के अनुरोधों को बदल देता है: {0}। जो कुछ यह पाठ नहीं दोहराता वह छोड़ दिया जाएगा, जिनमें अभी तक शामिल न किए गए अनुरोध भी हैं (संस्करण {1}): वे कभी नहीं बनाए जाएँगे। फिर भी संशोधन सहेजें?",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped. Save the revision anyway?": "यह पूर्ण संशोधन मूल पाठ और उसके बाद के अनुरोधों को बदल देता है: {0}। जो कुछ यह पाठ नहीं दोहराता वह छोड़ दिया जाएगा। फिर भी संशोधन सहेजें?",
+"Text of version {0} taken as a full revision: it does not contain the requests made since. Add them to the text before saving, or they will be dropped.": "संस्करण {0} का पाठ पूर्ण संशोधन के रूप में लिया गया: इसमें बाद के अनुरोध नहीं हैं। सहेजने से पहले उन्हें पाठ में जोड़ें, वरना वे छोड़ दिए जाएँगे।",
+"This full revision replaces the requests made since the base text (versions {0}): confirm to save it.": "यह पूर्ण संशोधन मूल पाठ के बाद के अनुरोधों (संस्करण {0}) को बदल देता है: सहेजने के लिए पुष्टि करें।"
 }

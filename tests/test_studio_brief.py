@@ -132,8 +132,13 @@ def test_increments_build_the_adapted_description(studio: tuple[Client, Path, se
     besoin = (parent / "demandes_materiel" / server.BRIEF_FILE).read_text(encoding="utf-8")
     assert "Add a CSV export" in besoin and "2 change request(s)" in besoin
 
-    # A full revision becomes the new base: the requests already integrated leave the adapted text.
-    post({"kind": "revision", "text": "# Requests\n\nRevised text with CSV export and 10 days."})
+    # A full revision replaces the requests made since the base: refused until confirmed, nothing saved meanwhile.
+    revised = "# Requests\n\nRevised text with CSV export and 10 days."
+    status, refused, _ = post({"kind": "revision", "text": revised})
+    assert status == 409 and "versions 2, 3" in refused["detail"]
+    assert client.request("GET", f"/api/apps/{app_id}/brief")[1]["history"][0]["version"] == 3
+    # Confirmed, it becomes the new base: the requests leave the adapted text.
+    assert post({"kind": "revision", "text": revised, "confirm": True})[1]["version"] == 4
     _, data, _ = client.request("GET", f"/api/apps/{app_id}/brief")
     assert data["brief"] == data["origin"] == "# Requests\n\nRevised text with CSV export and 10 days."
     assert data["history"][0]["kind"] == "revision"

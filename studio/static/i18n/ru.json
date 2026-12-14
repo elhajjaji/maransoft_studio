@@ -1065,5 +1065,10 @@
 "few": "{0} тега (версии)",
 "many": "{0} тегов (версий)",
 "other": "{0} тега (версии)"
-}
+},
+"version {0} ({1})": "версия {0} ({1})",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped, including requests not integrated yet (versions {1}): they will never be built. Save the revision anyway?": "Эта полная редакция заменяет базовый текст И запросы, сделанные после него: {0}. Всё, чего нет в этом тексте, будет отброшено, включая ещё не внедрённые запросы (версии {1}): они никогда не будут реализованы. Всё равно сохранить редакцию?",
+"This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped. Save the revision anyway?": "Эта полная редакция заменяет базовый текст И запросы, сделанные после него: {0}. Всё, чего нет в этом тексте, будет отброшено. Всё равно сохранить редакцию?",
+"Text of version {0} taken as a full revision: it does not contain the requests made since. Add them to the text before saving, or they will be dropped.": "Текст версии {0} взят как полная редакция: в нём нет запросов, сделанных позже. Добавьте их в текст перед сохранением, иначе они будут отброшены.",
+"This full revision replaces the requests made since the base text (versions {0}): confirm to save it.": "Эта полная редакция заменяет запросы, сделанные после базового текста (версии {0}): подтвердите, чтобы сохранить её."
 }

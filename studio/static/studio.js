@@ -2135,10 +2135,23 @@ async function renderAppBrief(app, body) {
     }),
     onUse: (text, suggested) => setKind(kind !== "revision" && suggested && kinds.includes(suggested) ? suggested : kind, text),
   });
+  let sinceBase = []; // requests made since the current base text (newest first), filled with the history
+  const confirmRevision = () => {
+    if (kind !== "revision" || first || !sinceBase.length) return true;
+    const list = sinceBase.map((e) => t("version {0} ({1})", e.version, KIND_LABELS[e.kind] || e.kind)).reverse().join(", ");
+    const waiting = sinceBase.filter((e) => e.built === false).map((e) => e.version).reverse();
+    return window.confirm(
+      waiting.length
+        ? t("This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped, including requests not integrated yet (versions {1}): they will never be built. Save the revision anyway?", list, waiting.join(", "))
+        : t("This full revision replaces the base text AND the requests made since: {0}. Everything this text does not repeat will be dropped. Save the revision anyway?", list),
+    );
+  };
   save.addEventListener("click", async () => {
+    if (!confirmRevision()) return;
     save.disabled = true;
     try {
-      const result = await api(`/api/apps/${app.id}/brief`, { method: "POST", body: { kind, text: textarea.value } });
+      const body = { kind, text: textarea.value, ...(kind === "revision" ? { confirm: true } : {}) };
+      const result = await api(`/api/apps/${app.id}/brief`, { method: "POST", body });
       toast(result.changed ? t("Version {0} saved{1}.", result.version, result.pushed ? t(" and pushed to the repository") : "") : t("No changes."));
       await refreshApps();
     } catch (err) {
@@ -2181,6 +2194,8 @@ async function renderAppBrief(app, body) {
     const data = await api(`/api/apps/${app.id}/brief`);
     if (state.route.arg !== app.id || state.appTab !== "description") return;
     const { history } = data;
+    const baseAt = history.findIndex((e) => e.kind === "origine" || e.kind === "revision");
+    sinceBase = (baseAt < 0 ? [...history] : history.slice(0, baseAt)).map((e) => ({ ...e, built: data.built ? e.built : null }));
     if (data.sources?.length) {
       sourcesLabel.hidden = false;
       sourcesLabel.lastChild.textContent = t(" application documents ({0})", data.sources.length);
@@ -2215,7 +2230,11 @@ async function renderAppBrief(app, body) {
                           setKind("revision", entry.text);
                           showMode(false);
                           textarea.scrollIntoView({ behavior: "smooth", block: "center" });
-                          toast(t("Text of version {0} taken as a full revision: review, then save.", entry.version));
+                          toast(
+                            sinceBase.length
+                              ? t("Text of version {0} taken as a full revision: it does not contain the requests made since. Add them to the text before saving, or they will be dropped.", entry.version)
+                              : t("Text of version {0} taken as a full revision: review, then save.", entry.version),
+                          );
                         },
                       },
                       t("Start again from this text"),

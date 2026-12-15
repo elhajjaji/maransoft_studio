@@ -160,7 +160,7 @@ organisation is likely. Markdown report (secrets masked) downloadable from the r
 application's `.harness/reports/diagnostic-claude.md`. Through the API: `GET /api/jobs/<id>/diagnostic`.
 
 **Sign-in required in generated applications**: the Developer agent adds a sign-in page, protects the business API
-(401 without a session) and creates the administrator account `admin` / `secret` at first start-up
+(401 without a session) and creates the administrator account `admin` / `admin2026!` at first start-up
 (APP_ADMIN_LOGIN and APP_ADMIN_PASSWORD variables, development values to change in production).
 
 **Parallel generations**: during a generation, "＋ Start another application in parallel" frees the wizard; each

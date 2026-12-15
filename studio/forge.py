@@ -453,6 +453,12 @@ class Forge:
         url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
         return run(["git", "push", "-q", url, "HEAD:main"], log, cwd=dest, env=self._git_env(), timeout=300) == 0
 
+    def push_tag(self, dest: Path, slug: str, name: str, delete: bool = False) -> bool:
+        """Publishes (or removes) a Git tag in the application's repository."""
+        url = f"{self.config.forgejo_url}/{self.config.org}/{slug}.git"
+        ref = f":refs/tags/{name}" if delete else f"refs/tags/{name}"
+        return run(["git", "push", "-q", url, ref], _quiet, cwd=dest, env=self._git_env(), timeout=120) == 0
+
     # -- inventory: every Git repository and every image of the registry, with their versions
     def _pages(self, path: str, limit: int = 50, pages: int = 20) -> list[dict[str, Any]]:
         """Every item of a paginated Forgejo list (stops at `pages` pages)."""

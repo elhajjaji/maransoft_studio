@@ -49,6 +49,8 @@ PLUGIN_ROOT = STUDIO_DIR.parent
 sys.path.insert(0, str(PLUGIN_ROOT / "scripts"))
 
 import deploy as deployer  # noqa: E402
+import livecheck  # noqa: E402
+import versions  # noqa: E402  (studio/versions.py: versions, data copies, purge)
 import developer  # noqa: E402  (studio/developer.py: Developer agent, Claude Code)
 import auth  # noqa: E402  (studio/auth.py: sign-in in server mode)
 import azdo  # noqa: E402  (studio/azdo.py: Azure DevOps connection, server mode)
@@ -88,10 +90,11 @@ RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
 JOB_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})$")
 JOB_CANCEL_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})/cancel$")
 JOB_DIAG_PATH = re.compile(r"^/api/jobs/([0-9a-f]{32})/diagnostic$")
-APP_ACTION_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/(run|stop|open|forget|delete|brief|export|integrate)$")
+APP_ACTION_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/(run|stop|open|forget|delete|brief|export|integrate|change|rollback|purge-versions|tag-version)$")
 APP_EXPORT_FILE = re.compile(r"^/api/apps/([0-9a-f]{12})/exports/([A-Za-z0-9._-]{1,120}\.zip)$")
 APP_CODE_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/code/(tree|file|history|commit)$")
 APP_BRIEF_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/brief$")
+APP_VERSIONS_PATH = re.compile(r"^/api/apps/([0-9a-f]{12})/versions$")
 UPLOAD_REMOVE_PATH = re.compile(r"^/api/uploads/([0-9a-f]{16})/remove$")
 USER_ACTION_PATH = re.compile(r"^/api/admin/users/([A-Za-z0-9][A-Za-z0-9._-]{0,38})/(role|password|active)$")
 CLAUDE_ON_SERVER = "Reserved for the Studio's administrators: they sign the Studio's Claude Code in."
@@ -709,26 +712,26 @@ class Creator:
         req = {**req, "settings": values}
         target = str(req_dest(req).resolve()).lower()
         job = Job(uuid.uuid4().hex, steps, name=req["name"], owner=(req.get("owner") or {}).get("login", ""), target=target)
-        if req.get("evolve"):
-            job.kind, job.app = "evolve", dict(req["app"])
+        if req.get("evolve") or req.get("rollback"):
+            job.kind, job.app = ("evolve" if req.get("evolve") else "rollback"), dict(req["app"])
         if any(s.key == "diagnostic" for s in steps):
             job.diag = developer.Diagnostic()
         with self.lock:
             if any(j.status == "running" and j.target == target for j in self.jobs.values()):
-                if req.get("evolve"):
+                if req.get("evolve") or req.get("rollback"):
                     raise RuntimeError(f"A task is already running on “{req['name']}”: wait until it ends.")
                 raise RuntimeError(f"“{req['name']}” is already being generated: choose another name.")
             now = time.time()
             for old in [k for k, j in self.jobs.items() if j.ended and now - j.ended > JOB_KEEP]:
                 del self.jobs[old]
             self.jobs[job.id] = job
-        if job.kind == "evolve" and job.app:  # the application's page and its agent log follow this task
+        if job.kind in {"evolve", "rollback"} and job.app:  # the application's page and its agent log follow this task
             job.app = {**(self.registry.get(job.app["id"]) or job.app), "job": job.id}
             self.registry.add(job.app)
         threading.Thread(target=self._run, args=(job, req), daemon=True).start()
         return job
 
-    def evolve(self, app: dict[str, Any], user: auth.User | None) -> Job:
+    def evolve(self, app: dict[str, Any], user: auth.User | None, documents: list[tuple[str, str]] | None = None) -> Job:
         """Integrates the change requests not yet built into an existing application: Developer agent on its code,
         checks, then (only if everything is green) commit and push, new image and redeployment. Otherwise, and when
         stopped, the code goes back to its last commit: the application in service does not change."""
@@ -759,15 +762,45 @@ class Creator:
             "app": app,
             "name": app["name"],
             "dest": str(dest),
-            "documents": [],
+            "documents": [path for path, _ in documents or []],
             "brief": app.get("brief", ""),
             "brief_history": history,
             "container": app.get("container") or "",
             "owner": owner,
             "prompt": developer.evolve_prompt(
-                app["name"], [(e["version"], BRIEF_KINDS[brief_kind(e)], e["text"]) for e in requests], history[-1]["version"]
+                app["name"],
+                [(e["version"], BRIEF_KINDS[brief_kind(e)], e["text"]) for e in requests],
+                history[-1]["version"],
+                [name for _, name in documents or []],
             ),
         }
+        return self._launch(req, steps)
+
+    def rollback(self, app: dict[str, Any], version: str, restore_data: bool, user: auth.User | None, home: Path) -> Job:
+        """Puts an earlier version back in service: its code (new commit), its image and, if asked, its data."""
+        if not self.platform:
+            raise RuntimeError("Going back to an earlier version is available in server mode.")
+        dest = Path(app["path"])
+        if not (dest / ".git").is_dir() or not app.get("container") or not app.get("image"):
+            raise RuntimeError("This application has no version to go back to.")
+        listed = versions.version_list(app, home, True)
+        found = next((v for v in listed if v["version"] == version), None)
+        if found is None or not found["can_restore"]:
+            raise RuntimeError("This version cannot be put back (unknown, in service or purged).")
+        if restore_data and not versions.folder_size(versions.backup_folder(home, str(app["slug"]), version)):
+            raise RuntimeError("No data copy exists for this version: go back without its data.")
+        release = next(r for r in versions.git_releases(dest) if r["version"] == version)
+        top = max((v["version"] for v in listed), key=versions.version_key)
+        owner = {"login": user.login, "name": user.name, "email": user.email} if user else None
+        req = {
+            "rollback": {
+                "version": version, "commit": release["commit"], "built": release["built"], "top": top,
+                "restore_data": restore_data, "image_name": app["image"].rsplit("/", 1)[-1].partition(":")[0],
+            },
+            "app": app, "name": app["name"], "dest": str(dest), "documents": [], "brief": app.get("brief", ""),
+            "brief_history": list(app.get("brief_history") or []), "container": app["container"], "owner": owner,
+        }  # fmt: skip
+        steps = [Step("rollback", f"Restoring the code of version {version}"), Step("deploy", f"Version {version} back in service")]
         return self._launch(req, steps)
 
     def get(self, job_id: str) -> Job | None:
@@ -966,6 +999,10 @@ class Creator:
             self._kube(job, step, req, dest)
         elif step.key == "commit":
             self._commit_evolution(job, step, req, dest, ctx)
+        elif step.key == "rollback":
+            self._rollback_code(job, step, req, dest, ctx)
+        elif step.key == "deploy" and req.get("rollback"):
+            self._rollback_deploy(job, step, req, dest)
         elif step.key == "deploy" and req.get("evolve") and not ctx.get("committed"):
             step.status, step.detail = "skip", "Nothing new to deploy: the application in service has not changed"
         elif step.key == "deploy" and ctx.get("unbuilt"):
@@ -1097,6 +1134,9 @@ class Creator:
         if not image:
             step.status, step.detail = "warn", "Image build or publication refused: see the log"
             return
+        before = str((job.app or {}).get("image") or "")
+        if req.get("evolve") and before and before != image:
+            self._backup_before_update(job, name, before, app_slug(dest))
         self._update_app(job, container=name, image=image)
         if not self.platform.deploy_app(dest, name, app_slug(dest), image, job.write):
             step.status, step.detail = "warn", f"Image published ({image}) but application not started: see the log"
@@ -1115,6 +1155,71 @@ class Creator:
         step.detail = f"Online at {url}: {passed}/{len(checks)} checks passed; image {image}"
         with job.lock:
             job.deployed = url
+
+    def _backup_before_update(self, job: Job, name: str, image: str, slug: str) -> None:
+        """The application is stopped for a moment and its data copied: the previous version can come back with them."""
+        assert self.platform is not None
+        old = versions.image_version(image)
+        if not versions.SAFE_VERSION.match(old):
+            return
+        job.write(f"Copying the data of version {old} before the update")
+        self.platform.stop_app(name)
+        folder = versions.backup_folder(self.registry.file.parent, slug, old)
+        if not versions.backup_data(name, image, folder, job.write):
+            job.write("Data not copied: the update goes on, but this version cannot come back with its data")
+
+    def _rollback_code(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, Any]) -> None:
+        """Code and description back to the chosen version, recorded as a new commit (the history is never rewritten)."""
+        target = req["rollback"]
+        if stream(job, ["git", "read-tree", "-u", "--reset", target["commit"]], dest, 120) != 0:
+            forge.restore(dest, job.write)
+            step.status, step.detail = "fail", "Cannot restore the code of this version: see the log"
+            return
+        if target["top"] != target["version"]:
+            versions.set_pyproject_version(dest, target["top"])  # the next update starts above every release
+        app = self.registry.get(req["app"]["id"]) or req["app"]
+        history = [{**e, "dropped": True} if e["version"] > target["built"] and not e.get("dropped") else e for e in app.get("brief_history") or []]
+        if history:
+            write_brief(dest, history)
+            self._update_app(job, brief_history=history, brief=consolidate_brief(history), brief_built=min(target["built"], history[-1]["version"]))
+        message = f"Back to version {target['version']} ({STUDIO_NAME})"
+        owner = req.get("owner") or {}
+        author = (owner["name"], owner["email"]) if owner else None
+        if self.platform and app.get("repo"):
+            done = self.platform.push_all(dest, app_slug(dest), message, job.write, author)
+        else:
+            done = forge.commit_all(dest, message, job.write, author, "studio@utilsparc.local")
+        if not done:
+            step.status, step.detail = "warn", "Code restored but commit or push refused: see the log"
+        else:
+            step.status, step.detail = "ok", f"Code of version {target['version']} restored (new commit)"
+        ctx["committed"] = True
+
+    def _rollback_deploy(self, job: Job, step: Step, req: dict[str, Any], dest: Path) -> None:
+        assert self.platform is not None
+        target, name = req["rollback"], req["container"]
+        slug, home = app_slug(dest), self.registry.file.parent
+        image = self.platform.config.image(target["image_name"], target["version"])
+        if target["restore_data"]:
+            current = versions.image_version(str((self.registry.get(req["app"]["id"]) or {}).get("image") or ""))
+            self.platform.stop_app(name)
+            if versions.SAFE_VERSION.match(current) and current != target["version"]:  # what is lived since stays restorable
+                versions.backup_data(name, str((self.registry.get(req["app"]["id"]) or {}).get("image")), versions.backup_folder(home, slug, current), job.write)
+            if not versions.restore_data(name, image, versions.backup_folder(home, slug, target["version"]), job.write):
+                step.status, step.detail = "fail", "Data not restored: the application keeps the version in service"
+                self.platform.resume_app(name, str((self.registry.get(req["app"]["id"]) or {}).get("image")), slug, dest)
+                return
+        self._update_app(job, container=name, image=image)
+        if not self.platform.deploy_app(dest, name, slug, image, job.write):
+            step.status, step.detail = "warn", f"Version {target['version']} not started: see the log"
+            return
+        proxy, host = self.platform.config.proxy_url, f"{slug}.{self.platform.config.apps_domain}"
+        if not deployer.wait_healthy(proxy, 120, host):
+            step.status, step.detail = "warn", f"Version {target['version']} started but does not answer on /health"
+            return
+        with job.lock:
+            job.deployed = self.platform.config.app_url(slug)
+        step.status, step.detail = "ok", f"Version {target['version']} in service" + (" with its data" if target["restore_data"] else "")
 
     def _server_publish(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, bool]) -> None:
         """Server mode: the image (already built for Forgejo, otherwise built here) is also published to JFrog."""
@@ -1158,8 +1263,12 @@ class Creator:
         settings = developer.Settings.from_env()
         if req.get("evolve"):
             bump_version(dest, job.write)  # new image tag: the previous version stays in the registry
+            if req.get("documents"):
+                for r in extract_doc.import_sources(dest, [Path(p) for p in req["documents"]]):
+                    job.write(f"[{r.status}] {r.source} ({r.kind}, {r.words} words): {r.title}")
         spent, session, prompt, rounds = 0.0, None, req.get("prompt") or developer.build_prompt(req["name"]), 0
         verdict, error = "not checked", ""
+        seen: set[str] = set()
         while rounds < settings.rounds:
             remaining = settings.budget - spent
             if remaining < 0.5:
@@ -1189,8 +1298,13 @@ class Creator:
                 verdict, error = "checks green", "" if result.ok else result.error
                 break
             verdict, error = "checks failing", result.error
-            if not result.ok:
+            if result.error == "agent limit reached":
                 break
+            signature = developer.failure_signature(failures)
+            if signature in seen:  # the same errors twice: the agent is going round in circles, stop spending
+                error = "same errors after a fix"
+                break
+            seen.add(signature)
             prompt = developer.fix_prompt(failures)
         ctx["green"] = verdict == "checks green"
         built = {"brief_built": req["brief_history"][-1]["version"]} if verdict == "checks green" and req.get("brief_history") else {}
@@ -1214,9 +1328,15 @@ class Creator:
         report = run_gates(dest, "standard")
         for line in format_report(report).splitlines():
             job.write(line)
-        if report.ok:
+        if not report.ok:
+            return "\n\n".join(f"## {r.name}: {r.cmd}\n{r.output.strip()[-3000:]}" for r in report.results if not r.ok and not r.skipped)
+        job.write("$ livecheck: the application started for real")
+        live = livecheck.live_check(dest, job.write)
+        if live.ok:
             return None
-        return "\n\n".join(f"## {r.name}: {r.cmd}\n{r.output.strip()[-3000:]}" for r in report.results if not r.ok and not r.skipped)
+        for problem in live.problems:
+            job.write("  ✗ " + problem.splitlines()[0][:200])
+        return livecheck.failure_text(live)
 
     def _commit_evolution(self, job: Job, step: Step, req: dict[str, Any], dest: Path, ctx: dict[str, Any]) -> None:
         """Only green code is kept: committed (and pushed on the server), signed by the person who asked."""
@@ -1489,6 +1609,7 @@ def purge_app(app: dict[str, Any], studio: Studio) -> list[dict[str, str]]:
         try:
             if item["key"] == "docker" and platform:
                 ok = platform.remove_app(str(app["container"]), app.get("image"))
+                shutil.rmtree(studio.registry.file.parent / "backups" / str(app.get("slug") or "-"), ignore_errors=True)
                 if ok:  # its direct-access port can go to another application
                     studio.ports.release(str(app.get("slug") or app.get("container") or ""))
             elif item["key"] == "docker":
@@ -1733,7 +1854,7 @@ def brief_kind(entry: dict[str, Any]) -> str:
 def pending_requests(app: dict[str, Any]) -> list[dict[str, Any]]:
     """Description entries not yet built by the Developer agent (all of them for an application never built)."""
     built = app.get("brief_built") or 0
-    return [e for e in app.get("brief_history") or [] if e.get("version", 0) > built]
+    return [e for e in app.get("brief_history") or [] if e.get("version", 0) > built and not e.get("dropped")]
 
 
 VERSION_LINE = re.compile(r'^(version\s*=\s*")(\d+)\.(\d+)\.(\d+)(")', re.MULTILINE)
@@ -1785,6 +1906,7 @@ def brief_parts(history: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, l
 def consolidate_brief(history: list[dict[str, Any]]) -> str:
     """Adapted description: the base, then each change request, numbered and typed."""
     base, changes = brief_parts(history)
+    changes = [e for e in changes if not e.get("dropped")]  # requests undone by a return to an earlier version
     parts = [base["text"]] if base else []
     if changes:
         parts.append("## Change requests\n\nIn order; in case of contradiction, the most recent one prevails.")
@@ -1832,7 +1954,8 @@ def write_brief(dest: Path, history: list[dict[str, Any]]) -> list[Path]:
     for entry in reversed(history):
         who = f" by {entry['author']}" if entry.get("author") else ""
         label = BRIEF_KINDS[brief_kind(entry)]
-        parts.append(f"\n## Version {entry['version']} · {label} · {entry['at'].replace('T', ' at ')}{who}\n\n{entry['text']}\n")
+        undone = " · undone (back to an earlier version)" if entry.get("dropped") else ""
+        parts.append(f"\n## Version {entry['version']} · {label}{undone} · {entry['at'].replace('T', ' at ')}{who}\n\n{entry['text']}\n")
     files[1].write_text("".join(parts), encoding="utf-8", newline="\n")
     return files
 
@@ -2063,6 +2186,129 @@ class Studio:
             for path in app_sources(Path(app["path"])):
                 documents.append((path.name.removesuffix(".md"), path.read_text(encoding="utf-8", errors="replace")))
         return documents, skipped
+
+    # -- versions: ask for a change, go back, purge
+    def versions_of(self, app: dict[str, Any]) -> dict[str, Any]:
+        server = self.platform is not None
+        return {
+            "versions": versions.version_list(app, self.registry.file.parent, server),
+            "server": server,
+            "agent": bool(app.get("agent")),
+            "pending": len(pending_requests(app)) if app.get("agent") else 0,
+            "kinds": {k: v for k, v in BRIEF_KINDS.items() if k not in BRIEF_BASES},
+        }
+
+    def change(
+        self,
+        app: dict[str, Any],
+        text: str,
+        kind: str,
+        user: auth.User | None,
+        documents: list[str] | None = None,
+        tag: str = "",
+        confirmed: bool = False,
+    ) -> dict[str, Any]:
+        """Validation of a new version: the request (and its documents) is recorded in the description, the version in
+        service is tagged if asked, then the request is integrated at once (agent, checks, new version)."""
+        if not text:
+            raise BadRequest("Describe the change you want.")
+        if kind not in BRIEF_KINDS or kind == "origine":
+            raise BadRequest("Unknown request type.")
+        if not app.get("agent"):
+            raise RuntimeError("This application was not built by the Developer agent: there is nothing to evolve.")
+        if self.creator.running_for(app["id"]):
+            raise RuntimeError("A task is already running on this application: wait until it ends.")
+        attached: list[tuple[str, str]] = []
+        for upload_id in dict.fromkeys(documents or []):
+            info = self.uploads.get(upload_id)
+            if info is None:
+                raise BadRequest("Unknown document: upload it again.")
+            attached.append((str(info["path"]), str(info.get("source") or Path(str(info["path"])).name)))
+        if tag:
+            live = next((v for v in versions.version_list(app, self.registry.file.parent, self.platform is not None) if v["live"]), None)
+            if live is None:
+                raise RuntimeError("There is no version in service to tag.")
+            if live["tag"] != tag:
+                self.tag_version(app, live["version"], tag)
+        self.update_brief(app, text, user, kind, confirmed)
+        return self.creator.evolve(self.registry.get(app["id"]) or app, user, attached).snapshot()
+
+    def tag_version(self, app: dict[str, Any], version: str, tag: str) -> dict[str, Any]:
+        """Puts a name on a version (Git tag, published to the repository on the server). An empty name removes it.
+        A tagged version is protected from the purge."""
+        app = self.registry.get(app["id"]) or app
+        home = self.registry.file.parent
+        listed = {v["version"]: v for v in versions.version_list(app, home, self.platform is not None)}
+        info = listed.get(version)
+        if info is None or not info["commit"]:
+            raise BadRequest("Unknown version, or never committed: it cannot be tagged.")
+        dest, slug = Path(app["path"]), str(app.get("slug") or "")
+        meta = dict((self.registry.get(app["id"]) or app).get("version_meta") or {})
+        old = str(info["tag"])
+        if tag:
+            if not versions.valid_tag(tag):
+                raise BadRequest("Invalid tag: letters, digits, “.”, “_” and “-” only (40 characters at most, not a version number).")
+            other = next((v["version"] for v in listed.values() if v["tag"] == tag and v["version"] != version), None)
+            if other:
+                raise BadRequest(f"The tag “{tag}” is already used by version {other}.")
+        if old and old != tag:
+            versions.git_tag(dest, old, "", delete=True)
+            if self.platform and app.get("repo"):
+                self.platform.push_tag(dest, slug, old, delete=True)
+        if tag and tag != old:
+            release = next(r for r in versions.git_releases(dest) if r["version"] == version)
+            if not versions.git_tag(dest, tag, release["commit"]):
+                raise RuntimeError(f"The tag “{tag}” already exists in the repository.")
+            if self.platform and app.get("repo") and not self.platform.push_tag(dest, slug, tag):
+                raise RuntimeError("Tag created but the repository refused it: see the Studio log.")
+        meta[version] = {**(meta.get(version) or {}), "tag": tag}
+        self.registry.add({**(self.registry.get(app["id"]) or app), "version_meta": meta})
+        return {"version": version, "tag": tag}
+
+    def rollback(self, app: dict[str, Any], version: str, restore_data: bool, user: auth.User | None) -> dict[str, Any]:
+        if self.creator.running_for(app["id"]):
+            raise RuntimeError("A task is already running on this application: wait until it ends.")
+        if not versions.SAFE_VERSION.match(version):
+            raise BadRequest("Unknown version.")
+        return self.creator.rollback(app, version, restore_data, user, self.registry.file.parent).snapshot()
+
+    def purge_versions(self, app: dict[str, Any], wanted: list[str], data_only: bool = False, force: bool = False) -> dict[str, Any]:
+        """Removes the image and the data copy of old versions (or only the data copy). The line stays in the history."""
+        if not self.platform:
+            raise RuntimeError("Purging versions is available in server mode.")
+        app = self.registry.get(app["id"]) or app
+        home = self.registry.file.parent
+        listed = {v["version"]: v for v in versions.version_list(app, home, True)}
+        slug = str(app.get("slug") or "")
+        parts = str(app.get("image") or "").rsplit(":", 1)[0].split("/")
+        owner, image_name = (parts[-2], parts[-1]) if len(parts) >= 2 else ("", "")
+        meta = dict((self.registry.get(app["id"]) or app).get("version_meta") or {})
+        done: list[str] = []
+        skipped: list[dict[str, str]] = []
+        for version in dict.fromkeys(wanted):
+            info = listed.get(version)
+            if info is None:
+                skipped.append({"version": version, "why": "unknown"})
+            elif info["live"]:
+                skipped.append({"version": version, "why": "in service"})
+            elif info["purged"] and not data_only:
+                skipped.append({"version": version, "why": "already purged"})
+            elif info["tag"] and not force:
+                skipped.append({"version": version, "why": f"tagged “{info['tag']}”"})
+            else:
+                if not data_only:
+                    try:
+                        self.platform.delete_image_version(owner, image_name, version)
+                    except (RuntimeError, ValueError) as exc:
+                        skipped.append({"version": version, "why": str(exc)[:200]})
+                        continue
+                    subprocess.run(["docker", "image", "rm", self.platform.config.image(image_name, version)], capture_output=True, timeout=120, check=False)  # noqa: S603, S607
+                    meta[version] = {**(meta.get(version) or {}), "purged": True, "purged_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+                versions.remove_backup(home, slug, version)
+                done.append(version)
+        current = self.registry.get(app["id"]) or app
+        self.registry.add({**current, "version_meta": meta})
+        return {"purged": done, "skipped": skipped}
 
     def update_brief(
         self, app: dict[str, Any], text: str, user: auth.User | None, kind: str = "revision", confirmed: bool = False
@@ -2533,6 +2779,8 @@ class Handler(BaseHTTPRequestHandler):
                     "sources": [p.name.removesuffix(".md") for p in app_sources(Path(app["path"]))],
                 }
             )
+        elif (m := APP_VERSIONS_PATH.match(path)) and (app := self.studio.registry.get(m.group(1))):
+            self.send_json(self.studio.versions_of(app))
         elif path == "/api/brief-templates":
             self.send_json(brief_templates())
         else:
@@ -2880,6 +3128,29 @@ class Handler(BaseHTTPRequestHandler):
                 raise RuntimeError("A task is already running on this application: wait until it ends.")
             user = self.session.user if self.session else None
             self.send_json(self.studio.creator.evolve(app, user).snapshot(), HTTPStatus.ACCEPTED)
+        elif action == "change":
+            user = self.session.user if self.session else None
+            kind = body.get("kind", "ajout")
+            docs, tag = body.get("documents") or [], body.get("tag") or ""
+            if not isinstance(docs, list) or not all(isinstance(d, str) for d in docs) or not isinstance(tag, str):
+                raise BadRequest("Invalid request.")
+            self.send_json(
+                self.studio.change(app, clean_brief(body.get("text", "")), kind if isinstance(kind, str) else "ajout", user, docs, tag.strip(), body.get("confirm") is True),
+                HTTPStatus.ACCEPTED,
+            )
+        elif action == "tag-version":
+            version, tag = body.get("version"), body.get("tag", "")
+            if not isinstance(version, str) or not isinstance(tag, str):
+                raise BadRequest("Invalid request.")
+            self.send_json(self.studio.tag_version(app, version, tag.strip()))
+        elif action == "rollback":
+            user = self.session.user if self.session else None
+            self.send_json(self.studio.rollback(app, str(body.get("version", "")), body.get("restore_data") is True, user), HTTPStatus.ACCEPTED)
+        elif action == "purge-versions":
+            raw = body.get("versions")
+            if not isinstance(raw, list) or not all(isinstance(v, str) for v in raw):
+                raise BadRequest("Choose the versions to purge.")
+            self.send_json(self.studio.purge_versions(app, raw, body.get("data_only") is True, body.get("force") is True))
         elif action == "brief":
             text = clean_brief(body.get("text", ""))
             kind = body.get("kind", "revision")

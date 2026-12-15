@@ -1715,7 +1715,8 @@ $("apps-search").addEventListener("input", (e) => {
 
 const APP_TABS = [
   ["apercu", t("Overview"), "◎"],
-  ["description", t("Description"), "✎"],
+  ["update", t("Update"), "✎"],
+  ["versions", t("Versions"), "⟲"],
   ["journal", t("Agent log"), "≡"],
   ["code", t("Code"), "</>"],
 ];
@@ -1757,7 +1758,7 @@ function renderAppView() {
             },
           },
           h("span", { class: "n", "aria-hidden": "true" }, key === "journal" && task ? hourglass() : ico),
-          h("span", { class: "t" }, label, key === "description" && app.brief_versions ? h("small", {}, tn(app.brief_versions, "{0} version", "{0} versions", app.brief_versions)) : null),
+          h("span", { class: "t" }, label, key === "versions" && app.brief_versions ? h("small", {}, tn(app.brief_versions, "{0} request", "{0} requests", app.brief_versions)) : null),
         ),
       ),
     ),
@@ -1765,7 +1766,8 @@ function renderAppView() {
   $("app-title").textContent = APP_TABS.find(([k]) => k === state.appTab)[1];
   $("app-lead").textContent = t("Created on {0}{1} · template {2}", formatDate(app.created), app.owner_name ? t(" by {0}", isMine(app) ? t("you") : app.owner_name) : "", tMsg(state.templates.find((x) => x.id === app.template)?.title ?? app.template));
   renderAppPreview(app);
-  if (state.appTab === "description") renderAppBrief(app, body);
+  if (state.appTab === "update") renderAppUpdate(app, body);
+  else if (state.appTab === "versions") renderAppVersions(app, body);
   else if (state.appTab === "journal") renderAppJournal(app, body);
   else if (state.appTab === "code") renderAppCode(app, body);
   else renderAppOverview(app, body, task);
@@ -1997,6 +1999,120 @@ function integrateCard(app) {
   );
 }
 
+/* ---------- changes: one place to ask for a change, see the versions, go back, purge ---------- */
+
+async function renderAppVersions(app, body) {
+  const manage = !(serverMode() && app.can_manage === false);
+  const task = taskFor(app);
+  const box = h("div", { class: "fs-stack" }, h("p", { class: "muted" }, t("Loading the versions…")));
+  body.replaceChildren(box);
+  let data;
+  try {
+    data = await api(`/api/apps/${app.id}/versions`);
+  } catch (err) {
+    box.replaceChildren(h("p", { class: "form-error" }, err.message));
+    return;
+  }
+  if (state.route.arg !== app.id || state.appTab !== "versions") return;
+  const live = data.versions.find((v) => v.live);
+  const started = async (message) => {
+    toast(message);
+    state.appTab = "journal";
+    await pollTasks();
+    await refreshApps();
+  };
+
+  // 2. the versions
+  const act = async (path, payload, done) => {
+    try {
+      const result = await api(`/api/apps/${app.id}/${path}`, { method: "POST", body: payload });
+      if (done) await done(result);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+  const purge = (list, dataOnly, force = false) =>
+    act("purge-versions", { versions: list, data_only: dataOnly, force }, async (result) => {
+      toast(tn(result.purged.length, "{0} version purged.", "{0} versions purged.", result.purged.length) + (result.skipped.length ? ` ${t("Skipped: {0}", result.skipped.map((x) => `${x.version} (${x.why})`).join(", "))}` : ""), result.skipped.length > 0);
+      renderAppVersions(app, body);
+    });
+  const lines = data.versions.map((v, index) => {
+    const asked = v.requests.length ? v.requests : [];
+    const buttons = [];
+    if (manage && v.can_restore) {
+      buttons.push(h("button", { class: "btn", type: "button", onclick: () => {
+        if (!window.confirm(t("Go back to version {0}? The application restarts with the code of that version; the changes made since stay in the history but are undone.", v.version))) return;
+        const withData = v.data > 0 && window.confirm(t("Also put back the data this version had ({0})? OK replaces the data entered since; Cancel keeps the current data.", bytesText(v.data)));
+        act("rollback", { version: v.version, restore_data: withData }, () => started(t("Going back to version {0}: follow the progress in the agent log.", v.version)));
+      } }, t("Go back to this version")));
+    }
+    if (manage && v.commit) {
+      buttons.push(h("button", { class: "btn", type: "button", onclick: () => {
+        const name = window.prompt(t("Tag for version {0} (letters, digits, . _ -; empty to remove it):", v.version), v.tag || "");
+        if (name === null) return;
+        act("tag-version", { version: v.version, tag: name.trim() }, () => { toast(name.trim() ? t("Version {0} tagged “{1}”.", v.version, name.trim()) : t("Tag removed.")); renderAppVersions(app, body); });
+      } }, v.tag ? t("Change the tag") : t("Tag this version")));
+    }
+    if (manage && data.server && !v.live && !v.purged) {
+      buttons.push(h("button", { class: "btn", type: "button", onclick: () => {
+        if (v.tag && !window.confirm(t("Version {0} is tagged “{1}”: tagged versions are meant to be kept. Purge it anyway?", v.version, v.tag))) return;
+        if (window.confirm(t("Purge version {0}? Its image and its data copy are deleted and it can no longer be put back. Its line stays in the history.", v.version))) purge([v.version], false, Boolean(v.tag));
+      } }, t("Purge")));
+    } else if (manage && data.server && !v.live && v.data > 0) {
+      buttons.push(h("button", { class: "btn", type: "button", onclick: () => purge([v.version], true) }, t("Free its data copy")));
+    }
+    return h(
+      "details",
+      { class: "fs-version", open: index === 0 ? true : null },
+      h(
+        "summary",
+        {},
+        h("b", {}, `v${v.version}`),
+        v.tag ? h("span", { class: "fs-pill" }, `🏷 ${v.tag}`) : null,
+        v.live ? h("span", { class: "fs-pill on" }, t("in service")) : null,
+        v.purged ? h("span", { class: "fs-pill" }, t("purged")) : null,
+        h("span", { class: "muted" }, ` ${v.initial ? t("Creation of the application") : (asked[0]?.text || "").split("\n")[0].slice(0, 90)}`),
+        h("span", { class: "muted" }, ` · ${formatDate(v.at, true)}`),
+      ),
+      ...(asked.length
+        ? asked.map((r) => h("div", { class: "fs-md" }, h("span", { class: `fs-pill fs-kind-${r.kind}` }, KIND_LABELS[r.kind] || r.kind), r.dropped ? h("span", { class: "fs-pill" }, t("undone")) : null, markdown(r.text)))
+        : []),
+      h("p", { class: "hint" }, [v.author, v.commit ? `commit ${v.commit}` : ""].filter(Boolean).join(" · "), v.data > 0 ? ` · ${t("data copy: {0}", bytesText(v.data))}` : ""),
+      buttons.length ? h("div", { class: "btns" }, ...buttons) : null,
+    );
+  });
+
+  // 3. purge the old ones in one go
+  const purgeable = data.versions.filter((v) => !v.live && !v.purged && !v.tag);
+  let purgeBox = null;
+  if (manage && data.server && purgeable.length) {
+    const keep = h("select", { id: "keep-versions" }, ...[1, 2, 3, 5].map((n) => h("option", { value: String(n), selected: n === 2 ? true : null }, String(n))));
+    purgeBox = h(
+      "div",
+      { class: "fs-card fs-stack" },
+      h("h2", { class: "h3" }, t("Free space: purge old versions")),
+      h("p", { class: "hint" }, t("Each version keeps its image and a copy of the data taken just before the update. Purging deletes them; the version stays in the history but can no longer be put back. The version in service and the tagged versions are never purged here.")),
+      h("div", { class: "btns" }, h("label", { for: "keep-versions" }, t("Keep the last")), keep, h("span", {}, t("previous versions")), h("button", { class: "btn", type: "button", onclick: () => {
+        const older = purgeable.slice(Number(keep.value));
+        if (!older.length) { toast(t("Nothing to purge.")); return; }
+        if (window.confirm(tn(older.length, "Purge {0} version ({1})? Its image and data copy are deleted.", "Purge {0} versions ({1})? Their images and data copies are deleted.", older.length, older.map((v) => v.version).join(", ")))) purge(older.map((v) => v.version), false);
+      } }, t("Purge the others"))),
+    );
+  }
+
+  setChildren(
+    box,
+    task
+      ? h("div", { class: "fs-banner" }, hourglass(), h("div", {}, h("b", {}, task.kind === "rollback" ? t("Going back to an earlier version") : t("Integrating the requests")), h("span", { class: "muted" }, ` · ${task.percent} %`)), h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "journal"; renderAppView(); } }, t("See the agent log")))
+      : null,
+    live ? h("p", {}, h("b", {}, t("In service: version {0}", live.version))) : null,
+    h("h2", { class: "fs-h2" }, t("Versions")),
+    ...(lines.length ? lines : [h("p", { class: "muted" }, t("No version yet."))]),
+    purgeBox,
+    data.server ? null : h("p", { class: "hint" }, t("Going back to an earlier version and purging are available in server mode.")),
+  );
+}
+
 function renderAppOverview(app, body, task) {
   const manage = !(serverMode() && app.can_manage === false);
   setChildren(
@@ -2006,7 +2122,7 @@ function renderAppOverview(app, body, task) {
           "div",
           { class: "fs-banner" },
           hourglass(),
-          h("div", {}, h("b", {}, task.kind === "evolve" ? t("Integrating the requests") : t("Creating")), h("span", { class: "muted" }, ` · ${task.percent} %`)),
+          h("div", {}, h("b", {}, task.kind === "evolve" ? t("Integrating the requests") : task.kind === "rollback" ? t("Going back to an earlier version") : t("Creating")), h("span", { class: "muted" }, ` · ${task.percent} %`)),
           h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "journal"; renderAppView(); } }, t("See the agent log")),
         )
       : null,
@@ -2026,7 +2142,7 @@ function renderAppOverview(app, body, task) {
       app.brief
         ? h("div", { class: "fs-md fs-md-clip" }, markdown(app.brief))
         : h("p", { class: "muted" }, t("No description yet: describe what the application must do.")),
-      h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "description"; renderAppView(); } }, app.brief ? t("Read, complete and see the history") : t("Write the description"))),
+      h("div", { class: "btns" }, h("button", { class: "btn", type: "button", onclick: () => { state.appTab = "update"; renderAppView(); } }, app.brief ? t("Read the description and prepare an update") : t("Write the description"))),
     ),
     manage && !task ? integrateCard(app) : null,
     serverMode() ? null : h("div", { class: "fs-card" }, nextStepHint(Boolean(app.brief), Boolean(app.agent?.ok))),
@@ -2047,7 +2163,7 @@ const KIND_HINTS = {
   revision: t("Full text that replaces the base and includes the previous requests."),
 };
 
-async function renderAppBrief(app, body) {
+async function renderAppUpdate(app, body) {
   const manage = !(serverMode() && app.can_manage === false);
   const first = !app.brief_versions;
   const kinds = first ? ["revision"] : ["ajout", "suppression", "correction", "amelioration", "revision"];
@@ -2058,7 +2174,11 @@ async function renderAppBrief(app, body) {
   const showBtn = h("button", { type: "button", "aria-pressed": "false" }, t("Preview"));
   const count = h("span", {}, "0");
   const hint = h("span", {});
+  const generate = Boolean(!first && app.agent && manage); // a described, built application: saving = generating the new version
   const save = h("button", { class: "btn main", type: "button", disabled: true }, t("Save"));
+  const tagOn = h("input", { type: "checkbox", id: "update-tag-on" });
+  const tagName = h("input", { type: "text", id: "update-tag", maxlength: 40, placeholder: t("e.g. stable-2026-12"), disabled: true, "aria-label": t("Tag name") });
+  tagOn.addEventListener("change", () => { tagName.disabled = !tagOn.checked; if (tagOn.checked) tagName.focus(); });
   const kindButtons = kinds.map((k) =>
     h("button", { type: "button", "aria-pressed": String(k === kind), onclick: () => setKind(k) }, first ? t("Original version") : KIND_LABELS[k]),
   );
@@ -2075,7 +2195,7 @@ async function renderAppBrief(app, body) {
     else if (k === "revision" && !textarea.value.trim()) textarea.value = app.brief || "";
     else if (wasRevision && k !== "revision" && textarea.value.trim() === (app.brief || "").trim()) textarea.value = "";
     textarea.placeholder = first ? t("I want an application that lets…") : KIND_HINTS[k];
-    save.textContent = k === "revision" && !first ? t("Save the revision") : first ? t("Save the description") : t("Add the request");
+    save.textContent = generate ? t("Validate and generate the new version") : k === "revision" && !first ? t("Save the revision") : first ? t("Save the description") : t("Add the request");
     refresh();
   };
   textarea.addEventListener("input", refresh);
@@ -2118,7 +2238,7 @@ async function renderAppBrief(app, body) {
   const refsBox = h(
     "div",
     { class: "fs-refs" },
-    h("span", { class: "muted" }, t("Writer's context:")),
+    h("span", { class: "muted" }, generate ? t("Documents of this update:") : t("Writer's context:")),
     sourcesLabel,
     refList,
     fileInput,
@@ -2151,6 +2271,15 @@ async function renderAppBrief(app, body) {
     save.disabled = true;
     try {
       const body = { kind, text: textarea.value, ...(kind === "revision" ? { confirm: true } : {}) };
+      if (generate) {
+        if (tagOn.checked && !tagName.value.trim()) throw new Error(t("Give a name to the tag, or untick the option."));
+        await api(`/api/apps/${app.id}/change`, { method: "POST", body: { ...body, documents: refs.filter((r) => !r.pending).map((r) => r.id), tag: tagOn.checked ? tagName.value.trim() : "" } });
+        toast(t("New version requested: follow the Developer agent in the agent log."));
+        state.appTab = "journal";
+        await pollTasks();
+        await refreshApps();
+        return;
+      }
       const result = await api(`/api/apps/${app.id}/brief`, { method: "POST", body });
       toast(result.changed ? t("Version {0} saved{1}.", result.version, result.pushed ? t(" and pushed to the repository") : "") : t("No changes."));
       await refreshApps();
@@ -2159,13 +2288,14 @@ async function renderAppBrief(app, body) {
       refresh();
     }
   });
-  const historyBox = h("div", { class: "fs-history" }, h("p", { class: "muted" }, t("Loading the history…")));
-  const currentBox = h("div", { class: "fs-card fs-md" }, app.brief ? markdown(app.brief) : h("p", { class: "muted" }, t("No description.")));
+  const currentBox = h("details", { class: "fs-card" }, h("summary", {}, t("Current description (read by the agents)")), h("div", { class: "fs-md" }, app.brief ? markdown(app.brief) : h("p", { class: "muted" }, t("No description."))));
+  const waiting = app.brief_pending || 0;
   setChildren(
     body,
-    h("h2", { class: "fs-h2" }, t("Adapted description")),
-    h("p", { class: "hint" }, t("Base text, then change requests, in order: this is what the agents read ("), code(".harness/specs/besoin.md"), ")."),
+    h("h2", { class: "fs-h2" }, first ? t("Description") : t("New version")),
+    first ? null : h("p", { class: "hint" }, t("Describe what changes, attach documents if needed, rephrase it with the Writer agent, then validate: the Developer agent builds the new version. Earlier versions are in the Versions tab.")),
     currentBox,
+    waiting && generate ? h("p", { class: "hint" }, tn(waiting, "{0} request saved earlier is also integrated.", "{0} requests saved earlier are also integrated.", waiting)) : null,
     manage
       ? h(
           "div",
@@ -2173,7 +2303,7 @@ async function renderAppBrief(app, body) {
           h(
             "div",
             { class: "fs-md-head" },
-            h("label", { for: "app-brief" }, first ? t("Describe the application") : t("New request")),
+            h("label", { for: "app-brief" }, first ? t("Describe the application") : t("What changes in this version?")),
             h("div", { class: "fs-seg fs-seg-sm", role: "group", "aria-label": t("Editing mode") }, writeBtn, showBtn),
           ),
           h("div", { class: "fs-seg fs-seg-sm fs-kinds", role: "group", "aria-label": t("Request type") }, ...kindButtons),
@@ -2182,17 +2312,16 @@ async function renderAppBrief(app, body) {
           refsBox,
           assist.panel,
           h("p", { class: "hint" }, hint, t(" Markdown accepted. "), count, " / 12 000"),
+          generate ? h("div", { class: "fs-refs" }, h("label", { for: "update-tag-on" }, tagOn, " ", t("Tag the version in service first")), tagName) : null,
+          generate ? h("p", { class: "hint" }, t("The application is stopped for a moment: its data is copied, then the new version starts. If anything fails, the application in service does not change.")) : null,
           h("div", { class: "btns" }, save, assist.button),
         )
       : null,
-    manage && !taskFor(app) ? integrateCard(app) : null,
-    h("h2", { class: "fs-h2" }, t("History")),
-    historyBox,
   );
   setKind(kind);
   try {
     const data = await api(`/api/apps/${app.id}/brief`);
-    if (state.route.arg !== app.id || state.appTab !== "description") return;
+    if (state.route.arg !== app.id || state.appTab !== "update") return;
     const { history } = data;
     const baseAt = history.findIndex((e) => e.kind === "origine" || e.kind === "revision");
     sinceBase = (baseAt < 0 ? [...history] : history.slice(0, baseAt)).map((e) => ({ ...e, built: data.built ? e.built : null }));
@@ -2201,52 +2330,8 @@ async function renderAppBrief(app, body) {
       sourcesLabel.lastChild.textContent = t(" application documents ({0})", data.sources.length);
       sourcesLabel.title = data.sources.join(", ");
     }
-    historyBox.replaceChildren(
-      ...(history.length
-        ? history.map((entry, index) => {
-            const base = entry.kind === "origine" || entry.kind === "revision";
-            return h(
-              "details",
-              { class: `fs-version${base ? " fs-version-base" : ""}`, open: index === 0 ? true : null },
-              h(
-                "summary",
-                {},
-                h("b", {}, t("Version {0}", entry.version)),
-                h("span", { class: `fs-pill fs-kind-${entry.kind}` }, KIND_LABELS[entry.kind] || entry.kind),
-                data.built ? h("span", { class: `fs-pill${entry.built ? " on" : ""}` }, entry.built ? t("integrated") : t("to integrate")) : null,
-                h("span", { class: "muted" }, ` ${formatDate(entry.at, true)}${entry.author ? ` · ${entry.author}` : ""}`),
-              ),
-              h("div", { class: "fs-md" }, markdown(entry.text)),
-              manage && base && !first
-                ? h(
-                    "div",
-                    { class: "btns" },
-                    h(
-                      "button",
-                      {
-                        class: "btn",
-                        type: "button",
-                        onclick: () => {
-                          setKind("revision", entry.text);
-                          showMode(false);
-                          textarea.scrollIntoView({ behavior: "smooth", block: "center" });
-                          toast(
-                            sinceBase.length
-                              ? t("Text of version {0} taken as a full revision: it does not contain the requests made since. Add them to the text before saving, or they will be dropped.", entry.version)
-                              : t("Text of version {0} taken as a full revision: review, then save.", entry.version),
-                          );
-                        },
-                      },
-                      t("Start again from this text"),
-                    ),
-                  )
-                : null,
-            );
-          })
-        : [h("p", { class: "muted" }, t("No version saved yet."))]),
-    );
-  } catch (err) {
-    historyBox.replaceChildren(h("p", { class: "form-error" }, err.message));
+  } catch {
+    /* the editor works without the history: only the full-revision warning needs it */
   }
 }
 
@@ -2314,6 +2399,9 @@ async function pollTasks() {
           cancelled: t("integration stopped: the application has not changed."),
         }[task.status];
         toast(t("“{0}”: {1}", task.name, text), task.status !== "ok");
+      } else if (task.kind === "rollback") {
+        const text = { ok: t("earlier version back in service."), warn: t("going back incomplete: see the agent log."), fail: t("going back failed: the application has not changed."), cancelled: t("going back stopped.") }[task.status];
+        toast(t("“{0}”: {1}", task.name, text), task.status !== "ok");
       } else if (task.id !== state.job?.id) {
         const text = { fail: t("creation failed."), cancelled: t("generation stopped, everything is deleted.") }[task.status];
         toast(text ? t("“{0}”: {1}", task.name, text) : t("“{0}” is ready.", task.name), task.status === "fail");
@@ -2325,7 +2413,7 @@ async function pollTasks() {
   if (finished) refreshApps();
   else if (runningKey() !== state.appsKey) {
     renderApps();
-    if (state.route.name === "app" && state.appTab !== "description") renderAppView();
+    if (state.route.name === "app" && state.appTab !== "update") renderAppView();
   }
   if ($("tasks").open) drawTasks();
   state.taskTimer = setTimeout(pollTasks, runningTasks().length ? 1500 : 10000);

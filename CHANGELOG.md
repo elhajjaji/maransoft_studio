@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### "Update" and "Versions" tabs (replace "Description")
+- **Update**: the draft of the next version. The current description (read-only), the new request (addition, removal,
+  correction, improvement, or a full rewrite), documents attached to this update, "Rephrase with the Writer agent",
+  an optional tag on the version in service, then "Validate and generate the new version": the request is recorded and
+  integrated at once (agent, checks, data copy, new image, redeployment). `POST /api/apps/<id>/change`
+  (`documents`, `tag`). The documents are imported into `.harness/specs/sources/` and named to the agent.
+- **Versions**: one list, read from the Git history (no second numbering): version, request(s), commit, image, date,
+  tag. `GET /api/apps/<id>/versions`.
+  - Tag a version (a Git tag, published to Forgejo on the server): `POST /api/apps/<id>/tag-version`. A tagged
+    version is not purged unless confirmed twice.
+  - Go back (server): the version's code returns as a new commit (history never rewritten), its image is redeployed,
+    the later requests are marked undone, and the data the version had can be put back. `POST /api/apps/<id>/rollback`.
+  - Data copies: before each update the application is stopped for a moment and its volumes copied
+    (`backups/<app>/<version>/` in the Studio's data).
+  - Purge: one version, or all but the last N, loses its image and its data copy; its line stays in the history but it
+    can no longer be put back. The version in service is never purged. `POST /api/apps/<id>/purge-versions`.
+
+### Default administrator of generated applications
+- `admin` / `admin2026!` (was `admin` / `secret`), in the build prompt, the live check and the README. Applications
+  already built keep their account until their password is changed.
+
+### Developer agent: self-correction on the running application
+- After ruff, mypy and pytest, the Studio starts the application for real (uvicorn, temporary data, `scripts/livecheck.py`)
+  and checks it: start-up, smoke test of every GET route, 20 sign-ins each followed at once by the identity route
+  (session race), then, if Playwright is installed, the home page and the sign-in form in a browser (JavaScript errors,
+  HTTP 5xx) and the server log (no traceback). The errors go back to the agent like the quality errors.
+- The loop stops when a round brings the same errors again (no more budget spent going round in circles); a round that
+  ends on a technical error is retried instead of stopping the loop. Default rounds: 4 (`UTILSPARC_AGENT_ROUNDS`).
+- Build prompt: the SQLite path is read from `APP_DB_PATH`, so the check can use a temporary database.
+
 ### Change requests integrated into existing applications
 - "Integrate the requests" on the application page (Overview and Description), for its author and the
   administrators: the Developer agent integrates the requests still "to integrate" into the existing code, the checks

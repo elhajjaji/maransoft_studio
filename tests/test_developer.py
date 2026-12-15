@@ -35,7 +35,7 @@ def test_command_is_isolated_and_cannot_deploy() -> None:
 
 def test_settings_from_env_have_safe_floors() -> None:
     s = developer.Settings.from_env({"UTILSPARC_AGENT_BUDGET_USD": "0.01", "UTILSPARC_AGENT_ROUNDS": "x", "UTILSPARC_AGENT_TIMEOUT_MIN": "1"})
-    assert s.budget == 0.5 and s.rounds == 3 and s.timeout == 300 and s.model is None
+    assert s.budget == 0.5 and s.rounds == 4 and s.timeout == 300 and s.model is None
 
 
 def test_status_on_server_needs_an_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

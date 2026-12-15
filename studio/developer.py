@@ -11,7 +11,7 @@ Variables (optional):
 | UTILSPARC_AGENT_MODEL        | —       | Claude Code model (otherwise the default one)                    |
 | UTILSPARC_AGENT_BUDGET_USD   | 8       | the agent's maximum spend for one creation (all rounds)          |
 | UTILSPARC_AGENT_TIMEOUT_MIN  | 45      | maximum duration of a round                                      |
-| UTILSPARC_AGENT_ROUNDS       | 3       | maximum rounds: build, then fixes                                |
+| UTILSPARC_AGENT_ROUNDS       | 4       | maximum rounds: build, then fixes                                |
 | ANTHROPIC_API_KEY_FILE    | —       | API key file (server: Docker secret, never logged)               |
 """
 
@@ -91,7 +91,7 @@ organisation's signature, never draw over it nor use it as the application's log
 Everyone must be signed in to use the application (unless the description explicitly says otherwise):
 - sign-in page (username + password); without a session, the interface only shows that page and all the
   business API routes answer 401; these stay public: `/health`, `/`, `/openapi.json` and the static files;
-- administrator account created at first start-up, username `admin`, password `secret`: values read from
+- administrator account created at first start-up, username `admin`, password `admin2026!`: values read from
   APP_ADMIN_LOGIN and APP_ADMIN_PASSWORD (these values as development defaults, also in docker-compose.yml);
 - the administrator creates and deactivates accounts and resets passwords; everyone can change their own; the
   roles described in the description apply on top (rights checked on the server side, not only on screen);
@@ -118,6 +118,11 @@ Record your choice and its reason in `.harness/specs/analyse.md`. Tests use a te
   `/` serves the interface; `/openapi.json` stays available.
 - No published port for the other services; named volumes only (never a host path); no hard-coded
   secret (environment variables with development default values).
+- Static files (interface): served with `Cache-Control: no-cache`, as the template's `RevalidatedStaticFiles` does
+  (`web_cache.py`): keep it for every mount of the interface, otherwise browsers keep showing the previous
+  version after an update;
+- SQLite file: path read from `APP_DB_PATH` (default `/data/app.db`, and the folder is created if missing): the
+  Studio starts the application for real with a temporary path before delivering it;
 - New dependency: add it to `pyproject.toml` (the Studio updates `uv.lock`).
 
 ## Quality
@@ -166,8 +171,10 @@ starts on that data:
 
 {rules}"""
 
-FIX_PROMPT = """The quality checks run by UtilsParc Studio fail. Fix the code (or the tests if they are wrong)
-without weakening the tests, disabling ruff or mypy rules, or lowering the coverage threshold.
+FIX_PROMPT = """The checks run by UtilsParc Studio fail: the quality checks (ruff, mypy, pytest) or the application
+started for real (start-up, routes, sign-in, browser). Fix the code (or the tests if they are wrong) at the root
+of each problem, without weakening the tests, disabling ruff or mypy rules, or lowering the coverage threshold.
+For a problem seen only at run time, add a pytest test that reproduces it, then fix it.
 
 {failures}
 
@@ -196,7 +203,7 @@ class Settings:
             model=env.get("UTILSPARC_AGENT_MODEL") or None,
             budget=number("UTILSPARC_AGENT_BUDGET_USD", 8, 0.5),
             timeout=int(number("UTILSPARC_AGENT_TIMEOUT_MIN", 45, 5) * 60),
-            rounds=int(number("UTILSPARC_AGENT_ROUNDS", 3, 1)),
+            rounds=int(number("UTILSPARC_AGENT_ROUNDS", 4, 1)),
         )
 
 
@@ -822,13 +829,25 @@ def build_prompt(name: str) -> str:
     return BUILD_PROMPT.format(name=name)
 
 
-def evolve_prompt(name: str, requests: list[tuple[int, str, str]], version: int) -> str:
+def evolve_prompt(name: str, requests: list[tuple[int, str, str]], version: int, documents: list[str] | None = None) -> str:
     """Integration of change requests (version, type label, text) into an application already built. The deployment
     contract, the quality rules and the end of the build prompt still apply."""
     blocks = "\n\n".join(f"### Request {number} · {label}\n\n{text.strip()}" for number, label, text in requests)
     rules = BUILD_PROMPT[BUILD_PROMPT.index("## Deployment contract") :].replace("{{", "{").replace("}}", "}")
     rules = rules.replace("what is built, the storage chosen and why", "what changed, the migrations of the existing data")
+    if documents:
+        blocks += (
+            "\n\n### Documents attached to this update\n\nImported into `.harness/specs/sources/` (listed in `INDEX.md`); read them, "
+            "they complete the requests: " + ", ".join(documents) + "."
+        )
     return EVOLVE_PROMPT.format(name=name, requests=blocks, version=version, rules=rules)
+
+
+def failure_signature(failures: str) -> str:
+    """Identity of a set of failures, blind to durations, line numbers, ports and addresses: two rounds with the
+    same signature mean the fix changed nothing."""
+    text = re.sub(r"0x[0-9a-f]+|\d+(\.\d+)?", "#", failures.lower())
+    return " ".join(text.split())[:6000]
 
 
 def fix_prompt(failures: str, limit: int = 8000) -> str:

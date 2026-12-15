@@ -5,7 +5,6 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from {{package_name}} import __version__
 from {{package_name}}.api.health import router as health_router
@@ -16,6 +15,7 @@ from {{package_name}}.services.subjects import (
     SubjectService,
     seed_demo_data,
 )
+from {{package_name}}.web_cache import RevalidatedStaticFiles
 
 STATIC_DIR = Path(__file__).parent / "web" / "static"
 
@@ -38,7 +38,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(subjects_router)
     # Mounted last: the /api and /health routes keep priority.
-    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
+    app.mount("/", RevalidatedStaticFiles(directory=STATIC_DIR, html=True), name="web")
     return app
 
 
